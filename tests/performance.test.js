@@ -197,7 +197,7 @@ test('Flab-only control scan is skipped for other hunters and unchanged match HU
 
 test('Marie soldiers never block their owning hunter and are placed clear of every survivor and existing soldier', () => {
   const marie = readFileSync(new URL('../marie-antoinette.js', import.meta.url), 'utf8');
-  assert.match(marie, /if\(actor===HN\)return false/);
+  assert.match(marie, /if\(actor===HN\|\|actor\?\._shHunterMovementProxy===true\)return false/);
   assert.match(marie, /const aiControlled=!!actor&&actor!==S/);
   assert.match(marie, /const keepOut=aiControlled\?42:28/);
   assert.match(marie, /Math\.hypot\(x-s\.x,y-s\.y\)<keepOut/);
