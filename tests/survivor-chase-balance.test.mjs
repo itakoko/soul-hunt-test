@@ -77,3 +77,20 @@ test('Farmer Silas Hale is registered with isolated state and staged thorn-seed 
   assert.match(farmerMigration, /sync_soul_hunt_ai_farmer_purchase/);
   assert.match(farmerMigration, /buy_soul_hunt_survivor_character/);
 });
+
+test('AI survivor decision logic reacts earlier to hunter pressure and spreads cipher assignments', () => {
+  assert.match(source, /threat&&\(threatDistance<260\|\|\(HN\.attack>0&&threatDistance<420\)\)&&!rescueCommit/);
+  assert.match(source, /assignmentPenalty=assigned\?260:0/);
+  assert.match(source, /const risk=Math\.max\(0,500-d\(z,hunter\)\)\*caution\*\.42/);
+});
+
+test('Dopagagi AI uses decoding boosts by progress and safety instead of random chance', () => {
+  assert.match(survivorSource, /hunterDistance>330&&progress<92/);
+  assert.match(survivorSource, /hunterDistance<430\|\|progress<72\|\|progress>=98/);
+  assert.doesNotMatch(survivorSource, /Math\.random\(\)<Math\.min\(\.08/);
+});
+
+test('Doctor AI uses its heal deterministically when injured and safely away from the hunter', () => {
+  assert.match(survivorSource, /ctx\.bodyDist>430&&!ctx\.threat/);
+  assert.doesNotMatch(survivorSource, /Math\.random\(\)<ctx\.dt\*\(\.18\+skillUse\*\.34\)/);
+});
