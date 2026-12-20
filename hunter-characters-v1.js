@@ -3,6 +3,7 @@
  'use strict';
  if(root.__SH_HUNTER_CHARACTERS_V1__)return;
  root.__SH_HUNTER_CHARACTERS_V1__=true;
+ const TEST_SERVER=root.__SH_TEST_SERVER__===true;
  const PRICE=4508,ID='idora',MARIE='marie';
  const HUNTER_RUNTIME_DEFAULTS=JSON.parse(JSON.stringify(HN));
  const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
@@ -124,7 +125,7 @@
  let client=null,account=null,ready=false,loading=false,shopHost=null;
  const $=id=>document.getElementById(id);
  const message=t=>{const el=$('sh-hunter-shop-message');if(el)el.textContent=t;};
- const owns=id=>id==='flab'||id==='ivy'||!!account?.owned?.includes(id);
+ const owns=id=>TEST_SERVER||id==='flab'||id==='ivy'||!!account?.owned?.includes(id);
  function render(){
   if(!shopHost)return;
   const clues=Number(account?.clues)||0;
@@ -141,7 +142,7 @@
     .select('clue_fragments,owned_hunter_characters,equipped_hunter_character')
     .eq('user_id',root.__SH_PLAYER_ACCOUNT_ID__).single();
    if(error)throw error;
-   account={clues:Number(data.clue_fragments)||0,owned:Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:[],equipped:data.equipped_hunter_character||'flab'};
+   account={clues:Number(data.clue_fragments)||0,owned:Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:[],equipped:data.equipped_hunter_character||'flab'};if(TEST_SERVER)account.owned=[...new Set([...account.owned,ID,MARIE])];
    ready=true;message('');
   }catch(error){
    ready=false;
@@ -170,6 +171,7 @@
   }finally{loading=false;render();}
  }
  async function equip(id){
+  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':'イドーラ')+'をテスト用に装備しました。');render();return;}
   if(!ready||loading||!owns(id))return;
   loading=true;render();
   try{
