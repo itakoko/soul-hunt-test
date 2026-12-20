@@ -443,7 +443,7 @@ const AI_DECODE_HANDLERS=Object.freeze({
  farmer:(v,q,ctx)=>{ctx.multiplier*=.90;}
 });
 const AI_SKILL_HANDLERS=Object.freeze({
- dopagagi:(v,ctx)=>{const now=performance.now(),target=v.ai?.decodeTarget||v.decodeTarget;if(v.soul){if(v.shDopaPeekCD>0)return false;const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,dx=hp.x-v.sx,dy=hp.y-v.sy,angle=Math.atan2(dy,dx),dirs=['東','南東','南','南西','西','北西','北','北東'];v.shDopaPeekDirection=dirs[Math.round(angle/(Math.PI/4)+8)%8];v.shDopaPeekUntil=now+5000;v.shDopaPeekCD=25;if(v.ai){v.ai.dopaHunterDirection=v.shDopaPeekDirection;v.ai.dopaHunterDirectionUntil=now+5000;}return true;}if(target&&!target.done&&!v.soul&&(v.shDopaBottleUses||0)<3&&!(v.shDopaBottleUntil>now)&&Math.random()<Math.min(.08,Math.max(0,ctx.dt||0)*.08)){v.shDopaBottleUses=(v.shDopaBottleUses||0)+1;v.shDopaBottleUntil=now+12000;return true;}if(!target||target.done||v.soul||v.shDopaOverdriveCD>0)return false;v.shDopaOverdriveUntil=now+3000;v.shDopaOverdriveCD=28;v._shDopaReveal={x:v.x,y:v.y,until:now+3000};window.__shDopaHunterReveal=v._shDopaReveal;ctx.cooldown=28;return true;},
+ dopagagi:(v,ctx)=>{const now=performance.now(),target=v.ai?.decodeTarget||v.decodeTarget;if(v.soul){if(v.shDopaPeekCD>0||ctx.autoSkillCD>0)return false;const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,dx=hp.x-v.sx,dy=hp.y-v.sy,angle=Math.atan2(dy,dx),dirs=['東','南東','南','南西','西','北西','北','北東'];v.shDopaPeekDirection=dirs[Math.round(angle/(Math.PI/4)+8)%8];v.shDopaPeekUntil=now+5000;v.shDopaPeekCD=25;if(v.ai){v.ai.dopaHunterDirection=v.shDopaPeekDirection;v.ai.dopaHunterDirectionUntil=now+5000;}ctx.cooldown=25;return true;}if(!target||target.done||Math.hypot(v.x-target.x,v.y-target.y)>100)return false;const hunterDistance=nearHunter(v),progress=Number(target.p)||0;if((v.shDopaBottleUses||0)<3&&!(v.shDopaBottleUntil>now)&&hunterDistance>330&&progress<92){v.shDopaBottleUses=(v.shDopaBottleUses||0)+1;v.shDopaBottleUntil=now+12000;v.shDopaBottlePenaltyUntil=0;ctx.cooldown=12;return true;}if(v.shDopaOverdriveCD>0||hunterDistance<430||progress<72||progress>=98)return false;v.shDopaOverdriveUntil=now+3000;v.shDopaOverdriveCD=28;v._shDopaReveal={x:v.x,y:v.y,until:now+3000};window.__shDopaHunterReveal=v._shDopaReveal;ctx.cooldown=28;return true;},
  itako:(v,ctx)=>{
   if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked)||(!ctx.useRangeChecks&&(ctx.autoSkillCD>0||!ctx.threat)))return false;
   const near=Number.isFinite(Number(ctx.near??ctx.bodyDist))?Number(ctx.near??ctx.bodyDist):Infinity,skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
@@ -460,7 +460,7 @@ const AI_SKILL_HANDLERS=Object.freeze({
  },
  doctor:(v,ctx)=>{
   const skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
-  const proactive=ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&Math.random()<ctx.dt*(.18+skillUse*.34);
+  const proactive=ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&!ctx.threat;
   if(proactive)return useDoctorSedative(v,false);
   if(ctx.autoSkillCD<=0&&ctx.threat)return useDoctorSedative(v,false);
   return false;
