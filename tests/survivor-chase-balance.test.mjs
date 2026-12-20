@@ -105,3 +105,8 @@ test('main AI survivor does not abandon all objectives solely because it is inju
   assert.match(source, /const danger=near<fleeRange\|\|HN\.attack>0\|\|S\.bindTimer>0;\s*if\(danger\)/);
   assert.match(source, /\(lowHP\?70:0\)/);
 });
+
+test('team-oriented AI survivors commit to a rescue from a safer approach distance', () => {
+  assert.match(source, /teamwork>=\.82&&bodyDist>260&&Number\(A\.hp\)>=1/);
+  assert.match(source, /const rescueCommit=!!rescueTarget/);
+});
