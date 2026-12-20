@@ -159,15 +159,44 @@
    else s.windup=0;
   }
  }
+ function selectStrategicTarget(origin){
+  const candidates=SURVIVORS().filter(v=>alive(v)&&!v.soul);
+  const machines=Array.isArray(cps)?cps.filter(q=>q&&!q.done):[];
+  let best=null,bestScore=Infinity;
+  for(const v of candidates){
+   const hunterDistance=dist(origin,v);
+   let cipherDistance=Infinity,cipherProgress=0;
+   for(const q of machines){
+    const d=dist(v,q);
+    if(d<cipherDistance){cipherDistance=d;cipherProgress=Number(q.p)||0;}
+   }
+   const score=hunterDistance*.55+(Number.isFinite(cipherDistance)?cipherDistance*.28:0)-Math.min(100,cipherProgress)*1.15-(Number(v.hp)<=1?28:0);
+   if(score<bestScore){best=v;bestScore=score;}
+  }
+  return best;
+ }
  function updateAI(dt){
   const m=data();
   if(m.placeCd<=0){
-   const target=typeof nearestSurvivorToHunter==='function'?nearestSurvivorToHunter():null;
-   if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;const p=findSoldierSpawn(pos(HN),{x:dx/l,y:dy/l});if(makeSoldier(m,p))m.placeCd=14;}
+   const target=selectStrategicTarget(pos(HN));
+   if(target){
+    const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;
+    const p=findSoldierSpawn(pos(HN),{x:dx/l,y:dy/l});
+    if(makeSoldier(m,p))m.placeCd=14;
+   }
   }
   if(presence>=1&&m.marchCd<=0&&m.soldiers.length){
-   m.soldiers.forEach(s=>{const t=SURVIVORS().filter(v=>alive(v)&&!v.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];if(!t)return;const dx=t.x-s.x,dy=t.y-s.y,l=Math.hypot(dx,dy)||1;s.dx=dx/l;s.dy=dy/l;s.charge=1;s.chargeLeft=180;s.chargeHit=false;});
-   m.marchCd=18;
+   let marched=false;
+   for(const s of m.soldiers){
+    const target=selectStrategicTarget(pos(s));
+    if(!target)continue;
+    const d=dist(s,target);
+    if(d<72||d>360)continue;
+    const dx=target.x-s.x,dy=target.y-s.y,l=Math.hypot(dx,dy)||1;
+    s.dx=dx/l;s.dy=dy/l;s.charge=1;s.chargeLeft=180;s.chargeHit=false;s.windup=0;
+    marched=true;
+   }
+   if(marched)m.marchCd=18;
   }
   for(const s of m.soldiers){
    s.cooldown=Math.max(0,(s.cooldown||0)-dt);s.age=(s.age||0)+dt;
