@@ -55,7 +55,7 @@ test('Dopagagi ability activations play a dedicated boost sound', () => {
 test('AI accounts can equip and use Dopagagi after purchasing it', () => {
   const aiAccounts = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
   assert.match(aiAccounts, /newSurvivorChars=\[[^\]]*'dopagagi'/);
-  assert.match(aiAccounts, /const purchased=owned\.filter\(id=>newSurvivorChars\.includes\(id\)\)/);
-  assert.match(aiAccounts, /entity\.role=pool\[\(start\+matches\)%pool\.length\]/);
+  assert.match(aiAccounts, /const survivorCharacterCycle=\[\.\.\.chars,\.\.\.newSurvivorChars\]/);
+  assert.match(aiAccounts, /pool\.includes\(selectedCharacter\)\?selectedCharacter/);
   assert.match(characters, /dopagagi:\(v,ctx\)=>\{[\s\S]*?shDopaBottleUntil=now\+12000[\s\S]*?shDopaOverdriveUntil=now\+3000/);
 });
