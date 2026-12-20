@@ -19,16 +19,11 @@ test('AI local account initialization preserves purchased survivor, Idora, and M
   assert.ok(accounts.includes("[...hunters,'idora','marie'].includes(a.equipped.hunterCharacter)"));
 });
 
-test('AI survivor accounts rotate only through characters they own, with a stable per-account offset', () => {
-  assert.ok(accounts.includes("const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer','dopagagi']"));
-  assert.ok(accounts.includes('const validSurvivors=new Set([...chars,...newSurvivorChars])'));
-  assert.ok(accounts.includes("const owned=Array.from(new Set((account.inventory?.characters?.survivor||[]).filter(id=>validSurvivors.has(id))))"));
-  assert.ok(accounts.includes('const start=hash%pool.length;entity.role=pool[(start+matches)%pool.length]'));
-  assert.ok(!accounts.includes('farmerCycle'));
-  const roster = ['doctor', 'farmer', 'offense'];
-  const stableOffset = 1;
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(matches => roster[(stableOffset + matches) % roster.length]),
-    ['farmer', 'offense', 'doctor', 'farmer', 'offense', 'doctor']);
+test('AI survivor accounts rotate across all 11 owned characters with per-match balancing', () => {
+  assert.ok(accounts.includes("const survivorCharacterCycle=[...chars,...newSurvivorChars]"));
+  assert.ok(accounts.includes("choose('survivor',used,null,character)"));
+  assert.ok(accounts.includes('pool.includes(selectedCharacter)?selectedCharacter'));
+  assert.ok(accounts.includes('db.rotation.survivorCharacter++'));
 });
 
 test('AI accounts receive 50 clues per match and buy every missing survivor at 3508', () => {
