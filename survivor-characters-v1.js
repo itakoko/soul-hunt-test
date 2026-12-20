@@ -418,7 +418,13 @@ function updateMagicianAIPassive(v,now){
 function updateOffenseAIPassive(v,dt){
  v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);
  if(v.shBallDash>0){stepOffenseDash(v,dt);return;}
- if(v.shBallCD<=0&&v.shBall>=9&&nearHunter(v)<250){const hp=hunterPoint(),dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1;v.shBallDistance=0;}
+ const hp=hunterPoint(),distance=nearHunter(v);
+ // Reserve the ball for a high-value rescue instead of charging every nearby hunter.
+ const carrying=!!(HN.carrying||HN.carryTarget);
+ if(v.shBallCD<=0&&v.shBall>=9&&carrying&&distance>52&&distance<300){
+  const dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;
+  v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1;v.shBallDistance=0;
+ }
 }
 const AI_SOUL_MOVE_HANDLERS=Object.freeze({
  itako:()=>{},
