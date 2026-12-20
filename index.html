@@ -505,6 +505,7 @@ body.ui-smartphone #ui78-hunter-roster{
   'use strict';
   if(window.__SH_TEST_STORAGE_ISOLATION__)return;
   window.__SH_TEST_STORAGE_ISOLATION__=true;
+  window.__SH_TEST_SERVER__=true;
   var prefix='soul-hunt-test-v1:',proto=Storage.prototype;
   var get=proto.getItem,set=proto.setItem,remove=proto.removeItem,clear=proto.clear;
   proto.getItem=function(key){return get.call(this,prefix+String(key));};
@@ -517,6 +518,7 @@ body.ui-smartphone #ui78-hunter-roster{
   };
 })();
 </script>
+<style id="sh-test-server-home-badge">#sh-home-menu .sh-logo::after{content:'TEST SERVER  •  テストサーバー';display:block;width:max-content;max-width:100%;margin:8px auto 0;padding:5px 12px;border:1px solid #70c9ff88;border-radius:999px;background:#12324ddd;color:#aee5ff;font-size:11px;font-weight:900;letter-spacing:.12em;text-shadow:none;box-sizing:border-box}</style>
 </head><body>
 <div id="ui31">
   <div id="ui31-left">
