@@ -1790,9 +1790,10 @@ function aiSurvivorTarget(){
   const hunter={x:HN.x,y:HN.y};
   const traits=survivorAIState().profile?.traits||{caution:.5,efficiency:.5,boldness:.5};
   const caution=clamp(Number(traits.caution??.5),0,1),boldness=clamp(Number(traits.boldness??.5),0,1),efficiency=clamp(Number(traits.efficiency??.5),0,1);
-  const fleeRange=205+caution*120-boldness*35;
-  const near=d(S,hunter),danger=near<fleeRange||HN.attack>0||S.bindTimer>0,lowHP=S.hp<=1;
-  if(danger||lowHP){
+  const near=d(S,hunter),lowHP=S.hp<=1;
+  const fleeRange=205+caution*120-boldness*35+(lowHP?70:0);
+  const danger=near<fleeRange||HN.attack>0||S.bindTimer>0;
+  if(danger){
     survivorAIState().mode='flee';
     const vx=S.x-hunter.x,vy=S.y-hunter.y,l=Math.hypot(vx,vy)||1;
     // 慎重な個体は距離を取り、大胆な個体は近い距離で旋回を選ぶ。
@@ -1826,6 +1827,7 @@ function aiSurvivorDecision(dt){
   const near=d(S,{x:HN.x,y:HN.y});
   if(!S.soul&&a.skillCD<=0&&near<165+caution*100-boldness*25&&S.en>35&&HN.attack<=0&&HN.attackRecovery<=0){S.soul=true;S.sx=S.x;S.sy=S.y;a.mode='soulFlee';a.skillCD=3;return;}
   if(S.soul){
+    if(typeof allyUseSpiritSkillFor==='function')allyUseSpiritSkillFor(S,{threat:near<420,dt,autoSkillCD:a.skillCD,near,bodyDist:near,skillUse,hasTarget:false,onResult:context=>{if(context.cooldown>0)a.skillCD=context.cooldown;}});
     if(near>390&&S.en>15){S.soul=false;a.mode='decode';return;}
     const tx=HN.x-S.sx,ty=HN.y-S.sy,l=Math.hypot(tx,ty)||1;
     if(l<260)a.soulTarget={x:S.sx-tx/l*300,y:S.sy-ty/l*300};else a.soulTarget={x:S.sx,y:S.sy};return;
@@ -2061,6 +2063,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
 
   // 魂状態のときもSと同じ「魂力・距離制限」を独立して適用。
   if(A.soul){
+    if(typeof allyUseSpiritSkillFor==='function')allyUseSpiritSkillFor(A,{threat,dt,autoSkillCD:a.autoSkillCD,bodyDist,skillUse:Number(traits.skillUse)||.5,hasTarget:false,onResult:context=>{if(context.cooldown>0)a.autoSkillCD=context.cooldown;}});
     const spiritTarget=spirits.find(q=>!q.got&&d({x:A.sx,y:A.sy},q)<A.range*.92);
     if(!A.soulTarget&&spiritTarget)A.soulTarget={x:spiritTarget.x,y:spiritTarget.y};
     const movingTarget=threat?{x:A.sx+(A.sx-HN.x)/Math.max(1,soulDist)*250,y:A.sy+(A.sy-HN.y)/Math.max(1,soulDist)*250}:A.soulTarget;
