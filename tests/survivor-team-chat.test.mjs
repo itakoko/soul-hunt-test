@@ -39,7 +39,7 @@ test('AI survivor messages follow the same selectable phrases and are not excess
 
 test('AI decoding continues when the hunter is attacking at a distance', () => {
   assert.ok(html.includes('(HN.attack>0&&threatDistance<420)'));
-  assert.ok(html.includes('if(threat&&threatDistance<190&&!rescueCommit)'));
+  assert.ok(html.includes('if(threat&&(threatDistance<260||(HN.attack>0&&threatDistance<420))&&!rescueCommit)'));
   assert.ok(html.includes('&&!hitFlee&&!A.bindTimer&&!rescueTarget&&!healTarget'));
 });
 
