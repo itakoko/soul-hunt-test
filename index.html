@@ -519,6 +519,30 @@ body.ui-smartphone #ui78-hunter-roster{
 })();
 </script>
 <style id="sh-test-server-home-badge">#sh-home-menu .sh-logo::after{content:'TEST SERVER  •  テストサーバー';display:block;width:max-content;max-width:100%;margin:8px auto 0;padding:5px 12px;border:1px solid #70c9ff88;border-radius:999px;background:#12324ddd;color:#aee5ff;font-size:11px;font-weight:900;letter-spacing:.12em;text-shadow:none;box-sizing:border-box}</style>
+
+<style id="sh-idora-dock-viewport-fix-20261220">
+/* Idora-only skill dock: one full-width column, clamped to the visible viewport. */
+body.sh-idora-dock-active #hunterSkills{
+ position:fixed!important;left:auto!important;right:max(12px,env(safe-area-inset-right))!important;
+ top:auto!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px)!important;
+ width:min(270px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;
+ max-height:calc(100dvh - 112px - env(safe-area-inset-bottom))!important;
+ height:auto!important;min-height:0!important;box-sizing:border-box!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;
+ align-content:start!important;justify-items:stretch!important;gap:6px!important;padding:8px!important;
+ overflow-x:hidden!important;overflow-y:auto!important;z-index:120!important;
+}
+body.sh-idora-dock-active #hunterSkills button{
+ position:static!important;inset:auto!important;transform:none!important;grid-column:1!important;
+ display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+ height:auto!important;min-height:40px!important;box-sizing:border-box!important;
+ margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+@media(max-height:560px) and (orientation:landscape){
+ body.sh-idora-dock-active #hunterSkills{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52px)!important;max-height:calc(100dvh - 68px - env(safe-area-inset-bottom))!important;width:min(250px,calc(100vw - 16px))!important}
+ body.sh-idora-dock-active #hunterSkills button{min-height:34px!important;font-size:10px!important;padding:4px 6px!important}
+}
+</style>
 </head><body>
 <div id="ui31">
   <div id="ui31-left">
@@ -4058,7 +4082,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 <script src="./survivor-characters-v1.js?v=20261220-test-unlock-1"></script>
 <script src="./hunter-characters-v1.js?v=20261220-test-unlock-1"></script>
 <script src="./idora.js?v=20261213-1"></script>
-<script src="./marie-antoinette.js?v=20261219-7"></script>
+<script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
@@ -6770,7 +6794,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
 })();
 </script>
 
-<script src="./idora-integration.js?v=20261220-1"></script>
+<script src="./idora-integration.js?v=20261220-dock-fix-1"></script>
 
 
 
