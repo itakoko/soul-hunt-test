@@ -862,12 +862,11 @@
       setImportantStyle(game.ui, 'right', 'max(12px, env(safe-area-inset-right))');
       setImportantStyle(game.ui, 'left', 'auto');
       setImportantStyle(game.ui, 'top', 'auto');
-      // Keep the Idora dock clear of the bottom-center creation gauge and
-      // Android navigation area. Use a narrower single-column dock so labels
-      // remain readable on tablet landscape and phone landscape alike.
-      setImportantStyle(game.ui, 'bottom', 'calc(max(12px, env(safe-area-inset-bottom)) + 76px)');
-      setImportantStyle(game.ui, 'width', 'min(270px, calc(100vw - 24px))');
-      setImportantStyle(game.ui, 'max-height', 'calc(100dvh - 112px - env(safe-area-inset-bottom))');
+      // Keep Idora controls inside one compact, viewport-bounded panel.
+      setImportantStyle(game.ui, 'bottom', 'max(12px, env(safe-area-inset-bottom))');
+      setImportantStyle(game.ui, 'width', 'min(220px, calc(100vw - 24px))');
+      setImportantStyle(game.ui, 'max-width', 'calc(100vw - 24px)');
+      setImportantStyle(game.ui, 'max-height', 'calc(100dvh - 24px - env(safe-area-inset-bottom))');
       setImportantStyle(game.ui, 'height', 'auto');
       setImportantStyle(game.ui, 'min-height', '0');
       setImportantStyle(game.ui, 'box-sizing', 'border-box');
@@ -878,12 +877,18 @@
       setImportantStyle(game.ui, 'grid-auto-rows', 'minmax(40px, auto)');
       setImportantStyle(game.ui, 'align-content', 'start');
       setImportantStyle(game.ui, 'justify-items', 'stretch');
-      // A single column prevents the core attack control and skill controls
-      // from splitting into competing columns on short landscape viewports.
+      // All Idora controls share one column. Soul and Attack are always first.
+      setImportantStyle(game.ui, 'display', 'grid');
       setImportantStyle(game.ui, 'grid-template-columns', 'minmax(0, 1fr)');
       setImportantStyle(game.ui, 'grid-auto-flow', 'row');
+      setImportantStyle(game.ui, 'grid-auto-rows', 'minmax(40px, auto)');
+      setImportantStyle(game.ui, 'align-content', 'end');
       setImportantStyle(game.ui, 'gap', '6px');
       setImportantStyle(game.ui, 'padding', '8px');
+      ['hSoul','hAttack','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.parentElement === game.ui) game.ui.appendChild(el);
+      });
       game.ui.querySelectorAll('button').forEach(el => {
         const props = ['position','left','right','top','bottom','inset','transform','grid-area','width','height','min-width','max-width','z-index'];
         if (!legacyButtonLayout.has(el)) {
