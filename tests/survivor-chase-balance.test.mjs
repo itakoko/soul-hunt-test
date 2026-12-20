@@ -125,3 +125,9 @@ test('shared AI character identity recognizes every survivor, including all six 
   assert.match(source, /const allIds=\['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi'\]/);
   assert.match(source, /return allIds\.includes\(role\)\?role/);
 });
+
+test('Offense AI saves its ball for a carrying-hunter rescue instead of blindly dashing at nearby hunters', () => {
+  assert.match(survivor, /const carrying=!!\(HN\.carrying\|\|HN\.carryTarget\)/);
+  assert.match(survivor, /carrying&&distance>52&&distance<300/);
+  assert.doesNotMatch(survivor, /nearHunter\(v\)<250/);
+});
