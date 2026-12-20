@@ -499,6 +499,24 @@ body.ui-smartphone #ui78-hunter-roster{
   max-height:min(19vh,150px)!important;
 }
 </style>
+<script id="soul-hunt-test-storage-isolation">
+/* TEST ONLY: isolate every app/browser SDK storage key from the production Pages site. */
+(function(){
+  'use strict';
+  if(window.__SH_TEST_STORAGE_ISOLATION__)return;
+  window.__SH_TEST_STORAGE_ISOLATION__=true;
+  var prefix='soul-hunt-test-v1:',proto=Storage.prototype;
+  var get=proto.getItem,set=proto.setItem,remove=proto.removeItem,clear=proto.clear;
+  proto.getItem=function(key){return get.call(this,prefix+String(key));};
+  proto.setItem=function(key,value){return set.call(this,prefix+String(key),String(value));};
+  proto.removeItem=function(key){return remove.call(this,prefix+String(key));};
+  proto.clear=function(){
+    var keys=[];
+    for(var i=0;i<this.length;i++){var k=this.key(i);if(k&&k.indexOf(prefix)===0)keys.push(k);}
+    for(var j=0;j<keys.length;j++)remove.call(this,keys[j]);
+  };
+})();
+</script>
 </head><body>
 <div id="ui31">
   <div id="ui31-left">
