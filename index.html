@@ -2107,7 +2107,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     const healTarget=window.soulHuntTeamState?.getHealTarget?.(A)||null;
     const teamwork=Number(traits.teamwork)||.5;
     // 救助対象を見つけたAIはキャンプ中も救助任務を維持する。攻撃硬直がない間は射程外で待機。
-    const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && !hitFlee && (bodyDist>310 || HN.attackRecovery>0) && HN.attack<=0;
+    const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && !hitFlee && (bodyDist>310 || HN.attackRecovery>0 || (teamwork>=.82 && bodyDist>260 && Number(A.hp)>=1)) && HN.attack<=0;
     const rescueWait=false;
     if(threat&&(threatDistance<260||(HN.attack>0&&threatDistance<420))&&!rescueCommit){
       a.mode='flee';
