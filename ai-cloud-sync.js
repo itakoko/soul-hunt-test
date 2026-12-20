@@ -4,8 +4,8 @@
   if (window.__SH_AI_CLOUD_SYNC_V1) return;
   window.__SH_AI_CLOUD_SYNC_V1 = true;
 
-  const SUPABASE_URL = 'https://pbepbgnytxekfcldxbhz.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_wBwUYMu4fHxUcloCoTPd4w_Q84_6jaz';
+  const SUPABASE_URL = 'https://jqbjklpujhpglsyqyoby.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_2QGwYIpzjht4Juek6HV6WQ_tQFGDL8o';
   const BACKUP_KEY = 'soulHunt.aiAccounts.preCloud.v1';
   const TABLE_URL = SUPABASE_URL + '/rest/v1/soul_hunt_ai_accounts';
 
