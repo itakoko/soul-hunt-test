@@ -843,7 +843,6 @@
       game.lastUiRefreshAt = now;
     }
     const show = active() && playerRole === 'hunter';
-    document.body.classList.toggle('sh-idora-dock-active', show);
     // Idora may only control the shared panel while an Idora match is active.
     // Outside Idora, leave the panel display state to the original Flaballow/Ivy
     // startMatch flow; forcing `none` here hides every legacy hunter skill button.
