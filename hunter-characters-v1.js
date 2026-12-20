@@ -198,7 +198,7 @@
  const oldStart=root.startMatch;
  if(typeof oldStart==='function'){
   const guarded=function(h){
-   if((h===ID||h===MARIE) && playerRole==='hunter'){
+   if(!TEST_SERVER && (h===ID||h===MARIE) && playerRole==='hunter'){
     if(!ready && client){if(typeof root.say==='function')root.say('ハンターの所持情報を確認できません。ショップで同期状態を確認してください。');return false;}
     if(ready && !owns(h)){message((h===MARIE?'マリー・アントワネット':'イドーラ')+'は未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
     if(!ready && !client && typeof root.say==='function')root.say('オフライン試遊：購入状態は保存されません。');
