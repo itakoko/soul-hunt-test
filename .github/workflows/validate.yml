@@ -20,6 +20,7 @@ on:
       - ".github/workflows/validate.yml"
   push:
     branches:
+      - main
       - deploy/personality-complete-20261209
       - feature/personality-missing-talents-20261209
   workflow_dispatch:
