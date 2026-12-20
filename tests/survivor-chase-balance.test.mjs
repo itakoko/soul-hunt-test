@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync as readAIFile } from 'node:fs';
+const aiAccounts=readAIFile(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -109,4 +111,17 @@ test('main AI survivor does not abandon all objectives solely because it is inju
 test('team-oriented AI survivors commit to a rescue from a safer approach distance', () => {
   assert.match(source, /teamwork>=\.82&&bodyDist>260&&Number\(A\.hp\)>=1/);
   assert.match(source, /const rescueCommit=!!rescueTarget/);
+});
+
+
+test('AI survivor accounts rotate through all 11 owned characters and guarantee the selected character is equipped', () => {
+  assert.match(aiAccounts, /const survivorCharacterCycle=\[\.\.\.chars,\.\.\.newSurvivorChars\]/);
+  assert.match(aiAccounts, /choose\('survivor',used,null,character\)/);
+  assert.match(aiAccounts, /pool\.includes\(selectedCharacter\)\?selectedCharacter/);
+  assert.match(aiAccounts, /db\.rotation\.survivorCharacter\+\+/);
+});
+
+test('shared AI character identity recognizes every survivor, including all six newer non-Dopagaki characters', () => {
+  assert.match(source, /const allIds=\['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi'\]/);
+  assert.match(source, /return allIds\.includes\(role\)\?role/);
 });
