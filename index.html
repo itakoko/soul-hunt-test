@@ -1802,9 +1802,12 @@ function aiSurvivorTarget(){
     return {x:S.x+vx/l*escapeDistance-vy/l*lateral*side,y:S.y+vy/l*escapeDistance+vx/l*lateral*side};
   }
   const candidates=cps.filter(z=>!z.done).map(z=>{
-    const risk=Math.max(0,430-d(z,hunter))*caution*.32;
-    const progress=(Number(z.p)||0)*efficiency*.38;
-    return {q:z,score:d(S,z)+risk-progress};
+    const distance=d(S,z);
+    const risk=Math.max(0,500-d(z,hunter))*caution*.42;
+    const progress=(Number(z.p)||0)*efficiency*.32;
+    const assigned=[ALLY2,ALLY3,ALLY4].some(other=>other&&!other.down&&!other.escaped&&other.ai?.mode==='decode'&&other.ai.decodeTarget===z);
+    const assignmentPenalty=assigned?260:0;
+    return {q:z,score:distance+risk-progress+assignmentPenalty};
   }).sort((a,b)=>a.score-b.score);
   const q=candidates[0]?.q;
   if(q){survivorAIState().mode='decode';return q;}
@@ -2103,7 +2106,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     // 救助対象を見つけたAIはキャンプ中も救助任務を維持する。攻撃硬直がない間は射程外で待機。
     const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && !hitFlee && (bodyDist>310 || HN.attackRecovery>0) && HN.attack<=0;
     const rescueWait=false;
-    if(threat&&threatDistance<190&&!rescueCommit){
+    if(threat&&(threatDistance<260||(HN.attack>0&&threatDistance<420))&&!rescueCommit){
       a.mode='flee';
       let dx=A.x-hunterPoint.x,dy=A.y-hunterPoint.y,l=Math.hypot(dx,dy),side=a.turn||1;
       if(l<1){const seed=String(A.id??'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);l=1;}
