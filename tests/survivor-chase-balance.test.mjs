@@ -94,3 +94,14 @@ test('Doctor AI uses its heal deterministically when injured and safely away fro
   assert.match(survivorSource, /ctx\.bodyDist>430&&!ctx\.threat/);
   assert.doesNotMatch(survivorSource, /Math\.random\(\)<ctx\.dt\*\(\.18\+skillUse\*\.34\)/);
 });
+
+test('Dopagaki AI uses Soul Peek while in soul form and finds a cipher target for the main AI actor', () => {
+  assert.match(source, /if\(typeof allyUseSpiritSkillFor==='function'\)allyUseSpiritSkillFor\(S,/);
+  assert.match(source, /if\(typeof allyUseSpiritSkillFor==='function'\)allyUseSpiritSkillFor\(A,/);
+  assert.match(survivorSource, /v\.ai\?\.decodeTarget\|\|v\.decodeTarget\|\|cps\.filter\(q=>!q\.done\)/);
+});
+
+test('main AI survivor does not abandon all objectives solely because it is injured at a safe distance', () => {
+  assert.match(source, /const danger=near<fleeRange\|\|HN\.attack>0\|\|S\.bindTimer>0;\s*if\(danger\)/);
+  assert.match(source, /\(lowHP\?70:0\)/);
+});
