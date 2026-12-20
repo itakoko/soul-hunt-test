@@ -127,7 +127,15 @@ test('shared AI character identity recognizes every survivor, including all six 
 });
 
 test('Offense AI saves its ball for a carrying-hunter rescue instead of blindly dashing at nearby hunters', () => {
-  assert.match(survivor, /const carrying=!!\(HN\.carrying\|\|HN\.carryTarget\)/);
-  assert.match(survivor, /carrying&&distance>52&&distance<300/);
-  assert.doesNotMatch(survivor, /nearHunter\(v\)<250/);
+  assert.match(survivorSource, /const carrying=!!\(HN\.carrying\|\|HN\.carryTarget\)/);
+  assert.match(survivorSource, /carrying&&distance>52&&distance<300/);
+  assert.doesNotMatch(survivorSource, /nearHunter\(v\)<250/);
+});
+
+test('Marie AI chooses survivors by reachable cipher value and avoids wasting marches on distant targets', () => {
+  const marie = readFileSync(new URL('../marie-antoinette.js', import.meta.url), 'utf8');
+  assert.match(marie, /function selectStrategicTarget\(origin\)/);
+  assert.match(marie, /cipherDistance\*\.28/);
+  assert.match(marie, /if\(d<72\|\|d>360\)continue/);
+  assert.match(marie, /if\(marched\)m\.marchCd=18/);
 });
