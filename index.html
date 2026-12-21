@@ -1568,7 +1568,7 @@ function survivorAIState(){
  return scoped;
 }
 function hunterAIState(){
- const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora'].includes(hunterVisual)?hunterVisual:'flab';
+ const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora','marie','nurse'].includes(hunterVisual)?hunterVisual:'flab';
  if(!runtime)return AI.hunter;
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
   // AI_HUNTER_DEFAULTS is deep-cloned by actorState for each hunter character.
