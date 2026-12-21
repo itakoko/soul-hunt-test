@@ -16,7 +16,7 @@ test('Nurse appears in the encyclopedia roster with parameter details', () => {
 });
 
 test('Nurse runtime is loaded and registered for hunter actions', () => {
-  assert.match(html, /<script src="\.\/nurse\\.js\\?v=20261222-4"><\/script>/);
+  assert.match(html, /<script src="\.\/nurse\\.js\\?v=20261222-5"><\/script>/);
   assert.match(nurse, /runtime\.register\('hunter',ID,'update'/);
   assert.match(nurse, /runtime\.registerControl\('hunter',ID,'nurseBlinkStart'/);
 });
@@ -37,4 +37,15 @@ test('All hunter character artwork uses fixed front-facing presentation; Nurse d
   assert.doesNotMatch(nurse, /drawNurse\(overlayCtx,hp\.x,hp\.y,cam\.zoom,Math\.atan2/);
   assert.match(html, /hunterVisual!=='marie'&&hunterVisual!=='nurse'/);
   assert.match(html, /hunterVisual==='ivy'\?drawIvyStanding:drawFlabStanding/);
+});
+
+test('Final human Nurse launch guard reasserts Nurse identity after legacy start wrappers', () => {
+  assert.match(html, /soul-hunt-nurse-human-launch-guard-v1/);
+  assert.match(html, /hunterVisual='nurse';HN\.type='nurse'/);
+  assert.match(html, /runtime\.activate\('hunter','nurse'\)/);
+  assert.match(html, /__SH_NURSE_REFRESH_CONTROLS/);
+});
+
+test('Nurse world artwork is layered above the game canvas', () => {
+  assert.match(nurse, /zIndex:'7',pointerEvents:'none'/);
 });
