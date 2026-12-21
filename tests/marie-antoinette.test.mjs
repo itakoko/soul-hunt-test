@@ -68,10 +68,11 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
   assert.match(shop, /try\{bindHunterRuntimeState\(h\);\}catch\(error\)/);
 });
 
-test('Marie and hunter module cache keys are bumped after the rebuild', () => {
+test('Hunter runtime modules use explicit cache versions', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261219-7/);
   assert.match(index, /ai-accounts\.js\?v=20261219-3/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
+  assert.match(index, /nurse\.js\?v=20261222-2/);
 });
 
 test('Marie soldiers show a fixed 280-degree attack fan and never auto-turn toward survivors', () => {
@@ -108,7 +109,7 @@ test('AI hunter accounts preserve the requested character and purchase it when n
     'preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,h):h',
     'preparedHunterCharacter||chooseHunterCharacter(h)',
     'h.equipped.hunterCharacter=window.__shAIHunterCharacter',
-    'const price=4508',
+    'const price=window.__SH_TEST_SERVER__===true?0:4508',
     'chooseHunterCharacter,bindMatch'
   ]) assert.ok(ai.includes(contract), 'Missing AI hunter selection contract: '+contract);
 });
