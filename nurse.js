@@ -119,17 +119,40 @@
    if(Number(v._shNurseSilencedUntil)>now()){v._shNurseSkillSealed=true;}else v._shNurseSkillSealed=false;
   }
  }
- function drawNurse(ctx,x,y,scale=1){
-  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,16,15,5,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#e9e2dc';ctx.strokeStyle='#8e5d5a';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(-15,13);ctx.lineTo(-7,18);ctx.lineTo(0,12);ctx.lineTo(7,18);ctx.lineTo(15,13);ctx.lineTo(10,-10);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#a94d55';ctx.fillRect(-9,-2,18,4);ctx.fillStyle='#e7d7d4';ctx.beginPath();ctx.arc(0,-17,8,0,Math.PI*2);ctx.fill();ctx.stroke();
-  ctx.fillStyle='#f4eee8';ctx.beginPath();ctx.moveTo(-10,-22);ctx.lineTo(-7,-31);ctx.lineTo(7,-31);ctx.lineTo(10,-22);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.fillStyle='#b94f5d';ctx.fillRect(-3,-29,6,3);
-  ctx.strokeStyle='#b58a4d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(9,-4);ctx.lineTo(24,-17);ctx.stroke();
-  ctx.strokeStyle='#6e9cc0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-4);ctx.lineTo(-19,-15);ctx.stroke();
-  ctx.fillStyle='#78c5ec';ctx.fillRect(-22,-19,5,9);ctx.restore();
+ function drawNurse(ctx,x,y,scale=1,angle=0){
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.fillStyle='rgba(0,0,0,.30)';ctx.beginPath();ctx.ellipse(0,17,17,6,0,0,Math.PI*2);ctx.fill();
+  // Dark shoes and stockings.
+  ctx.fillStyle='#382f34';ctx.fillRect(-9,10,6,8);ctx.fillRect(3,10,6,8);
+  ctx.fillStyle='#b8a5a2';ctx.fillRect(-8,4,5,8);ctx.fillRect(3,4,5,8);
+  // Faded white nurse dress with a muted red hem and apron.
+  ctx.fillStyle='#e8e1da';ctx.strokeStyle='#8e5d5a';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(-14,7);ctx.lineTo(-10,14);ctx.lineTo(10,14);ctx.lineTo(14,7);ctx.lineTo(8,-10);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#a94d55';ctx.beginPath();ctx.moveTo(-11,8);ctx.lineTo(11,8);ctx.lineTo(10,13);ctx.lineTo(-10,13);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#f5eee8';ctx.beginPath();ctx.moveTo(-6,-8);ctx.lineTo(0,-2);ctx.lineTo(6,-8);ctx.lineTo(5,6);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.stroke();
+  // Sleeves and gloved hands.
+  ctx.fillStyle='#ded6d0';ctx.beginPath();ctx.moveTo(-8,-8);ctx.lineTo(-16,-2);ctx.lineTo(-12,4);ctx.lineTo(-5,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,-8);ctx.lineTo(16,-2);ctx.lineTo(12,4);ctx.lineTo(5,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#eee9e4';ctx.beginPath();ctx.arc(-13,4,3,0,Math.PI*2);ctx.arc(13,4,3,0,Math.PI*2);ctx.fill();
+  // Dark auburn hair and pale face.
+  ctx.fillStyle='#49343a';ctx.beginPath();ctx.arc(0,-17,10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e8d6ce';ctx.beginPath();ctx.arc(0,-17,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#5c4144';ctx.beginPath();ctx.moveTo(-8,-18);ctx.quadraticCurveTo(-12,-7,-7,-5);ctx.lineTo(-5,-13);ctx.moveTo(8,-18);ctx.quadraticCurveTo(12,-7,7,-5);ctx.lineTo(5,-13);ctx.fill();
+  ctx.fillStyle='#49343a';ctx.fillRect(-1,-18,2,1);
+  // Nurse cap and red medical cross.
+  ctx.fillStyle='#f5eee8';ctx.strokeStyle='#9b7773';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-9,-23);ctx.lineTo(-7,-31);ctx.lineTo(7,-31);ctx.lineTo(9,-23);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#b94f5d';ctx.fillRect(-1.5,-29,3,7);ctx.fillRect(-5,-26,10,2.5);
+  // Oversized brass syringe, with a visible barrel, plunger and needle.
+  ctx.strokeStyle='#a77b3e';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(10,-5);ctx.lineTo(24,-18);ctx.stroke();
+  ctx.strokeStyle='#ead19a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(13,-8);ctx.lineTo(21,-16);ctx.stroke();
+  ctx.strokeStyle='#6b4b2c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(8,-3);ctx.lineTo(12,-7);ctx.moveTo(22,-17);ctx.lineTo(27,-22);ctx.stroke();
+  ctx.strokeStyle='#d7dce0';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(27,-22);ctx.lineTo(31,-26);ctx.stroke();
+  // Blue glass sedative ampoule in the opposite hand.
+  ctx.fillStyle='rgba(91,190,239,.85)';ctx.strokeStyle='#d5f2ff';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(-15,1);ctx.lineTo(-18,-4);ctx.lineTo(-18,-10);ctx.lineTo(-14,-10);ctx.lineTo(-14,-4);ctx.lineTo(-12,1);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#c8efff';ctx.fillRect(-17,-12,4,2);
+  ctx.restore();
  }
  let overlay=null,overlayCtx=null;
  function ensureOverlay(){if(overlay)return;overlay=document.createElement('canvas');overlay.id='sh-nurse-world-overlay';Object.assign(overlay.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',zIndex:'4',pointerEvents:'none'});document.body.appendChild(overlay);overlayCtx=overlay.getContext('2d');}
@@ -141,7 +164,7 @@
   const cam=root.soulHuntCameraState;if(!cam)return;
   const project=p=>({x:(p.x-cam.cx)*cam.zoom,y:(p.y-cam.cy)*cam.zoom});
   // Nurse body overlay gives the hunter a distinct silhouette even while older generic art is still loaded.
-  const h=b.hunter(),hp=project(h);drawNurse(overlayCtx,hp.x,hp.y,cam.zoom);
+  const h=b.hunter(),hp=project(h);drawNurse(overlayCtx,hp.x,hp.y,cam.zoom,Math.atan2(Number(h.dirY)||0,Number(h.dirX)||1));
   if(human()&&n.ampules>0){const f=facing(),aim=project({x:h.x+f.x*256,y:h.y+f.y*256});overlayCtx.strokeStyle='rgba(110,198,245,.65)';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.moveTo(hp.x,hp.y);overlayCtx.lineTo(aim.x,aim.y);overlayCtx.stroke();}
   if(human()&&n.blinkCharging){
    const f=facing(),length=blinkRange()*Math.min(1,n.blinkCharge);
