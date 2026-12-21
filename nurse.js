@@ -155,7 +155,7 @@
   ctx.restore();
  }
  let overlay=null,overlayCtx=null;
- function ensureOverlay(){if(overlay)return;overlay=document.createElement('canvas');overlay.id='sh-nurse-world-overlay';Object.assign(overlay.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',zIndex:'4',pointerEvents:'none'});document.body.appendChild(overlay);overlayCtx=overlay.getContext('2d');}
+ function ensureOverlay(){if(overlay)return;overlay=document.createElement('canvas');overlay.id='sh-nurse-world-overlay';Object.assign(overlay.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',zIndex:'7',pointerEvents:'none'});document.body.appendChild(overlay);overlayCtx=overlay.getContext('2d');}
  function render(){
   const b=bridge(),n=state();if(!b||!n||!active()){if(overlayCtx)overlayCtx.clearRect(0,0,overlay.width,overlay.height);return;}
   ensureOverlay();const rect=overlay.getBoundingClientRect(),dpr=Math.max(1,root.devicePixelRatio||1);
@@ -295,7 +295,7 @@
   const section=document.createElement('section');section.id='sh-nurse-shop-fallback';section.innerHTML='<h3>ナース</h3><p>本番価格：🧩4,508個／テストサーバー：無料</p><p>ハンター選択画面から使用できます。</p>';panel.appendChild(section);
  }
  function boot(){
-  register();installWrappers();installRosterCard();installShopFallback();controls();
+  register();installWrappers();installRosterCard();installShopFallback();controls();root.__SH_NURSE_REFRESH_CONTROLS=controls;
   const mo=new MutationObserver(()=>{installRosterCard();installShopFallback();controls();});mo.observe(document.body,{childList:true,subtree:true});
   setInterval(()=>{installRosterCard();installShopFallback();controls();},500);
  }
