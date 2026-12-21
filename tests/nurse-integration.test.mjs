@@ -16,7 +16,7 @@ test('Nurse appears in the encyclopedia roster with parameter details', () => {
 });
 
 test('Nurse runtime is loaded and registered for hunter actions', () => {
-  assert.match(html, /<script src="\.\/nurse\.js\?v=20261222-3"><\/script>/);
+  assert.match(html, /<script src="\.\/nurse\\.js\\?v=20261222-4"><\/script>/);
   assert.match(nurse, /runtime\.register\('hunter',ID,'update'/);
   assert.match(nurse, /runtime\.registerControl\('hunter',ID,'nurseBlinkStart'/);
 });
@@ -35,6 +35,6 @@ test('Nurse exposes its normal attack and skill controls to the human hunter', (
 test('All hunter character artwork uses fixed front-facing presentation; Nurse does not rotate with movement', () => {
   assert.match(nurse, /drawNurse\(overlayCtx,hp\.x,hp\.y,cam\.zoom,0\)/);
   assert.doesNotMatch(nurse, /drawNurse\(overlayCtx,hp\.x,hp\.y,cam\.zoom,Math\.atan2/);
-  assert.match(html, /drawFlabStanding\(HN\.x,HN\.y/);
-  assert.match(html, /drawIvyStanding\(HN\.x,HN\.y/);
+  assert.match(html, /hunterVisual!=='marie'&&hunterVisual!=='nurse'/);
+  assert.match(html, /hunterVisual==='ivy'\?drawIvyStanding:drawFlabStanding/);
 });
