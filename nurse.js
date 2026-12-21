@@ -164,7 +164,7 @@
   const cam=root.soulHuntCameraState;if(!cam)return;
   const project=p=>({x:(p.x-cam.cx)*cam.zoom,y:(p.y-cam.cy)*cam.zoom});
   // Nurse body overlay gives the hunter a distinct silhouette even while older generic art is still loaded.
-  const h=b.hunter(),hp=project(h);drawNurse(overlayCtx,hp.x,hp.y,cam.zoom,Math.atan2(Number(h.dirY)||0,Number(h.dirX)||1));
+  const h=b.hunter(),hp=project(h);drawNurse(overlayCtx,hp.x,hp.y,cam.zoom,0);
   if(human()&&n.ampules>0){const f=facing(),aim=project({x:h.x+f.x*256,y:h.y+f.y*256});overlayCtx.strokeStyle='rgba(110,198,245,.65)';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.moveTo(hp.x,hp.y);overlayCtx.lineTo(aim.x,aim.y);overlayCtx.stroke();}
   if(human()&&n.blinkCharging){
    const f=facing(),length=blinkRange()*Math.min(1,n.blinkCharge);
