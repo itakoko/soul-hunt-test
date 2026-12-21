@@ -1858,7 +1858,8 @@ function aiHunterDecision(dt){
     const isolated=survivors.filter(o=>o!==v&&!o.down).reduce((best,o)=>Math.min(best,d(v,o)),Infinity);
     const isolationBonus=Math.min(65,Math.max(0,isolated-180)*(Number(traits.prediction)||.5)*.18);
     const persistenceBonus=memory.lastTargetId===survivorId(v)&&memory.lastTargetUntil>0?45*(Number(traits.persistence)||.5):0;
-    return {v,score:distance-injured-isolationBonus-persistenceBonus};
+    const nurseMarkBonus=hunterVisual==='nurse'&&v._shNurseMarked===true?60:0;
+    return {v,score:distance-injured-isolationBonus-persistenceBonus-nurseMarkBonus};
   }).sort((x,y)=>x.score-y.score);
   const target=scored[0]?.v||survivors[0];
   const near=d(controlled,target);
