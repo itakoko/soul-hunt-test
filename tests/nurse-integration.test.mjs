@@ -49,3 +49,15 @@ test('Final human Nurse launch guard reasserts Nurse identity after legacy start
 test('Nurse world artwork is layered above the game canvas', () => {
   assert.match(nurse, /zIndex:'7',pointerEvents:'none'/);
 });
+
+test('Nurse blink captures touch input until release and displays charge progress', () => {
+  assert.match(nurse, /btn\.setPointerCapture\(e\.pointerId\)/);
+  assert.match(nurse, /lostpointercapture/);
+  assert.match(nurse, /ブリンク チャージ '\+Math\.round\(ratio\*100\)\+'%'/);
+  assert.match(nurse, /fillRect\(bx,by,barW\*ratio,barH\)/);
+});
+
+test('Nurse AI blink chooses a target-distance charge instead of always full charge', () => {
+  assert.match(nurse, /const wanted=clamp\(\(d\/blinkRange\(\)-\.35\)\/\.65,0,1\)/);
+  assert.match(nurse, /if\(blinkTo\(dx,dy,wanted\)\)/);
+});
