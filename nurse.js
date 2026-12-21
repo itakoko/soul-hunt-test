@@ -45,7 +45,7 @@
   const chained=n.blinkChainCount>=2;
   n.blinkChainUntil=now()+2500;
   if(n.blinkCharges<=0){n.blinkCd=7;n.blinkCharges=0;}
-  const fatigue=(b.presence()>=2&&n.blinkChainCount>=3)?2.0:(chained?1.5:1.0);h.stun=Math.max(Number(h.stun)||0,fatigue*(n.adrenalineUntil>now()?.5:1));
+  const fatigue=(b.presence()>=2&&n.blinkChainCount>=3)?2.0:(chained?1.5:1.0);h.stun=Math.max(Number(h.stun)||0,fatigue*(n.adrenalineUntil>now() ? 0.5 : 1));
   if(soulCross){
    n.extraWarpReady=true;n.extraWarpUntil=now()+4000;
    const v=soulCross,side={x:-dy,y:dx},body={x:v.x+side.x*64,y:v.y+side.y*64};
