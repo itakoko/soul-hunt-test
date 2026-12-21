@@ -4085,7 +4085,7 @@ window.__SH_NURSE_BRIDGE__=Object.freeze({
 <script src="./hunter-characters-v1.js?v=20261220-test-start-fix-1"></script>
 <script src="./idora.js?v=20261213-1"></script>
 <script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
-<script src="./nurse.js?v=20261222-4"></script>
+<script src="./nurse.js?v=20261222-5"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
@@ -7084,5 +7084,31 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  const oldStart=window.startMatch;
  if(typeof oldStart==='function'&&!oldStart.__shDecodeCheckWrapped){const wrapped=function(){hide();return oldStart.apply(this,arguments);};wrapped.__shDecodeCheckWrapped=true;window.startMatch=wrapped;}
  window.__shCloseDecodeCheck=hide;
+})();
+</script>
+
+<script id="soul-hunt-nurse-human-launch-guard-v1">
+(function(){
+ 'use strict';
+ if(window.__shNurseHumanLaunchGuardV1)return;
+ window.__shNurseHumanLaunchGuardV1=true;
+ const original=window.startMatch;
+ if(typeof original!=='function')return;
+ const wrapped=function(id){
+  const result=original.apply(this,arguments);
+  if(id==='nurse'&&typeof state!=='undefined'&&state==='play'&&typeof playerRole!=='undefined'&&playerRole==='hunter'){
+   // Reassert the selected identity after every legacy startMatch wrapper has run.
+   hunterVisual='nurse';HN.type='nurse';
+   const runtime=window.SoulHuntCharacterRuntime;
+   if(runtime)runtime.activate('hunter','nurse');
+   document.body.classList.add('hunter-player','soul-hunt-in-match');
+   const panel=document.getElementById('hunterSkills');
+   if(panel)panel.style.setProperty('display','grid','important');
+   if(typeof updateHunterSkillLabels==='function')updateHunterSkillLabels();
+   if(typeof window.__SH_NURSE_REFRESH_CONTROLS==='function')window.__SH_NURSE_REFRESH_CONTROLS();
+  }
+  return result;
+ };
+ wrapped.__shNurseHumanLaunchGuardV1=true;window.startMatch=wrapped;
 })();
 </script>
