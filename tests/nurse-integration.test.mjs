@@ -16,7 +16,18 @@ test('Nurse appears in the encyclopedia roster with parameter details', () => {
 });
 
 test('Nurse runtime is loaded and registered for hunter actions', () => {
-  assert.match(html, /<script src="\.\/nurse\.js\?v=20261222-2"><\/script>/);
+  assert.match(html, /<script src="\.\/nurse\.js\?v=20261222-3"><\/script>/);
   assert.match(nurse, /runtime\.register\('hunter',ID,'update'/);
   assert.match(nurse, /runtime\.registerControl\('hunter',ID,'nurseBlinkStart'/);
+});
+
+test('Nurse keeps its own match silhouette instead of the Flaballow placeholder', () => {
+  assert.match(html, /hunterVisual!=='marie'&&hunterVisual!=='nurse'/);
+  assert.match(nurse, /drawNurse\(overlayCtx,hp\.x,hp\.y/);
+});
+
+test('Nurse exposes its normal attack and skill controls to the human hunter', () => {
+  assert.match(nurse, /registerControl\('hunter',ID,'hAttack'/);
+  assert.match(nurse, /const visible=humanNow&&unlocked/);
+  assert.match(html, /if\(nurseMatch\)/);
 });
