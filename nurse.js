@@ -278,6 +278,7 @@
   runtime.registerControl('hunter',ID,'nurseAdrenaline',useAdrenaline);
   runtime.registerControl('hunter',ID,'nurseMist',castMist);
   runtime.registerControl('hunter',ID,'nurseSilence',silence);
+  runtime.registerControl('hunter',ID,'hAttack',()=>human()&&typeof root.hunterAttack==='function'?root.hunterAttack():false);
  }
  function installRosterCard(){
   const select=document.querySelector('.hunterChoices');
