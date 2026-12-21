@@ -31,3 +31,10 @@ test('Nurse exposes its normal attack and skill controls to the human hunter', (
   assert.match(nurse, /const visible=humanNow&&unlocked/);
   assert.match(html, /if\(nurseMatch\)/);
 });
+
+test('All hunter character artwork uses fixed front-facing presentation; Nurse does not rotate with movement', () => {
+  assert.match(nurse, /drawNurse\(overlayCtx,hp\.x,hp\.y,cam\.zoom,0\)/);
+  assert.doesNotMatch(nurse, /drawNurse\(overlayCtx,hp\.x,hp\.y,cam\.zoom,Math\.atan2/);
+  assert.match(html, /drawFlabStanding\(HN\.x,HN\.y/);
+  assert.match(html, /drawIvyStanding\(HN\.x,HN\.y/);
+});
