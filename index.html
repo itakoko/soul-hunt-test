@@ -4077,7 +4077,7 @@ window.__SH_NURSE_BRIDGE__=Object.freeze({
  survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},
  map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),
  wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),
- returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;}},
+ returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}},
 });
 </script>
 <script src="./survivor-characters-v1.js?v=20261220-test-unlock-1"></script>
