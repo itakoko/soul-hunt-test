@@ -167,10 +167,16 @@
   const h=b.hunter(),hp=project(h);drawNurse(overlayCtx,hp.x,hp.y,cam.zoom,0);
   if(human()&&n.ampules>0){const f=facing(),aim=project({x:h.x+f.x*256,y:h.y+f.y*256});overlayCtx.strokeStyle='rgba(110,198,245,.65)';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.moveTo(hp.x,hp.y);overlayCtx.lineTo(aim.x,aim.y);overlayCtx.stroke();}
   if(human()&&n.blinkCharging){
-   const f=facing(),length=blinkRange()*Math.min(1,n.blinkCharge);
+   const ratio=clamp(n.blinkCharge/1,0,1),f=facing(),length=blinkRange()*(.35+.65*ratio);
    const end=project({x:h.x+f.x*length,y:h.y+f.y*length});
-   overlayCtx.strokeStyle='rgba(119,210,238,.85)';overlayCtx.lineWidth=3;overlayCtx.beginPath();overlayCtx.moveTo(hp.x,hp.y);overlayCtx.lineTo(end.x,end.y);overlayCtx.stroke();
-   overlayCtx.fillStyle='#d8f5ff';overlayCtx.font='bold 12px sans-serif';overlayCtx.fillText('緊急ブリンク',hp.x+8,hp.y-24);
+   overlayCtx.strokeStyle='rgba(119,210,238,.95)';overlayCtx.lineWidth=3;overlayCtx.beginPath();overlayCtx.moveTo(hp.x,hp.y);overlayCtx.lineTo(end.x,end.y);overlayCtx.stroke();
+   const barW=112,barH=11,bx=hp.x-barW/2,by=hp.y+31;
+   overlayCtx.fillStyle='rgba(5,14,24,.88)';overlayCtx.fillRect(bx-2,by-18,barW+4,barH+34);
+   overlayCtx.fillStyle='#d8f5ff';overlayCtx.font='bold 12px sans-serif';overlayCtx.textAlign='center';overlayCtx.fillText('ブリンク チャージ '+Math.round(ratio*100)+'%',hp.x,by-5);
+   overlayCtx.fillStyle='rgba(255,255,255,.22)';overlayCtx.fillRect(bx,by,barW,barH);
+   overlayCtx.fillStyle='#62d5ff';overlayCtx.fillRect(bx,by,barW*ratio,barH);
+   overlayCtx.strokeStyle='#d8f5ff';overlayCtx.lineWidth=1;overlayCtx.strokeRect(bx,by,barW,barH);
+   overlayCtx.textAlign='start';
   }
   if(b.playerRole()==='hunter'){
    for(const v of targets()){
@@ -206,9 +212,16 @@
    if(!btn.dataset.nurseBound){
     btn.dataset.nurseBound='1';
     if(id==='nurseBlink'){
-     btn.addEventListener('pointerdown',e=>{e.preventDefault();const q=state();if(!q||q.blinkCharges<=0||q.blinkCd>0)return;q.blinkCharging=true;q.blinkCharge=0;});
-     btn.addEventListener('pointerup',e=>{e.preventDefault();releaseBlink();});
-     btn.addEventListener('pointercancel',()=>releaseBlink());
+     btn.addEventListener('pointerdown',e=>{
+      e.preventDefault();const q=state();if(!q||q.blinkCharges<=0||q.blinkCd>0||!human())return;
+      try{btn.setPointerCapture(e.pointerId);}catch(_error){}
+      q.blinkCharging=true;q.blinkCharge=0;
+     });
+     const finishBlink=e=>{if(e)e.preventDefault();releaseBlink();};
+     btn.addEventListener('pointerup',finishBlink);
+     btn.addEventListener('pointercancel',finishBlink);
+     btn.addEventListener('lostpointercapture',()=>{const q=state();if(q?.blinkCharging)releaseBlink();});
+     btn.addEventListener('contextmenu',e=>e.preventDefault());
      btn.addEventListener('click',e=>e.preventDefault());
     }else btn.addEventListener('click',()=>{if(id==='nurseAmpule')fn();else fn();});
    }
@@ -223,7 +236,10 @@
   if(b.presence()>=1&&n.adrenalineCd<=0&&d<360){useAdrenaline();}
   if(b.presence()>=1&&n.mistCd<=0&&d<260){castMist();}
   if(n.ampules>0&&n.ampuleCd<=0&&d<=256){fireAmpule(dx,dy);a.skillCD=1.5;context.handled=true;return;}
-  if(n.blinkCharges>0&&n.blinkCd<=0&&d>105&&d<blinkRange()){blinkTo(dx,dy,1);a.skillCD=2;context.handled=true;return;}
+  if(n.blinkCharges>0&&n.blinkCd<=0&&d>105&&d<blinkRange()){
+   const wanted=clamp((d/blinkRange()-.35)/.65,0,1);
+   if(blinkTo(dx,dy,wanted)){a.skillCD=2;context.handled=true;return;}
+  }
   if(target.soul&&d<=256&&n.ampules>0&&n.ampuleCd<=0){fireAmpule(dx,dy);context.handled=true;return;}
  }
  function aiCombat({context}){
