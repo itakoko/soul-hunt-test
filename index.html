@@ -1275,7 +1275,7 @@ function hunterAttack(){
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
-  say((hunterVisual==='ivy'?'アイヴィ':hunterVisual==='marie'?'王妃':'フラバルー')+'：攻撃準備！');
+  say((hunterVisual==='nurse'?'ナース':hunterVisual==='ivy'?'アイヴィ':hunterVisual==='marie'?'王妃':'フラバルー')+'：攻撃準備！');
   return true;
 }
 function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
@@ -1307,13 +1307,13 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
-    if(HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
+    if(hunterVisual==='ivy'&&HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
     target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
     if(target.role==='mercenary'||(target===S&&survivorVisual==='mercenary'))target.adrenaline=2.5;
     HN.hitCount++; presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
     if(target.possessedByIvy)ivyReleasePossession();
-    say('アイヴィの攻撃が命中！ '+survivorName(target));
+    say((hunterVisual==='nurse'?'ナース': 'アイヴィ')+'の攻撃が命中！ '+survivorName(target));
     if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
     return true;
   }
@@ -2506,7 +2506,7 @@ SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||
 // Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
 
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
-if(hunterVisual!=='marie'){(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(HN.aiAccountName||'ハンター',HN.x,HN.y-39);}
+if(hunterVisual!=='marie'&&hunterVisual!=='nurse'){(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(HN.aiAccountName||'ハンター',HN.x,HN.y-39);}
 if(hunterVisual==='flab'){
  const fs=HN.fourSouls;
  flabTriangles().forEach(t=>{
