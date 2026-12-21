@@ -230,6 +230,18 @@
    };wrapped.__shNurseWrapped=true;root.updateVaulting=wrapped;
   }
   if(root.updateHunterAttack&&!root.updateHunterAttack.__shNurseWrapped){const oldAttack=root.updateHunterAttack;const wrappedAttack=function(dt){const result=oldAttack.call(this,dt);const b=bridge(),n=state(),h=b&&b.hunter();if(active()&&n&&h&&n.adrenalineUntil>now()&&h.attackState?.phase==='recovery'&&!h.attackState._shNurseRecoveryAdjusted){h.attackState.recovery*=.92;h.attackState._shNurseRecoveryAdjusted=true;}if(h?.attackState?.phase==='idle')h.attackState._shNurseRecoveryAdjusted=false;return result;};wrappedAttack.__shNurseWrapped=true;root.updateHunterAttack=wrappedAttack;}
+  if(root.moveSmart&&!root.moveSmart.__shNurseWrapped){
+   const old=root.moveSmart;const wrapped=function(actor,dx,dy,speed,dt){
+    let multiplier=1,t=now();if(actor&&Number(actor._shNurseSlowUntil)>t)multiplier*=.85;if(actor&&Number(actor._shNurseMistSlowUntil)>t)multiplier*=.85;
+    return old.call(this,actor,dx,dy,Number(speed)*multiplier,dt);
+   };wrapped.__shNurseWrapped=true;root.moveSmart=wrapped;
+  }
+  if(root.beginSoulHuntPalletVault&&!root.beginSoulHuntPalletVault.__shNurseWrapped){
+   const old=root.beginSoulHuntPalletVault;const wrapped=function(actor,...args){const ok=old.call(this,actor,...args);const n=state();if(ok&&n&&actor&&insideMist(actor,n)&&actor.palletVaulting)actor.palletVaulting.duration*=4/3;return ok;};wrapped.__shNurseWrapped=true;root.beginSoulHuntPalletVault=wrapped;
+  }
+  if(root.updateSoulHuntPalletVaulting&&!root.updateSoulHuntPalletVaulting.__shNurseWrapped){
+   const wrapped=function(dt){const b=bridge(),n=state();if(!b||!n||!active())return;for(const actor of b.survivors()){const q=actor&&actor.palletVaulting;if(!q)continue;const step=dt*(insideMist(actor,n) ? .75 : 1);q.elapsed=Math.min(q.duration,q.elapsed+step);const t=q.elapsed/q.duration,e=t*t*(3-2*t);actor.x=q.sx+(q.ex-q.sx)*e;actor.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*24;if(t>=1){actor.x=q.ex;actor.y=q.ey;actor.palletVaulting=null;actor.vaultLand=.2;}}};wrapped.__shNurseWrapped=true;root.updateSoulHuntPalletVaulting=wrapped;
+  }
   if(root.beginWindowVault&&!root.beginWindowVault.__shNurseWrapped){
    const old=root.beginWindowVault;const wrapped=function(actor,...args){const ok=old.call(this,actor,...args);const n=state();if(ok&&n&&actor&&insideMist(actor,n)&&actor.vaulting)actor.vaulting.duration*=4/3;return ok;};wrapped.__shNurseWrapped=true;root.beginWindowVault=wrapped;
   }
