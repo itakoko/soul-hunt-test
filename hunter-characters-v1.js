@@ -9,7 +9,8 @@
  const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
  const HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object.freeze({
   _flabNoTargetTimer:0,_shAftereffectActive:false,_shAftereffectMultiplier:1,_shAftereffectStartedAt:0,
-  marie:{soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1},\n  nurse:{blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],silenceCd:0,extraWarpReady:false,extraWarpUntil:0,hitMarks:new Map()},
+  marie:{soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1},
+  nurse:{blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],silenceCd:0,extraWarpReady:false,extraWarpUntil:0,hitMarks:new Map()},
   _shDetentionStarted:false,_shDetentionUntil:0,_shHerdBehaviorImmuneUntil:0,_shHuntUntil:0,
   _shNostalgicMultiplier:1,_shNostalgicUntil:0,_shRevealedToSurvivorsUntil:0,
   _shTippingPointGateAt:0,_shTippingPointNextAt:0,
@@ -26,7 +27,8 @@
   if(!runtime||!['flab','ivy','idora','marie','nurse'].includes(id))return;
   const initialState={...HUNTER_RUNTIME_INITIAL_STATE,x:HN.x,y:HN.y,sx:HN.sx,sy:HN.sy,dirX:HN.dirX,dirY:HN.dirY,attackStartX:HN.attackStartX,attackStartY:HN.attackStartY};
   runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',initialState);
-  if(id==='marie')HN.marie={soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false};\n  if(id==='nurse')HN.nurse={blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],silenceCd:0,extraWarpReady:false,extraWarpUntil:0,hitMarks:new Map()};
+  if(id==='marie')HN.marie={soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false};
+  if(id==='nurse')HN.nurse={blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],silenceCd:0,extraWarpReady:false,extraWarpUntil:0,hitMarks:new Map()};
   HN.type=id;
   if(id==='flab'&&typeof root.flabInitSoulOffsets==='function')root.flabInitSoulOffsets();
  }
