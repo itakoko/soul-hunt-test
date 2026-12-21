@@ -61,3 +61,9 @@ test('Nurse AI blink chooses a target-distance charge instead of always full cha
   assert.match(nurse, /const wanted=clamp\(\(d\/blinkRange\(\)-\.35\)\/\.65,0,1\)/);
   assert.match(nurse, /if\(blinkTo\(dx,dy,wanted\)\)/);
 });
+
+test('Nurse AI prioritizes blink during medium-range chase before using the ampoule', () => {
+  const blinkAt = nurse.indexOf("d>150&&d<blinkRange()");
+  const ampuleAt = nurse.indexOf("d<=256){fireAmpule(dx,dy)");
+  assert.ok(blinkAt >= 0 && ampuleAt > blinkAt);
+});
