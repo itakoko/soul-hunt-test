@@ -45,8 +45,7 @@
   const chained=n.blinkChainCount>=2;
   n.blinkChainUntil=now()+2500;
   if(n.blinkCharges<=0){n.blinkCd=7;n.blinkCharges=0;}
-  h.stun=Math.max(Number(h.stun)||0,chained?1.5:1.0);
-  if(b.presence()>=2&&n.blinkChainCount>=3)h.stun=Math.max(Number(h.stun)||0,2.0);
+  const fatigue=(b.presence()>=2&&n.blinkChainCount>=3)?2.0:(chained?1.5:1.0);h.stun=Math.max(Number(h.stun)||0,fatigue*(n.adrenalineUntil>now()?.5:1));
   if(soulCross){
    n.extraWarpReady=true;n.extraWarpUntil=now()+4000;
    const v=soulCross,side={x:-dy,y:dx},body={x:v.x+side.x*64,y:v.y+side.y*64};
@@ -60,7 +59,7 @@
   const n=state();if(!n||!n.blinkCharging)return false;
   const b=bridge(),h=b&&b.hunter();if(!h)return false;
   n.blinkCharging=false;const duration=Math.max(.01,n.blinkCharge),factor=n.adrenalineUntil>now()?1.5:1;
-  const charge=clamp(duration*factor/1.0,0,1);n.blinkCharge=0;
+  const charge=clamp(duration/1.0,0,1);n.blinkCharge=0;
   const f=facing();return blinkTo(f.x,f.y,charge);
  }
  function fireAmpule(dx,dy){
@@ -143,6 +142,7 @@
   const project=p=>({x:(p.x-cam.cx)*cam.zoom,y:(p.y-cam.cy)*cam.zoom});
   // Nurse body overlay gives the hunter a distinct silhouette even while older generic art is still loaded.
   const h=b.hunter(),hp=project(h);drawNurse(overlayCtx,hp.x,hp.y,cam.zoom);
+  if(human()&&n.ampules>0){const f=facing(),aim=project({x:h.x+f.x*256,y:h.y+f.y*256});overlayCtx.strokeStyle='rgba(110,198,245,.65)';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.moveTo(hp.x,hp.y);overlayCtx.lineTo(aim.x,aim.y);overlayCtx.stroke();}
   if(human()&&n.blinkCharging){
    const f=facing(),length=blinkRange()*Math.min(1,n.blinkCharge);
    const end=project({x:h.x+f.x*length,y:h.y+f.y*length});
@@ -153,7 +153,7 @@
    for(const v of targets()){
     if(!alive(v))continue;
     if(Number(v.hp)<2||Number(v._shNurseMarkedUntil)>now()){
-     const p=project(v);overlayCtx.strokeStyle='rgba(235,75,75,.82)';overlayCtx.lineWidth=2;overlayCtx.setLineDash([5,4]);overlayCtx.beginPath();overlayCtx.ellipse(p.x,p.y,15*cam.zoom,21*cam.zoom,0,0,Math.PI*2);overlayCtx.stroke();overlayCtx.setLineDash([]);
+     const p=project(v);overlayCtx.strokeStyle='rgba(235,75,75,.82)';overlayCtx.lineWidth=2;overlayCtx.setLineDash([5,4]);overlayCtx.beginPath();overlayCtx.ellipse(p.x,p.y,15*cam.zoom,21*cam.zoom,0,0,Math.PI*2);overlayCtx.stroke();overlayCtx.setLineDash([]);if(v.soul&&dist(h,{x:v.sx,y:v.sy})<=256){const sp=project({x:v.sx,y:v.sy});overlayCtx.strokeStyle='#ff7777';overlayCtx.beginPath();overlayCtx.arc(sp.x,sp.y,12*cam.zoom,0,Math.PI*2);overlayCtx.stroke();}
     }
    }
   }
@@ -229,6 +229,7 @@
     }
    };wrapped.__shNurseWrapped=true;root.updateVaulting=wrapped;
   }
+  if(root.updateHunterAttack&&!root.updateHunterAttack.__shNurseWrapped){const oldAttack=root.updateHunterAttack;const wrappedAttack=function(dt){const result=oldAttack.call(this,dt);const b=bridge(),n=state(),h=b&&b.hunter();if(active()&&n&&h&&n.adrenalineUntil>now()&&h.attackState?.phase==='recovery'&&!h.attackState._shNurseRecoveryAdjusted){h.attackState.recovery*=.92;h.attackState._shNurseRecoveryAdjusted=true;}if(h?.attackState?.phase==='idle')h.attackState._shNurseRecoveryAdjusted=false;return result;};wrappedAttack.__shNurseWrapped=true;root.updateHunterAttack=wrappedAttack;}
   if(root.beginWindowVault&&!root.beginWindowVault.__shNurseWrapped){
    const old=root.beginWindowVault;const wrapped=function(actor,...args){const ok=old.call(this,actor,...args);const n=state();if(ok&&n&&actor&&insideMist(actor,n)&&actor.vaulting)actor.vaulting.duration*=4/3;return ok;};wrapped.__shNurseWrapped=true;root.beginWindowVault=wrapped;
   }
@@ -256,7 +257,7 @@
   }
  }
  function installShopFallback(){
-  const panel=document.getElementById('sh-character-shop')?.querySelector('.sh-shop-panel');if(!panel)return;
+  const panel=document.getElementById('sh-character-shop')?.querySelector('.sh-shop-panel');if(!panel||document.getElementById('sh-buy-nurse'))return;
   if(document.getElementById('sh-nurse-shop-fallback'))return;
   const section=document.createElement('section');section.id='sh-nurse-shop-fallback';section.innerHTML='<h3>ナース</h3><p>本番価格：🧩4,508個／テストサーバー：無料</p><p>ハンター選択画面から使用できます。</p>';panel.appendChild(section);
  }
