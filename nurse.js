@@ -20,8 +20,8 @@
  const alive=v=>v&&v.alive!==false&&!v.escaped&&!v.down&&Number(v.hp)>0;
  function say(t){const b=bridge();if(b)b.say(t);}
  function setPresence(){const b=bridge();if(!b)return;const h=b.hunter();h.hitCount=(Number(h.hitCount)||0)+1;b.setPresence(h.hitCount>=5?2:(h.hitCount>=2?1:0));}
- function slow(v,seconds,therapy=true){const n=state();if(!n||!v)return;const t=now();v._shNurseSlowUntil=Math.max(Number(v._shNurseSlowUntil)||0,t+seconds*1000);if(therapy)v._shNurseTreatmentSlowUntil=Math.max(Number(v._shNurseTreatmentSlowUntil)||0,t+15000);v._shNurseMarkedUntil=Math.max(Number(v._shNurseMarkedUntil)||0,t+15000);}
- function damage(v,seconds){const b=bridge();if(!b||!alive(v))return false;const ok=b.damage(v,.5);if(ok){slow(v,seconds,true);setPresence();}return ok;}
+ function slow(v,seconds,therapy=true,mark=false){const n=state();if(!n||!v)return;const t=now();v._shNurseSlowUntil=Math.max(Number(v._shNurseSlowUntil)||0,t+seconds*1000);if(therapy)v._shNurseTreatmentSlowUntil=Math.max(Number(v._shNurseTreatmentSlowUntil)||0,t+15000);if(mark)v._shNurseMarked=true;}
+ function damage(v,seconds,mark=false){const b=bridge();if(!b||!alive(v))return false;const ok=b.damage(v,.5);if(ok){slow(v,seconds,true,mark);setPresence();}return ok;}
  function inSegment(p,a,z,r){const dx=z.x-a.x,dy=z.y-a.y,l2=dx*dx+dy*dy;if(l2<1)return dist(p,a)<=r;const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l2,0,1);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))<=r;}
  function targets(){const b=bridge();return b?b.survivors():[];}
  function blinkRange(){const b=bridge(),n=state();return 300*((b&&b.presence()>=2)?1.3:1)*(n&&n.adrenalineUntil>now()?1:1);}
@@ -77,8 +77,8 @@
     if(!alive(v))continue;
     const point=v.soul?{x:v.sx,y:v.sy}:{x:v.x,y:v.y};
     if(dist(point,q)<=19){
-     if(v.soul){b.returnSoul(v);v._shNurseBodyRevealUntil=now()+2500;slow(v,1.5,true);say('鎮静剤命中：魂を本体へ引き戻しました');}
-     else{damage(v,1.5);v._shNurseBodyRevealUntil=now()+2500;}
+     if(v.soul){b.returnSoul(v);v._shNurseBodyRevealUntil=now()+2500;slow(v,1.5,true,true);say('鎮静剤命中：魂を本体へ引き戻しました');}
+     else{damage(v,1.5,true);v._shNurseBodyRevealUntil=now()+2500;}
      return false;
     }
    }
@@ -96,7 +96,7 @@
  }
  function silence(){
   const n=state(),b=bridge();if(!n||!b||!active()||b.presence()<2||n.silenceCd>0)return false;
-  const h=b.hunter(),eligible=targets().filter(v=>alive(v)&&dist(h,v)<=320&&((Number(v.hp)||0)<2||Number(v._shNurseMarkedUntil)>now()));
+  const h=b.hunter(),eligible=targets().filter(v=>alive(v)&&dist(h,v)<=320&&((Number(v.hp)||0)<2||v._shNurseMarked===true));
   eligible.forEach(v=>{v._shNurseSilencedUntil=now()+1800;});
   n.silenceCd=24;return eligible.length>0;
  }
@@ -152,8 +152,9 @@
   if(b.playerRole()==='hunter'){
    for(const v of targets()){
     if(!alive(v))continue;
-    if(Number(v.hp)<2||Number(v._shNurseMarkedUntil)>now()){
-     const p=project(v);overlayCtx.strokeStyle='rgba(235,75,75,.82)';overlayCtx.lineWidth=2;overlayCtx.setLineDash([5,4]);overlayCtx.beginPath();overlayCtx.ellipse(p.x,p.y,15*cam.zoom,21*cam.zoom,0,0,Math.PI*2);overlayCtx.stroke();overlayCtx.setLineDash([]);if(v.soul&&dist(h,{x:v.sx,y:v.sy})<=256){const sp=project({x:v.sx,y:v.sy});overlayCtx.strokeStyle='#ff7777';overlayCtx.beginPath();overlayCtx.arc(sp.x,sp.y,12*cam.zoom,0,Math.PI*2);overlayCtx.stroke();}
+    if(v.soul&&dist(h,{x:v.sx,y:v.sy})<=256){const sp=project({x:v.sx,y:v.sy});overlayCtx.strokeStyle='#ff7777';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.arc(sp.x,sp.y,12*cam.zoom,0,Math.PI*2);overlayCtx.stroke();}
+    if(Number(v.hp)<2||v._shNurseMarked===true){
+     const p=project(v);overlayCtx.strokeStyle='rgba(235,75,75,.82)';overlayCtx.lineWidth=2;overlayCtx.setLineDash([5,4]);overlayCtx.beginPath();overlayCtx.ellipse(p.x,p.y,15*cam.zoom,21*cam.zoom,0,0,Math.PI*2);overlayCtx.stroke();overlayCtx.setLineDash([]);
     }
    }
   }
@@ -195,7 +196,7 @@
   const b=bridge(),n=state();if(!b||!n||!active()||human())return;
   const {target,near,a}=context;if(!alive(target))return;
   const p=target.soul?{x:target.sx,y:target.sy}:target,h=b.hunter(),d=dist(h,p),dx=p.x-h.x,dy=p.y-h.y;
-  if(b.presence()>=2&&n.silenceCd<=0&&d<=320&&targets().some(v=>alive(v)&&dist(h,v)<=320&&(Number(v.hp)<2||Number(v._shNurseMarkedUntil)>now()))){silence();a.skillCD=2.5;context.handled=true;return;}
+  if(b.presence()>=2&&n.silenceCd<=0&&d<=320&&targets().some(v=>alive(v)&&dist(h,v)<=320&&(Number(v.hp)<2||v._shNurseMarked===true))){silence();a.skillCD=2.5;context.handled=true;return;}
   if(b.presence()>=1&&n.adrenalineCd<=0&&d<360){useAdrenaline();}
   if(b.presence()>=1&&n.mistCd<=0&&d<260){castMist();}
   if(n.ampules>0&&n.ampuleCd<=0&&d<=256){fireAmpule(dx,dy);a.skillCD=1.5;context.handled=true;return;}
