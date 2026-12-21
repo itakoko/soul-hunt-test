@@ -2647,7 +2647,7 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
  const launch=card=>{
   if(!card||card.dataset.shHunterLaunchStarted==='1')return;
   const id=card.dataset.hunterId;
-  if(!['flab','ivy','marie','idora'].includes(id))return;
+  if(!['flab','ivy','marie','idora','nurse'].includes(id))return;
   card.dataset.shHunterLaunchStarted='1';
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
@@ -4085,7 +4085,7 @@ window.__SH_NURSE_BRIDGE__=Object.freeze({
 <script src="./hunter-characters-v1.js?v=20261220-test-start-fix-1"></script>
 <script src="./idora.js?v=20261213-1"></script>
 <script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
-<script src="./nurse.js?v=20261222-1"></script>
+<script src="./nurse.js?v=20261222-2"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
@@ -5071,6 +5071,7 @@ window.soulHuntTeamState={
   grid.innerHTML='';
   const visible=chars.filter(c=>filter==='all'||c.type===filter);
   visible.forEach(c=>{
+  try{
    const el=document.createElement('article');el.className='sh-char';
    const h=document.createElement('h3');h.textContent=c.name;el.appendChild(h);
    const sub=document.createElement('p');sub.textContent=c.subtitle;sub.style.color='#e9c98b';el.appendChild(sub);
@@ -5097,6 +5098,7 @@ window.soulHuntTeamState={
     '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
    }[c.name]||[]);
    if(c.name==='♛ 王妃 マリー・アントワネット'){stats.push('購入価格：🧩 4,508個','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°／1ダメージ','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒（命中時も同じ）','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','兵隊：最大5体・索敵半径2.5キャラクター単位','兵隊攻撃：0.5ダメージ／予備動作0.4秒／再攻撃3秒','一斉行進：存在感1・クールタイム18秒','王妃の転位：存在感2・クールタイム22秒');}
+   if(c.name==='✚ ナース'){stats.push('通常移動：'+hb.baseMove+' units/s','緊急ブリンク：最大2ストック・CT7秒（存在感2で3ストック）','鎮静剤：最大3ストック・射程256 units・補充12秒','強心剤：存在感1・移動速度+15%・6秒','麻酔の霧：存在感1・半径128 units・8秒','静脈の鎖：存在感2・範囲320 units・封印1.8秒','購入価格：4,508手掛かり（テストサーバー無料）');}
    if(c.name==='🌑 原初の母 イドーラ'){
     const q=window.SoulHuntIdora?.CONFIG;
     if(q)stats.push('購入価格：🧩 '+q.clueCost.toLocaleString()+'個','本体移動：'+q.bodySpeed+' units/s','信者移動：'+q.followerSpeed+' units/s','通常攻撃：信者のみ／射程'+q.attackRange+' units／方向角度制限なし（距離判定）','攻撃準備：即時（独立した予備動作なし）','命中時硬直：'+q.attackHitStun+'秒／再攻撃クールタイム：'+q.attackCooldown+'秒','寄生クールタイム：'+q.parasiteCooldown+'秒','創造ゲージ：本体+30%・寄生信者+15%／'+q.idoraGaugeInterval+'秒');
@@ -5107,6 +5109,7 @@ window.soulHuntTeamState={
    const skillHead=document.createElement('div');skillHead.className='sh-section';skillHead.textContent='Ⅲ　能力詳細・数値データ';el.appendChild(skillHead);
    c.skills.forEach((a,i)=>{const box=document.createElement('div');box.className='sh-skill';const b=document.createElement('b');b.textContent=(i+1)+'. '+a[0];const p=document.createElement('p');p.textContent=a[1];const stat=document.createElement('p');stat.textContent='数値・条件：'+a[2];box.append(b,p,stat);el.appendChild(box);});
    grid.appendChild(el);
+  }catch(error){console.error('Soul Hunt encyclopedia entry render failed:',c?.name,error);}
   });
  }
  render('all');
