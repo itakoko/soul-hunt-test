@@ -2575,6 +2575,13 @@ function drawSoulVision(){
 hud.innerHTML="";}
 
 function updateHunterSkillLabels(){
+ const nurseMatch=state==='play'&&hunterVisual==='nurse';
+ if(nurseMatch){
+  const panel=document.getElementById('hunterSkills');if(panel)panel.style.setProperty('display',playerRole==='hunter'?'grid':'none','important');
+  ['hSoul','hSoulReturn','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect','maPlace','maMarch','maRook'].forEach(id=>{const b=document.getElementById(id);if(b){b.style.setProperty('display','none','important');b.style.setProperty('visibility','hidden','important');b.hidden=true;}});
+  const attack=document.getElementById('hAttack');if(attack){attack.style.setProperty('display',playerRole==='hunter'?'block':'none','important');attack.style.setProperty('visibility',playerRole==='hunter'?'visible':'hidden','important');attack.hidden=playerRole!=='hunter';}
+  return;
+ }
  const marieMatch=state==='play'&&hunterVisual==='marie';
  const marieControls=['maPlace','maMarch','maRook'];
  marieControls.forEach(id=>{const b=document.getElementById(id);if(b){const visible=marieMatch&&playerRole==='hunter';b.style.setProperty('display',visible?'block':'none','important');b.style.setProperty('visibility',visible?'visible':'hidden','important');b.hidden=!visible;}});
