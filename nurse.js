@@ -8,7 +8,7 @@
  const ID='nurse',runtime=root.SoulHuntCharacterRuntime;
  const bridge=()=>root.__SH_NURSE_BRIDGE__||null;
  const now=()=>performance.now();
- const fresh=()=>({blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,
+ const fresh=()=>({blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkMaxApplied:false,blinkChainCount:0,blinkCharge:0,blinkCharging:false,
   ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,
   mistCd:0,mists:[],silenceCd:0,extraWarpReady:false,extraWarpUntil:0,hitMarks:new Map(),lastAim:{x:1,y:0}});
  const state=()=>{const b=bridge(),h=b&&b.hunter();if(!h)return null;if(!h.nurse||typeof h.nurse!=='object')h.nurse=fresh();const n=h.nurse;Object.keys(fresh()).forEach(k=>{if(n[k]===undefined)n[k]=fresh()[k];});return n;};
@@ -104,7 +104,7 @@
  function insideMist(v,n){return n.mists.some(m=>m.ttl>0&&dist(v,m)<=m.r);}
  function update(dt){
   const n=state(),b=bridge();if(!n||!b||!active())return;
-  n.blinkCd=Math.max(0,n.blinkCd-dt);n.ampuleCd=Math.max(0,n.ampuleCd-dt);n.adrenalineCd=Math.max(0,n.adrenalineCd-dt);n.mistCd=Math.max(0,n.mistCd-dt);n.silenceCd=Math.max(0,n.silenceCd-dt);
+  n.blinkCd=Math.max(0,n.blinkCd-dt);if(n.blinkCd<=0&&n.blinkCharges<=0)n.blinkCharges=b.presence()>=2?3:2;if(b.presence()>=2&&!n.blinkMaxApplied){n.blinkMaxApplied=true;n.blinkCharges=Math.min(3,n.blinkCharges+1);}n.ampuleCd=Math.max(0,n.ampuleCd-dt);n.adrenalineCd=Math.max(0,n.adrenalineCd-dt);n.mistCd=Math.max(0,n.mistCd-dt);n.silenceCd=Math.max(0,n.silenceCd-dt);
   if(n.blinkChainUntil&&now()>n.blinkChainUntil){n.blinkChainCount=0;n.hitMarks.clear();}
   if(n.blinkCharging)n.blinkCharge=Math.min(1.5,n.blinkCharge+dt*(n.adrenalineUntil>now()?1.5:1));
   n.ampuleRecoveries=n.ampuleRecoveries.map(v=>v-dt);
@@ -177,7 +177,7 @@
    const n=state(),presence=b.presence(),unlocked=unlock==='always'||(unlock==='presence1'&&presence>=1)||(unlock==='presence2'&&presence>=2);
    const visible=humanNow&&unlocked;
    btn.style.setProperty('display',visible?'block':'none','important');btn.hidden=!visible;
-   btn.textContent=id==='nurseBlink'?(n?.blinkCharging?'ブリンクを放つ ['+Math.round((n.blinkCharge||0)*100)+'%]':'緊急ブリンク（長押し）'):label;
+   const nextLabel=id==='nurseBlink'?(n?.blinkCharging?'ブリンクを放つ ['+Math.round((n.blinkCharge||0)*100)+'%]':'緊急ブリンク（長押し）'):label;if(btn.textContent!==nextLabel)btn.textContent=nextLabel;
    btn.disabled=!visible||(id==='nurseBlink'&&((n?.blinkCharges||0)<=0||n?.blinkCd>0))||(id==='nurseAmpule'&&((n?.ampules||0)<=0||n?.ampuleCd>0))||(id==='nurseAdrenaline'&&n?.adrenalineCd>0)||(id==='nurseMist'&&n?.mistCd>0)||(id==='nurseSilence'&&n?.silenceCd>0);
    if(!btn.dataset.nurseBound){
     btn.dataset.nurseBound='1';
@@ -222,7 +222,7 @@
     const b=bridge(),n=state();if(!b||!n||!active())return old.call(this,dt);
     for(const v of b.survivors()){
      const q=v.vaulting;if(!q)continue;
-     const slow=insideMist(v,n),step=dt*(slow?.75:1);
+     const slowed=insideMist(v,n),step=dt*(slowed ? .75 : 1);
      q.elapsed=Math.min(q.duration,q.elapsed+step);const t=q.elapsed/q.duration,e=t*t*(3-2*t);
      v.x=q.sx+(q.ex-q.sx)*e;v.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*23;
      if(t>=1){v.x=q.ex;v.y=q.ey;v.vaulting=null;v.vaultLand=.22;}
