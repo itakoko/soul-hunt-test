@@ -1140,7 +1140,7 @@ function survivorKeepMovingDuringAttack(dt){
     if(runtime&&id)runtime.invokeFor('survivor',id,'aiMovementPost',S,movementResult);
   }
 }
-function applyHunterDamage(victim,amount=1){
+function applyHunterDamage(victim,amount=1,options={}){
  // Damage is applied only to a registered survivor; never let malformed values
  // or a stale AI reference corrupt survivor state or the render loop.
  if(victim!==S&&victim!==ALLY2&&victim!==ALLY3&&victim!==ALLY4)return false;
@@ -1151,7 +1151,7 @@ function applyHunterDamage(victim,amount=1){
  if(attacker&&window.__shHasPersonalityFinal?.('hunter','down',attacker)&&typeof ciphersReady==='function'&&ciphersReady()&&!Number(attacker._shDetentionStarted)){
   attacker._shDetentionStarted=true;attacker._shDetentionUntil=attackNow+120000;
  }
- if(attacker&&Number(attacker._shDetentionUntil)>attackNow)damage=Math.min(2,damage*2);
+ if(!options.ignoreDetention&&attacker&&Number(attacker._shDetentionUntil)>attackNow)damage=Math.min(2,damage*2);
  const invuln=Number(victim.hitInvuln)||0;
  if(invuln>0)return false;
  // 最後の暗号機完成時に付与された4秒間の1回限りの攻撃防止。
@@ -1973,6 +1973,7 @@ function ally2GamblerGiveUp(){
   ALLY2.gamblerPending=false; ALLY2.gamblerNextCost=55;
 }
 function allyUseSpiritSkillFor(target=ALLY2,options={}){
+  if(target&&Number(target._shNurseSilencedUntil)>performance.now())return false;
   const runtime=window.SoulHuntCharacterRuntime;
   const id=typeof survivorCharacterId==='function'?survivorCharacterId(target):target&&target.role;
   if(!runtime||!id)return false;
@@ -4067,7 +4068,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 window.__SH_NURSE_BRIDGE__=Object.freeze({
  state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,
  survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},
- map:()=>M,damage:(v,a)=>applyHunterDamage(v,a),say:t=>say(t),
+ map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),
  wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),
  returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;}},
 });
