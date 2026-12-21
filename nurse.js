@@ -103,7 +103,7 @@
  function insideMist(v,n){return n.mists.some(m=>m.ttl>0&&dist(v,m)<=m.r);}
  function update(dt){
   const n=state(),b=bridge();if(!n||!b||!active())return;
-  n.blinkCd=Math.max(0,n.blinkCd-dt);if(n.blinkCd<=0&&n.blinkCharges<=0)n.blinkCharges=b.presence()>=2?3:2;if(b.presence()>=2&&!n.blinkMaxApplied){n.blinkMaxApplied=true;n.blinkCharges=Math.min(3,n.blinkCharges+1);}n.ampuleCd=Math.max(0,n.ampuleCd-dt);n.adrenalineCd=Math.max(0,n.adrenalineCd-dt);n.mistCd=Math.max(0,n.mistCd-dt);n.silenceCd=Math.max(0,n.silenceCd-dt);
+  n.blinkCd=Math.max(0,n.blinkCd-dt);if(b.presence()>=2&&!n.blinkMaxApplied){n.blinkMaxApplied=true;if(n.blinkCharges<=0){n.blinkCharges=1;n.blinkCd=0;}else n.blinkCharges=Math.min(3,n.blinkCharges+1);}if(n.blinkCd<=0&&n.blinkCharges<=0)n.blinkCharges=b.presence()>=2?3:2;n.ampuleCd=Math.max(0,n.ampuleCd-dt);n.adrenalineCd=Math.max(0,n.adrenalineCd-dt);n.mistCd=Math.max(0,n.mistCd-dt);n.silenceCd=Math.max(0,n.silenceCd-dt);
   if(n.blinkChainUntil&&now()>n.blinkChainUntil){n.blinkChainCount=0;n.hitMarks.clear();}
   if(n.blinkCharging)n.blinkCharge=Math.min(1.5,n.blinkCharge+dt*(n.adrenalineUntil>now()?1.5:1));
   n.ampuleRecoveries=n.ampuleRecoveries.map(v=>v-dt);
