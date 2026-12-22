@@ -262,12 +262,13 @@
   if(b.presence()>=2&&n.silenceCd<=0&&d<=320&&targets().some(v=>alive(v)&&dist(h,v)<=320&&(Number(v.hp)<2||v._shNurseMarked===true))){silence();a.skillCD=2.5;context.handled=true;return;}
   if(b.presence()>=1&&n.adrenalineCd<=0&&d<360){useAdrenaline();}
   if(b.presence()>=1&&n.mistCd<=0&&d<260){castMist();}
-  if(n.blinkCharges>0&&n.blinkCd<=0&&d>150&&d<blinkRange()){
+  if(n.aiBlinkCharging){
+   n.aiBlinkDx=dx;n.aiBlinkDy=dy;context.handled=true;return;
+  }
+  if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&d>150&&d<blinkRange()){
    const wanted=clamp((d/blinkRange()-.35)/.65,0,1);
-   if(!n.aiBlinkCharging){
-    n.aiBlinkCharging=true;n.aiBlinkCharge=0;n.aiBlinkDx=dx;n.aiBlinkDy=dy;
-    n.aiBlinkNeed=Math.max(.18,wanted*1.2);a.skillCD=2;
-   }else{n.aiBlinkDx=dx;n.aiBlinkDy=dy;}
+   n.aiBlinkCharging=true;n.aiBlinkCharge=0;n.aiBlinkDx=dx;n.aiBlinkDy=dy;
+   n.aiBlinkNeed=Math.max(.18,wanted*1.2);a.skillCD=2;
    context.handled=true;return;
   }
   if(n.ampules>0&&n.ampuleCd<=0&&d<=256){fireAmpule(dx,dy);a.skillCD=1.5;context.handled=true;return;}
