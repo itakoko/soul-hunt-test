@@ -2577,6 +2577,11 @@ hud.innerHTML="";}
 
 function updateHunterSkillLabels(){
  const nurseMatch=state==='play'&&hunterVisual==='nurse';
+ if(!nurseMatch){
+  ['nurseBlink','nurseAmpule','nurseAdrenaline','nurseMist','nurseSilence','nurseBlinkGauge'].forEach(id=>{
+   const b=document.getElementById(id);if(b){b.style.setProperty('display','none','important');b.style.setProperty('visibility','hidden','important');b.hidden=true;}
+  });
+ }
  if(nurseMatch){
   const panel=document.getElementById('hunterSkills');if(panel)panel.style.setProperty('display',playerRole==='hunter'?'grid':'none','important');
   ['hSoul','hSoulReturn','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect','maPlace','maMarch','maRook'].forEach(id=>{const b=document.getElementById(id);if(b){b.style.setProperty('display','none','important');b.style.setProperty('visibility','hidden','important');b.hidden=true;}});
