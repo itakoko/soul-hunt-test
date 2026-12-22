@@ -143,12 +143,13 @@
     .select('clue_fragments,owned_hunter_characters,equipped_hunter_character')
     .eq('user_id',root.__SH_PLAYER_ACCOUNT_ID__).single();
    if(error)throw error;
-   account={clues:Number(data.clue_fragments)||0,owned:Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:[],equipped:data.equipped_hunter_character||'flab'};if(TEST_SERVER)account.owned=[...new Set([...account.owned,ID,MARIE])];
+   account={clues:Number(data.clue_fragments)||0,owned:Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:[],equipped:data.equipped_hunter_character||'flab'};if(TEST_SERVER)account.owned=[...new Set([...account.owned,ID,MARIE,NURSE])];
    ready=true;message('');
   }catch(error){
-   ready=false;
+   if(TEST_SERVER){account={clues:0,owned:[ID,MARIE,NURSE],equipped:'flab'};ready=true;message('テストサーバー：全ハンター解放済み（クラウド同期なし）。');}
+   else ready=false;
    const msg=String(error?.message||error);
-   message(msg.includes('owned_hunter_characters')||msg.includes('column')?
+   if(!TEST_SERVER)message(msg.includes('owned_hunter_characters')||msg.includes('column')?
     'ハンター購入用データベース更新がまだ適用されていません。':
     'ハンター情報を取得できませんでした。購入状態は変更していません。');
    console.warn('Idora hunter account load failed:',msg);
@@ -172,7 +173,7 @@
   }finally{loading=false;render();}
  }
  async function equip(id){
-  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':'イドーラ')+'をテスト用に装備しました。');render();return;}
+  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':'イドーラ')+'をテスト用に装備しました。');render();return;}
   if(!ready||loading||!owns(id))return;
   loading=true;render();
   try{
@@ -204,9 +205,9 @@
  const oldStart=root.startMatch;
  if(typeof oldStart==='function'){
   const guarded=function(h){
-   if(!TEST_SERVER && (h===ID||h===MARIE) && playerRole==='hunter'){
+   if(!TEST_SERVER && (h===ID||h===MARIE||h===NURSE) && playerRole==='hunter'){
     if(!ready && client){if(typeof root.say==='function')root.say('ハンターの所持情報を確認できません。ショップで同期状態を確認してください。');return false;}
-    if(ready && !owns(h)){message((h===MARIE?'マリー・アントワネット':'イドーラ')+'は未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
+    if(ready && !owns(h)){message((h===MARIE?'マリー・アントワネット':h===NURSE?'ナース':'イドーラ')+'は未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
     if(!ready && !client && typeof root.say==='function')root.say('オフライン試遊：購入状態は保存されません。');
    }
    // Bind the selected hunter state before match initialization. Binding after
