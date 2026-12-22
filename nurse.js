@@ -221,7 +221,7 @@
     btn.dataset.nurseBound='1';
     if(id==='nurseBlink'){
      const startBlink=e=>{
-      if(e){e.preventDefault();if(e.pointerId!==undefined)btn.dataset.blinkPointer=String(e.pointerId);}
+      if(e){e.preventDefault();if(e.pointerId!==undefined){btn.dataset.blinkPointer=String(e.pointerId);try{btn.setPointerCapture(e.pointerId);}catch(_error){}}}
       const q=state();if(!q||q.blinkCharges<=0||q.blinkCd>0||!human())return;
       q.blinkCharging=true;q.blinkCharge=0;
       const gauge=document.getElementById('nurseBlinkGauge');if(gauge)gauge.style.display='block';
