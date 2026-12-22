@@ -296,6 +296,7 @@
   const project=p=>({x:(p.x-cam.cx)*cam.zoom,y:(p.y-cam.cy)*cam.zoom});
   const h=b.hunter(),hp=project(h);
   drawNurse(overlayCtx,hp.x,hp.y,cam.zoom,0);
+  overlayCtx.fillStyle='#fff';overlayCtx.font='bold 13px sans-serif';overlayCtx.textAlign='center';overlayCtx.fillText(h.aiAccountName||'ナース',hp.x,hp.y-39);
   if(human()&&n.blinkCharging){
    const f=facing(),length=blinkRange()*clamp(n.blinkCharge/CONFIG.blinkChargeSeconds,0,1);
    const end=project({x:h.x+f.x*length,y:h.y+f.y*length});
