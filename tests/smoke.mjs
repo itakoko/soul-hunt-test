@@ -263,8 +263,7 @@ async function checkNewSurvivors() {
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
       .filter(item => item.role === "survivor")
-      .every(item => ["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(item.entity?.role) &&
-        (item.account.inventory?.characters?.survivor || []).includes(item.entity.role)),
+      .every(item => (item.account.inventory?.characters?.survivor || []).includes(item.entity?.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
       return !["traveler","helper","magician","collector","offense","farmer","dopagagi"].some(id => owned.includes(id)) ||
