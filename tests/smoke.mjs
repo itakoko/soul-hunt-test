@@ -1289,11 +1289,24 @@ async function checkHunterTouchStart() {
       };
     });
     await page.locator(selector).tap();
-    await page.waitForFunction(() => {
-      const panel = document.getElementById("hunterSelect");
-      return document.body.classList.contains("soul-hunt-in-match") &&
-        panel && getComputedStyle(panel).display === "none";
-    }, null, { timeout: 8000 });
+    try {
+      await page.waitForFunction(() => {
+        const panel = document.getElementById("hunterSelect");
+        return document.body.classList.contains("soul-hunt-in-match") &&
+          panel && getComputedStyle(panel).display === "none";
+      }, null, { timeout: 8000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        calls: window.__testHunterStartCalls,
+        bodyClass: document.body.className,
+        panelDisplay: getComputedStyle(document.getElementById("hunterSelect")).display,
+        card: (() => { const el=document.querySelector(".hunterChoice[data-hunter-id]"); return el ? {id:el.id,launchStarted:el.dataset.shHunterLaunchStarted,touchHandled:el.dataset.shHunterTouchHandled} : null; })(),
+        message: document.getElementById("msg")?.textContent,
+        errors: window.__shHunterLaunchError || null,
+        activeHunter: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id
+      }));
+      throw new Error(`Hunter touch launch timed out: ${JSON.stringify({id,hitTest,diagnostic,errors})}`);
+    }
     const roleText = await page.locator("#role").textContent();
     if (!roleText.includes(label)) {
       const trace = await page.evaluate(() => ({
