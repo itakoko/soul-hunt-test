@@ -57,7 +57,7 @@
  function applySlow(v,seconds,marked=false){
   if(!v)return;const until=now()+Math.max(0,seconds)*1000;
   v._shNurseSlowUntil=Math.max(Number(v._shNurseSlowUntil)||0,until);
-  if(marked)v._shNurseMarked=true;
+  if(marked){v._shNurseMarked=true;v._shNurseMarkedUntil=Math.max(Number(v._shNurseMarkedUntil)||0,now()+8000);}
  }
  function damage(v,slowSeconds,marked=false){
   const b=bridge();if(!b||!alive(v))return false;
@@ -166,7 +166,7 @@
   const n=state(),b=bridge();if(!n||!b||!active()||b.presence()<2||n.silenceCd>0)return false;
   const h=b.hunter();
   const eligible=targets().filter(v=>alive(v)&&dist(h,v)<=320&&
-   (Number(v.hp)<2||v._shNurseMarked===true));
+   (Number(v.hp)<2||(v._shNurseMarked===true&&Number(v._shNurseMarkedUntil)>now())));
   if(!eligible.length)return false;
   eligible.forEach(v=>{v._shNurseSkillSealedUntil=Math.max(Number(v._shNurseSkillSealedUntil)||0,now()+CONFIG.silenceDuration*1000);});
   n.silenceCd=CONFIG.silenceCooldown;return true;
@@ -211,6 +211,7 @@
    if(insideMist(v,n))v._shNurseMistSlowUntil=Math.max(Number(v._shNurseMistSlowUntil)||0,now()+250);
    if(Number(v._shNurseSkillSealedUntil)>now())v._shNurseSkillSealed=true;
    else v._shNurseSkillSealed=false;
+   if(Number(v._shNurseMarkedUntil)<=now())v._shNurseMarked=false;
   }
   const attack=h.attackState;
   if(attack&&attack.phase==='recovery'&&n.adrenalineUntil>now()&&!n.attackRecoveryApplied){
@@ -303,6 +304,7 @@
   }
   n.mists.forEach(m=>{const p=project(m);overlayCtx.fillStyle='rgba(75,165,220,.14)';overlayCtx.strokeStyle='rgba(115,205,255,.65)';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,m.r*cam.zoom,0,Math.PI*2);overlayCtx.fill();overlayCtx.stroke();});
   n.projectiles.forEach(q=>{const p=project(q);overlayCtx.fillStyle='#7dd7ff';overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,5,0,Math.PI*2);overlayCtx.fill();});
+  targets().forEach(v=>{if(!alive(v))return;const reveal=Number(v._shNurseBodyRevealUntil)>now(),sealed=Number(v._shNurseSkillSealedUntil)>now();if(!reveal&&!sealed)return;const p=project(v);overlayCtx.strokeStyle=sealed?'rgba(190,130,255,.95)':'rgba(120,220,255,.9)';overlayCtx.lineWidth=2;overlayCtx.beginPath();overlayCtx.arc(p.x,p.y,(sealed?22:16)*cam.zoom,0,Math.PI*2);overlayCtx.stroke();});
  }
  function ensureButton(id,label){
   const panel=root.document&&root.document.getElementById('hunterSkills');if(!panel)return null;
