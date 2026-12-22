@@ -51,6 +51,7 @@ test('blink damages each survivor it crosses by exactly 0.5 HP per blink',()=>{
   assert.equal(env.HN.x,300);
   assert.equal(env.api.getState().blinkCharges,1);
   env.HN.stun=0;
+  survivor.x=400;
   assert.equal(env.api.blinkTo(1,0,1),true);
   assert.equal(survivor.hp,1);
   assert.equal(env.api.getState().blinkCharges,0);
@@ -110,6 +111,7 @@ test('presence unlocks adrenaline, mist, and silence with their own cooldown sta
 test('AI uses the ampule through the same damage path',()=>{
   const survivor={id:'s5',x:120,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
   const context={target:survivor,near:120,a:{skillCD:0},handled:false};
   env.runtime.hooks.aiDecision({context});
   assert.equal(context.handled,true);
