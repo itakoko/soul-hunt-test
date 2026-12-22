@@ -69,9 +69,9 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 });
 
 test('Hunter runtime modules use explicit cache versions', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261219-7/);
+  assert.match(index, /marie-antoinette\.js\?v=20261220-faceless-1/);
   assert.match(index, /ai-accounts\.js\?v=20261219-3/);
-  assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
+  assert.match(index, /hunter-characters-v1\.js\?v=20261220-test-start-fix-1/);
 });
 
 test('Marie soldiers show a fixed 280-degree attack fan and never auto-turn toward survivors', () => {
