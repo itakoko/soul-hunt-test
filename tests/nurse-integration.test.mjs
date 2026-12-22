@@ -68,13 +68,26 @@ test('Nurse AI prioritizes blink during medium-range chase before using the ampo
   assert.ok(blinkAt >= 0 && ampuleAt > blinkAt);
 });
 
-test('Nurse global release listeners do not cancel unrelated button taps', () => {
+test('Nurse blink uses button-local pointer capture without global release interception', () => {
   const endBlink = nurse.slice(nurse.indexOf('const endBlink=e=>'), nurse.indexOf("btn.addEventListener('pointerdown',startBlink)"));
   assert.ok(endBlink.indexOf('if(!q||!q.blinkCharging)return;') < endBlink.indexOf('if(e)e.preventDefault();'));
   assert.ok(endBlink.indexOf('btn.dataset.blinkPointer') < endBlink.indexOf('if(e)e.preventDefault();'));
-  assert.match(nurse, /root\\.addEventListener\\('pointerup',endBlink,true\\)/);
-  assert.match(nurse, /root\\.addEventListener\\('touchend',endBlink/);
+  assert.match(nurse, /btn\\.setPointerCapture\\(e\\.pointerId\\)/);
+  assert.match(nurse, /btn\\.addEventListener\\('pointerup',endBlink\\)/);
+  assert.match(nurse, /btn\\.addEventListener\\('lostpointercapture'/);
+  assert.doesNotMatch(nurse, /root\\.addEventListener\\('pointerup',endBlink/);
+  assert.doesNotMatch(nurse, /root\\.addEventListener\\('touchend',endBlink/);
+  assert.doesNotMatch(nurse, /btn\\.addEventListener\\('touchstart',startBlink/);
   assert.match(nurse, /id='nurseBlinkGauge'/);
+});
+
+test('Nurse does not install document-wide observers, timers, or shared vault/attack replacements', () => {
+  assert.doesNotMatch(nurse, /new MutationObserver/);
+  assert.doesNotMatch(nurse, /setInterval\\(/);
+  assert.doesNotMatch(nurse, /root\\.updateVaulting\\s*=/);
+  assert.doesNotMatch(nurse, /root\\.updateHunterAttack\\s*=/);
+  assert.doesNotMatch(nurse, /root\\.updateSoulHuntPalletVaulting\\s*=/);
+  assert.match(nurse, /b\\.state\\(\\)!=='play'\\|\\|b\\.hunterId\\(\\)!==ID/);
 });
 test('Nurse AI charges blink over update frames before firing', () => {
   assert.match(nurse, /if\(n\.aiBlinkCharging\)/);
