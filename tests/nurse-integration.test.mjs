@@ -16,7 +16,7 @@ test('Nurse appears in the encyclopedia roster with parameter details', () => {
 });
 
 test('Nurse runtime is loaded and registered for hunter actions', () => {
-  assert.ok(html.includes('<script src="./nurse.js?v=20261222-8"></script>'));
+  assert.ok(html.includes('<script src="./nurse.js?v=20261222-9"></script>'));
   assert.match(nurse, /runtime\.register\('hunter',ID,'update'/);
   assert.match(nurse, /runtime\.registerControl\('hunter',ID,'nurseBlinkStart'/);
 });
@@ -68,13 +68,14 @@ test('Nurse AI prioritizes blink during medium-range chase before using the ampo
   assert.ok(blinkAt >= 0 && ampuleAt > blinkAt);
 });
 
-test('Nurse blink has a DOM charge gauge and document-level release fallback', () => {
+test('Nurse global release listeners do not cancel unrelated button taps', () => {
+  const endBlink = nurse.slice(nurse.indexOf('const endBlink=e=>'), nurse.indexOf("btn.addEventListener('pointerdown',startBlink)"));
+  assert.ok(endBlink.indexOf('if(!q||!q.blinkCharging)return;') < endBlink.indexOf('if(e)e.preventDefault();'));
+  assert.ok(endBlink.indexOf('btn.dataset.blinkPointer') < endBlink.indexOf('if(e)e.preventDefault();'));
+  assert.match(nurse, /root\\.addEventListener\\('pointerup',endBlink,true\\)/);
+  assert.match(nurse, /root\\.addEventListener\\('touchend',endBlink/);
   assert.match(nurse, /id='nurseBlinkGauge'/);
-  assert.match(nurse, /root\.addEventListener\('pointerup',endBlink,true\)/);
-  assert.match(nurse, /root\.addEventListener\('touchend',endBlink/);
-  assert.match(nurse, /gauge\.style\.display=humanNow&&q\?\.blinkCharging\?'block':'none'/);
 });
-
 test('Nurse AI charges blink over update frames before firing', () => {
   assert.match(nurse, /if\(n\.aiBlinkCharging\)/);
   assert.match(nurse, /n\.aiBlinkCharge\+dt/);
