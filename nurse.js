@@ -288,7 +288,7 @@
     if(actor&&Number(actor._shNurseSlowUntil)>t)multiplier*=.85;
     if(actor&&Number(actor._shNurseMistSlowUntil)>t)multiplier*=.85;
     if(actor===b.hunter()&&n?.adrenalineUntil>t)multiplier*=1.15;
-    return old.call(this,actor,dx,dy,Number(speed)*multiplier,dt);
+    const base=Number(speed);return old.call(this,actor,dx,dy,Number.isFinite(base)?base*multiplier:speed,dt);
    };
    wrapped.__shNurseWrapped=true;root.moveSolid=wrapped;
   }
