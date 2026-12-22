@@ -4,12 +4,13 @@
  if(root.__SH_HUNTER_CHARACTERS_V1__)return;
  root.__SH_HUNTER_CHARACTERS_V1__=true;
  const TEST_SERVER=root.__SH_TEST_SERVER__===true;
- const PRICE=4508,ID='idora',MARIE='marie';
+ const PRICE=4508,ID='idora',MARIE='marie',NURSE='nurse';
  const HUNTER_RUNTIME_DEFAULTS=JSON.parse(JSON.stringify(HN));
  const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
  const HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object.freeze({
   _flabNoTargetTimer:0,_shAftereffectActive:false,_shAftereffectMultiplier:1,_shAftereffectStartedAt:0,
   marie:{soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1},
+  nurse:{blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,blinkSerial:0,blinkMaxApplied:false,ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,hitMarks:{},lastAim:{x:1,y:0},attackRecoveryApplied:false},
   _shDetentionStarted:false,_shDetentionUntil:0,_shHerdBehaviorImmuneUntil:0,_shHuntUntil:0,
   _shNostalgicMultiplier:1,_shNostalgicUntil:0,_shRevealedToSurvivorsUntil:0,
   _shTippingPointGateAt:0,_shTippingPointNextAt:0,
@@ -23,7 +24,7 @@
  const HUNTER_RUNTIME_INITIAL_STATE=Object.fromEntries(Object.entries({...HUNTER_RUNTIME_DEFAULTS,...HUNTER_RUNTIME_DYNAMIC_DEFAULTS}).filter(([key])=>!HUNTER_RUNTIME_POSITION_FIELDS.includes(key)));
  function bindHunterRuntimeState(id){
   const runtime=root.SoulHuntCharacterRuntime;
-  if(!runtime||!['flab','ivy','idora','marie'].includes(id))return;
+  if(!runtime||!['flab','ivy','idora','marie','nurse'].includes(id))return;
   const initialState={...HUNTER_RUNTIME_INITIAL_STATE,x:HN.x,y:HN.y,sx:HN.sx,sy:HN.sy,dirX:HN.dirX,dirY:HN.dirY,attackStartX:HN.attackStartX,attackStartY:HN.attackStartY};
   runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',initialState);
   if(id==='marie')HN.marie={soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false};
@@ -130,12 +131,12 @@
   if(!shopHost)return;
   const clues=Number(account?.clues)||0;
   const card=(id,name,icon,desc,ownedNow)=>'<div class="sh-shop-card '+(ownedNow?'is-selected':'')+'"><div class="sh-shop-icon">'+icon+'</div><h3>'+name+'</h3><small>ハンター</small><p>'+desc+'</p><button type="button" id="sh-buy-'+id+'" '+(!ready||loading||(!ownedNow&&clues<PRICE)?'disabled':'')+'>'+(loading?'処理中…':ownedNow?'✓ 所持済み・装備する':'🧩 '+PRICE.toLocaleString()+'個で購入')+'</button><em>'+(ownedNow?'所持済み':'未購入')+'</em></div>';
-  shopHost.innerHTML=card(ID,'原初の母 イドーラ','🌑','本体と信者を切り替え、創造の壁で戦場を変えるハンター。',owns(ID))+card(MARIE,'王妃 マリー・アントワネット','♛','くるみ割り人形を配置し、突撃と位置交換で戦場を制圧するハンター。',owns(MARIE));
-  [ID,MARIE].forEach(id=>{const button=$('sh-buy-'+id);if(button)button.addEventListener('click',()=>owns(id)?equip(id):buy(id));});
+  shopHost.innerHTML=card(ID,'原初の母 イドーラ','🌑','本体と信者を切り替え、創造の壁で戦場を変えるハンター。',owns(ID))+card(MARIE,'王妃 マリー・アントワネット','♛','くるみ割り人形を配置し、突撃と位置交換で戦場を制圧するハンター。',owns(MARIE))+card(NURSE,'ナース','✚','緊急ブリンクと鎮静剤、麻酔の霧、静脈の鎖を使うハンター。',owns(NURSE));
+  [ID,MARIE,NURSE].forEach(id=>{const button=$('sh-buy-'+id);if(button)button.addEventListener('click',()=>owns(id)?equip(id):buy(id));});
  }
  async function refresh(){
   client=root.__SH_PLAYER_CLOUD__;
-  if(!client){ready=false;message('クラウドアカウントを確認できません。通信状態を確認してください。');render();return;}
+  if(!client){if(TEST_SERVER){account={clues:0,owned:[ID,MARIE,NURSE],equipped:'flab'};ready=true;message('テストサーバー：ハンターは全員解放済みです。');}else{ready=false;message('クラウドアカウントを確認できません。通信状態を確認してください。');}render();return;}
   loading=true;render();
   try{
    const {data,error}=await client.from('soul_hunt_player_accounts')
@@ -154,7 +155,7 @@
   }finally{loading=false;render();}
  }
  async function buy(id){
-  if(![ID,MARIE].includes(id)||!ready||loading)return;
+  if(![ID,MARIE,NURSE].includes(id)||!ready||loading)return;
   if(owns(id))return equip(id);
   if(account.clues<PRICE){message('手掛かりが足りません。必要数：4,508');return;}
   loading=true;render();
@@ -164,7 +165,7 @@
    account.clues=Number(data.clue_fragments)||0;
    account.owned=Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:[];
    account.equipped=data.equipped_hunter_character||id;
-   message((id===MARIE?'マリー・アントワネット':'イドーラ')+'を購入しました。購入状態はサーバーに保存されました。');
+   message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':'イドーラ')+'を購入しました。購入状態はサーバーに保存されました。');
   }catch(error){
    message(error?.message==='not enough clue fragments'?'手掛かりが足りません。':'購入を保存できませんでした。残高は変更していません。');
    console.warn('Idora purchase failed:',error?.message||error);
@@ -180,19 +181,24 @@
    account.clues=Number(data.clue_fragments)||account.clues;
    account.owned=Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:account.owned;
    account.equipped=data.equipped_hunter_character||id;
-   message((id===MARIE?'マリー・アントワネット':'イドーラ')+'を使用可能なハンターに設定しました。');
+   message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':'イドーラ')+'を使用可能なハンターに設定しました。');
   }catch(error){message('装備状態を保存できませんでした。');}
   finally{loading=false;render();}
  }
  function install(){
-  const panel=$('sh-character-shop')?.querySelector('.sh-shop-panel');
-  if(!panel)return false;
-  if(!$('sh-hunter-shop-section')){
-   const section=document.createElement('section');section.id='sh-hunter-shop-section';
-   section.innerHTML='<h3 style="margin:18px 0 8px">ハンター</h3><div id="sh-hunter-shop-grid"></div><p id="sh-hunter-shop-message" role="status"></p>';
-   panel.insertBefore(section,$('sh-shop-message'));
-   shopHost=$('sh-hunter-shop-grid');
-  }else shopHost=$('sh-hunter-shop-grid');
+  let overlay=$('sh-character-shop');
+  if(!overlay){
+   overlay=document.createElement('section');overlay.id='sh-character-shop';
+   overlay.style.cssText='position:fixed;inset:0;z-index:125;display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(4,8,15,.96);overflow:auto;';
+   overlay.innerHTML='<div class="sh-shop-panel" style="width:min(94vw,760px);max-height:92vh;overflow:auto;padding:18px;border:1px solid #ffffff30;border-radius:18px;background:#111927;color:#fff;box-sizing:border-box"><h2 style="margin:0 0 8px">ショップ — ハンター</h2><p style="margin:0 0 12px;color:#b8c6d8;font-size:12px">本番価格：🧩4,508個／テストサーバー：無料</p><div id="sh-hunter-shop-section"><div id="sh-hunter-shop-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div><p id="sh-hunter-shop-message" role="status"></p></div><button type="button" id="sh-shop-back" style="position:static;display:block;margin:12px auto 0;padding:9px 18px;border-radius:9px">ホームへ戻る</button></div>';
+   document.body.appendChild(overlay);
+  }
+  shopHost=$('sh-hunter-shop-grid');
+  const menu=$('sh-menu-shop');
+  if(menu&&!menu.dataset.shHunterShopBound){menu.dataset.shHunterShopBound='1';menu.addEventListener('click',()=>{overlay.style.display='flex';});}
+  const back=$('sh-shop-back');
+  if(back&&!back.dataset.shHunterShopBound){back.dataset.shHunterShopBound='1';back.addEventListener('click',()=>{overlay.style.display='none';});}
+  if(TEST_SERVER&&!account){account={clues:0,owned:[ID,MARIE,NURSE],equipped:'flab'};ready=true;}
   render();return true;
  }
  const oldStart=root.startMatch;
@@ -218,5 +224,5 @@
  document.addEventListener('DOMContentLoaded',()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();});
  root.addEventListener('sh-player-account-ready',()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();});
  root.addEventListener('sh-player-account-updated',()=>{if(root.__SH_PLAYER_CLOUD__)refresh();});
- const poll=setInterval(()=>{if(install())clearInterval(poll);},300);
+ // The home menu is created before DOMContentLoaded; no polling or observer is needed.
 })(window);
