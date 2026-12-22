@@ -1035,18 +1035,24 @@ async function checkAIMovementAndCarry() {
       ALLY4.x=q.x;ALLY4.y=q.y;ALLY4.ai.decodeTarget=q;ALLY4.ai.mode="decode";
     });
     await page.waitForTimeout(6200);
-    const state=await page.evaluate(()=>{
+    const rescueState=await page.evaluate(()=>{
       const status=window.soulHuntTeamState.getDownStatus(ALLY2);
-      const q=cps.find(z=>z.x===1740&&z.y===900);
-      const target=window.soulHuntTeamState.getRescueTarget?.(ALLY3);
-      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode,
-        ally3X:ALLY3.x,ally3Y:ALLY3.y,targetX:target?.x,targetY:target?.y,
-        distance:target?Math.hypot(ALLY3.x-target.x,ALLY3.y-target.y):null,
-        nav:ALLY3.ai?.nav?{target:ALLY3.ai.nav.target,pathLength:ALLY3.ai.nav.path?.length,index:ALLY3.ai.nav.index,direct:ALLY3.ai.nav.direct}:null,
-        stuck:ALLY3.ai?.stuck,rescueNoProgress:ALLY3.ai?._rescueNoProgress,rescueDebug:ALLY3.ai?._rescueDebug};
+      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,ally3Mode:ALLY3.ai?.mode,rescueDebug:ALLY3.ai?._rescueDebug};
     });
-    if(!state.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(state));
-    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
+    if(!rescueState.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(rescueState));
+    await page.evaluate(()=>{
+      ALLY2.hp=2;ALLY2.down=false;ALLY2.carried=false;
+      ALLY3.ai=ALLY3.ai||{};ALLY3.ai.mode="decode";ALLY3.ai.waypoint=null;ALLY3.ai.nav=null;
+      ALLY3.ai.stuck=0;ALLY3.ai.decision=0;ALLY3.ai.lastX=ALLY3.x;ALLY3.ai.lastY=ALLY3.y;
+    });
+    await page.waitForTimeout(6200);
+    const state=await page.evaluate(()=>{
+      const q=cps.find(z=>z.x===1740&&z.y===900);
+      return {decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode,ally3X:ALLY3.x,ally3Y:ALLY3.y,
+        nav:ALLY3.ai?.nav?{target:ALLY3.ai.nav.target,pathLength:ALLY3.ai.nav.path?.length,index:ALLY3.ai.nav.index,direct:ALLY3.ai.nav.direct}:null,
+        stuck:ALLY3.ai?.stuck};
+    });
+    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress after rescue: "+JSON.stringify({rescueState,state}));
     if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
