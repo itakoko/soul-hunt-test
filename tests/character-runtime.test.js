@@ -605,7 +605,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261220-test-unlock-1/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261222-nurse-clean-1/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261222-nurse-clean-2/);
  assert.match(index,/idora-integration\.js\?v=20261220-idora-one-column-2/);
 });
 
