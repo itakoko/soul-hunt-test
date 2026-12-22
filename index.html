@@ -2665,11 +2665,14 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
    const msg=document.getElementById('msg');if(msg)msg.textContent='試合開始エラー：画面を再読み込みして再度お試しください。';
   }
  };
- document.addEventListener('pointerup',event=>{
-  if(event.pointerType==='mouse')return;
+ // Mobile touch events can retarget pointerup while the selection panel scrolls.
+ // Start on pointerdown and retain click as a mouse/keyboard fallback.
+ document.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'&&event.button!==0)return;
   const card=cardFrom(event);if(!card)return;
-  launch(card);
+  if(event.cancelable)event.preventDefault();
   card.dataset.shHunterTouchHandled='1';
+  launch(card);
  },true);
  document.addEventListener('click',event=>{
   const card=cardFrom(event);if(!card)return;
