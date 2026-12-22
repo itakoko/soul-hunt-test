@@ -328,7 +328,10 @@
   ];
   defs.forEach(([id,label])=>{
    const btn=ensureButton(id,label);if(!btn)return;
-   btn.hidden=!visible;btn.style.setProperty('display',visible?'block':'none','important');
+   const presenceNow=b?b.presence():0;
+   const unlocked=(id==='nurseAdrenaline'||id==='nurseMist')?presenceNow>=1:id==='nurseSilence'?presenceNow>=2:true;
+   const buttonVisible=visible&&unlocked;
+   btn.hidden=!buttonVisible;btn.style.setProperty('display',buttonVisible?'block':'none','important');
    if(!btn.dataset.shNurseBound){
     btn.dataset.shNurseBound='1';
     if(id==='nurseBlink'){
@@ -349,11 +352,10 @@
    const text=id==='nurseBlink'?(n.blinkCharging?'ブリンクを放つ '+Math.round(n.blinkCharge/CONFIG.blinkChargeSeconds*100)+'%':'緊急ブリンク（長押し） '+n.blinkCharges+'/'+(b.presence()>=2?3:2)):
     id==='nurseAmpule'?'鎮静剤 '+n.ampules+'/3':label;
    btn.textContent=cd>0?text+' ['+cd.toFixed(1)+'s]':text;
-   btn.disabled=!visible||(id==='nurseBlink'&&(n.blinkCharges<=0||n.blinkCd>0))||
+   btn.disabled=!buttonVisible||(id==='nurseBlink'&&(n.blinkCharges<=0||n.blinkCd>0))||
     (id==='nurseAmpule'&&(n.ampules<=0||n.ampuleCd>0))||
-    (id==='nurseAdrenaline'&&(b.presence()<1||n.adrenalineCd>0))||
-    (id==='nurseMist'&&(b.presence()<1||n.mistCd>0))||
-    (id==='nurseSilence'&&(b.presence()<2||n.silenceCd>0));
+    (id==='nurseAdrenaline'&&n.adrenalineCd>0)||
+    (id==='nurseMist'&&n.mistCd>0)||(id==='nurseSilence'&&n.silenceCd>0);
   });
   let gauge=root.document.getElementById('nurseBlinkGauge');
   if(!gauge){
