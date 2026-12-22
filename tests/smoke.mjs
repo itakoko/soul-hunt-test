@@ -208,7 +208,7 @@ async function checkNewSurvivors() {
   for (const id of ids) {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
-    if (!label.includes("3,508")) throw new Error("Wrong price for " + id + ": " + label);
+    if (!label.includes("選択")) throw new Error("Test-server survivor should be unlocked: " + id + ": " + label);
     await page.locator("#sh-pick-" + id).evaluate(el => el.click());
     await page.waitForFunction(characterId =>
       document.getElementById("sh-pick-" + characterId)?.innerText.includes("選択"), id);
