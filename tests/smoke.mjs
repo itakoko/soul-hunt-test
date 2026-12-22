@@ -10,46 +10,58 @@ async function checkHomeCharacterShop() {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
-  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
-    id: "shop-smoke-account", clues: 3508, owned: [], claimed: []
-  })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
-  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
-  await page.waitForSelector("#sh-menu-beginner-quests");
-  await page.click("#sh-menu-beginner-quests");
-  await page.waitForSelector("#sh-beginner-quests", { state: "visible" });
-  const beginnerQuestCount = await page.locator("#sh-bq-list .sh-bq-item").count();
-  if (beginnerQuestCount !== 6) throw new Error("Beginner quest screen should show six quests, got " + beginnerQuestCount);
-  const ticketChoices = await page.locator("#sh-bq-character option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-  if (ticketChoices.length !== 8 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora")) {
-    throw new Error("Ticket selector should list all unowned implemented characters, including Dopagagi and Idora: " + JSON.stringify(ticketChoices));
-  }
-  await page.click("#sh-bq-back");
-  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
-  const homeWallet = await page.locator("#sh-clue-wallet").textContent();
-  if (homeWallet !== "🧩 手掛かり：3,508") throw new Error("Home clue wallet label/balance mismatch: " + homeWallet);
   await page.click("#sh-menu-shop");
   await page.waitForSelector("#sh-character-shop", { state: "visible" });
-  const shopWallet = await page.locator("#sh-shop-wallet").textContent();
-  if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
-  const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
-  if (count !== 11) throw new Error("Home shop should show all 11 survivors, got " + count);
-  if (!(await page.locator('[data-sh-shop-action="dopagagi"]').count())) throw new Error("Dopagagi should be listed in the home shop");
-  await page.locator('[data-sh-shop-action="gambler"]').click();
-  await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
-  await page.locator('[data-sh-shop-action="traveler"]').click();
-  await page.waitForSelector("#sh-shop-confirm", { state: "visible" });
-  await page.click("#sh-shop-confirm-buy");
-  await page.waitForFunction(() => {
-    const account = JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}");
-    return account.owned?.includes("traveler") && account.clues === 0;
-  });
-  await page.locator('[data-sh-shop-action="traveler"]').click();
-  await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "traveler");
-  if (errors.length) throw new Error("Home shop browser errors: " + errors.join("; "));
+  const nurseShopCard = page.locator("#sh-buy-nurse");
+  if (await nurseShopCard.count() !== 1) throw new Error("Nurse should be listed in the hunter shop");
+  if (!(await nurseShopCard.textContent()).includes("所持済み")) throw new Error("Nurse should be free and unlocked on the test server");
+  await nurseShopCard.click();
+  await page.waitForFunction(() => document.getElementById("sh-hunter-shop-message")?.textContent.includes("ナースをテスト用に装備"));
   await page.click("#sh-shop-back");
-  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-character-shop")).display === "none");
+  await page.click("#sh-menu-demo");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
+  await page.click("#roleHunter");
+  await page.waitForSelector("#pickNurse");
+  await page.locator("#pickNurse").click();
+  await page.waitForSelector("#nurseBlink", { state: "visible" });
+  await page.waitForSelector("#nurseAmpule", { state: "visible" });
+  if (!(await page.locator("#hAttack").isVisible())) throw new Error("Nurse should retain the normal attack control");
+  if (await page.locator("#hSoul").isVisible() || await page.locator("#hSoulReturn").isVisible()) {
+    throw new Error("Nurse should not inherit Ivy/Flaballow soul controls");
+  }
+  const damageCheck = await page.evaluate(() => {
+    const api = window.SoulHuntNurse, bridge = window.__SH_NURSE_BRIDGE__;
+    if (!api || !bridge) return { error: "Nurse runtime bridge was not installed" };
+    const map = bridge.map();
+    let start = null;
+    for (let x = 80; x < map.w - 360 && !start; x += 40) {
+      for (let y = 80; y < map.h - 80 && !start; y += 40) {
+        const clear = Array.from({ length: 20 }, (_, i) => x + i * 16)
+          .every(px => !bridge.wallBlocked(px, y));
+        if (clear) start = { x, y };
+      }
+    }
+    if (!start) return { error: "No clear test lane found" };
+    const hunter = bridge.hunter(), survivor = bridge.survivors()[0];
+    if (!survivor) return { error: "No survivor actor found" };
+    hunter.x = start.x; hunter.y = start.y; hunter.dirX = 1; hunter.dirY = 0; hunter.stun = 0;
+    survivor.x = start.x + 100; survivor.y = start.y; survivor.soul = false;
+    survivor.hp = 2; survivor.down = false; survivor.escaped = false; survivor.alive = true; survivor.hitInvuln = 0;
+    const fired = api.fireAmpule(1, 0);
+    api.update(.25);
+    const afterAmpule = survivor.hp;
+    survivor.hitInvuln = 0; hunter.stun = 0;
+    const blinked = api.blinkTo(1, 0, 1);
+    return { fired, blinked, afterAmpule, afterBlink: survivor.hp };
+  });
+  if (damageCheck.error) throw new Error(damageCheck.error);
+  if (!damageCheck.fired || damageCheck.afterAmpule !== 1.5) throw new Error("Signal ampule should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
+  if (!damageCheck.blinked || damageCheck.afterBlink !== 1) throw new Error("Blink should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
+  if (errors.length) throw new Error("Nurse browser errors: " + errors.join("; "));
   await page.close();
 }
 
