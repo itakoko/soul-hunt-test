@@ -1187,6 +1187,8 @@ async function checkTrialAIHunterCharacterSync() {
       } else if (characterId === "nurse") {
         HN.x = S.x - 120; HN.y = S.y; HN.dirX = 1; HN.dirY = 0; HN.stun = 0;
         S.soul = false; S.hp = 2; S.down = false; S.alive = true; S.escaped = false;
+        const nurseState=window.SoulHuntNurse?.getState();
+        if(nurseState){nurseState.ampules=3;nurseState.ampuleCd=0;nurseState.projectiles=[];nurseState.aiBlinkCharging=false;}
         const context = {a:{skillCD:0},target:S,near:120,skillUse:0,handled:false};
         runtime?.dispatchFor("hunter","nurse","aiDecision",0.1,context);
         aiAbilityTriggered = context.handled === true && window.SoulHuntNurse?.getState()?.projectiles?.length === 1;
