@@ -1136,7 +1136,8 @@ async function checkTrialAIHunterCharacterSync() {
     ["flab", "#pickFlab"],
     ["ivy", "#pickIvy"],
     ["marie", "#pickMarie"],
-    ["idora", "#pickIdora"]
+    ["idora", "#pickIdora"],
+    ["nurse", "#pickNurse"]
   ];
   for (const [id, selector] of hunters) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -1172,6 +1173,12 @@ async function checkTrialAIHunterCharacterSync() {
         const context = {a:{skillCD:0,ivyTransferCD:0},target:S,near:400,skillUse:0,handled:false};
         runtime?.dispatchFor("hunter","ivy","aiDecision",0.1,context);
         aiAbilityTriggered = HN.soul === true && Number(HN.soulTimer) > 0;
+      } else if (characterId === "nurse") {
+        HN.x = S.x - 120; HN.y = S.y; HN.dirX = 1; HN.dirY = 0; HN.stun = 0;
+        S.soul = false; S.hp = 2; S.down = false; S.alive = true; S.escaped = false;
+        const context = {a:{skillCD:0},target:S,near:120,skillUse:0,handled:false};
+        runtime?.dispatchFor("hunter","nurse","aiDecision",0.1,context);
+        aiAbilityTriggered = context.handled === true && window.SoulHuntNurse?.getState()?.projectiles?.length === 1;
       }
       return {
         playerRole,
@@ -1196,12 +1203,14 @@ async function checkTrialAIHunterCharacterSync() {
         result.flabSoulCount === 4 && result.flabOffsetCount === 4
       : id === "ivy"
         ? result.aiCombatHooks > 0 && result.ivyTrackingSpirit && result.ivyStonesArray
-        : true;
+        : id === "nurse"
+          ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 && result.aiAbilityTriggered
+          : true;
     if (result.playerRole !== "survivor" || result.state !== "play" ||
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261219-3")) {
+        !result.aiScriptVersion.includes("v=20261222-nurse-clean-1")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
