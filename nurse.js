@@ -344,8 +344,18 @@
  }
  function boot(){
   register();installWrappers();installRosterCard();installShopFallback();controls();root.__SH_NURSE_REFRESH_CONTROLS=controls;root.__SH_NURSE_BLINK_DIAGNOSTICS=()=>{const q=state();return{active:active(),human:human(),charging:!!q?.blinkCharging,charge:q?.blinkCharge||0,charges:q?.blinkCharges||0,aiCharging:!!q?.aiBlinkCharging,aiCharge:q?.aiBlinkCharge||0};};
-  const mo=new MutationObserver(()=>{installRosterCard();installShopFallback();controls();});mo.observe(document.body,{childList:true,subtree:true});
-  setInterval(()=>{installRosterCard();installShopFallback();controls();},500);
+  // Do not poll or observe the entire document: this module must never create
+  // a page-wide mutation loop. If the skill panel is mounted later, attach once.
+  const panel=document.getElementById('hunterSkills');
+  if(!panel){
+   const mo=new MutationObserver(()=>{
+    const ready=document.getElementById('hunterSkills');
+    if(!ready)return;
+    installRosterCard();installShopFallback();controls();
+    mo.disconnect();
+   });
+   mo.observe(document.body,{childList:true,subtree:true});
+  }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(window);
