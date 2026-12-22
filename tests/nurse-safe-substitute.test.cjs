@@ -16,7 +16,8 @@ const controller = api.createController({
   now: () => now,
   canOccupy: () => true,
   moveTo: (x, y) => moves.push({ x, y }),
-  getPresence: () => 0
+  getPresence: () => 0,
+  emitSignal: (ping) => moves.push(ping)
 });
 assert.equal(controller.beginBlink(), true);
 now += 1200;
@@ -25,6 +26,12 @@ assert.equal(result.ok, true);
 assert.equal(moves.length, 1);
 assert.equal(moves[0].x, api.CONFIG.blinkDistance);
 assert.equal(controller.getState().blinkCharges, 1);
+
+const ping = controller.sendSignal({ x: 0, y: 0 }, { x: 4, y: 0 });
+assert.equal(ping.ok, true);
+assert.equal(ping.durationMs, 500);
+assert.equal(controller.sendSignal({ x: 0, y: 0 }, { x: 4, y: 0 }).ok, false);
+assert.equal(controller.sendSignal({ x: 0, y: 0 }, { x: 9, y: 0 }).ok, false);
 
 assert.equal(controller.activateVeil(), true);
 assert.equal(controller.getState().veilActive, true);
