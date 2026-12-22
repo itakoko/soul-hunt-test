@@ -34,6 +34,16 @@ async function checkHomeCharacterShop() {
   await page.waitForFunction(() => document.getElementById("sh-hunter-shop-message")?.textContent.includes("ナースをテスト用に装備"));
   await page.click("#sh-shop-back");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-character-shop")).display === "none");
+  await page.click("#sh-menu-book");
+  await page.waitForSelector("#sh-encyclopedia", { state: "visible" });
+  const nurseBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "ナース" });
+  if (await nurseBook.count() !== 1) throw new Error("Nurse should appear in the character encyclopedia");
+  const nurseBookText = await nurseBook.textContent();
+  if (!nurseBookText.includes("緊急ブリンク") || !nurseBookText.includes("鎮静剤") || !nurseBookText.includes("0.5")) {
+    throw new Error("Nurse encyclopedia entry should include the current abilities and damage values");
+  }
+  await page.click("#sh-encyclopedia-close");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
   await page.click("#sh-menu-demo");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
   await page.click("#roleHunter");
