@@ -518,7 +518,8 @@ test('Itako and Gambler AI timers plus Mercenary dash gating are character-owned
  assert.match(source,/registerControl\('survivor',id,'aiTimers'/);
  assert.match(source,/mercenary:\(v,ctx\)=>\{[^}]*ctx\.skipMovement=/);
  assert.match(index,/invokeFor\('survivor',characterId,'aiTimers',A,\{dt\}\)/);
- assert.match(index,/if\(aiMovement\.skipMovement\)/);
+ assert.match(index,/if\(aiMovement\.skipMovement&&!rescueTarget\)/);
+ assert.match(index,/const rescueTarget=window\.soulHuntTeamState\?\.getRescueTarget\?\.\(A\)\|\|null/);
  assert.doesNotMatch(index,/A\.gamblerCD=Math\.max/);
  assert.doesNotMatch(index,/if\(A\.elbowDash>0\)/);
 });
