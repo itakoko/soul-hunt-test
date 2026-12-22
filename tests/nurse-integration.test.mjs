@@ -108,6 +108,21 @@ test('presence unlocks adrenaline, mist, and silence with their own cooldown sta
   assert.equal(env.api.getState().silenceCd,24);
 });
 
+
+test('AI charges and uses blink when the target is outside ampule range',()=>{
+  const survivor={id:'s6',x:280,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const context={target:survivor,near:280,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+  env.runtime.hooks.update({dt:1.2});
+  assert.equal(env.api.getState().aiBlinkCharging,false);
+  assert.equal(env.api.getState().blinkCharges,1);
+  assert.equal(survivor.hp,1.5);
+});
+
 test('AI uses the ampule through the same damage path',()=>{
   const survivor={id:'s5',x:120,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
