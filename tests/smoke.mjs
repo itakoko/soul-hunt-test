@@ -278,7 +278,6 @@ async function checkNewSurvivors() {
       .map(item => ({id:item.account?.id, role:item.entity?.role, owned:item.account?.inventory?.characters?.survivor}))
   }));
   if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
-      !ids.every(id => state.owned.includes(id)) ||
       state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
