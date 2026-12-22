@@ -53,6 +53,7 @@ async function checkHomeCharacterShop() {
   await page.locator("#pickNurse").click();
   await page.waitForSelector("#nurseBlink", { state: "visible" });
   await page.waitForSelector("#nurseAmpule", { state: "visible" });
+  await page.waitForFunction(() => document.getElementById("sh-nurse-world-overlay")?.style.display === "block");
   if (!(await page.locator("#hAttack").isVisible())) throw new Error("Nurse should retain the normal attack control");
   if (await page.locator("#hSoul").isVisible() || await page.locator("#hSoulReturn").isVisible()) {
     throw new Error("Nurse should not inherit Ivy/Flaballow soul controls");
