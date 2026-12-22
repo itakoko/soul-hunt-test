@@ -114,7 +114,7 @@
  }
  function fireAmpule(dx,dy){
   const n=state(),b=bridge();if(!n||!b||!active()||n.ampules<=0||n.ampuleCd>0)return false;
-  const f=facing();dx=Number(dx)||f.x;dy=Number(dy)||f.y;
+  const f=facing();dx=Number.isFinite(Number(dx))?Number(dx):f.x;dy=Number.isFinite(Number(dy))?Number(dy):f.y;
   const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
   n.lastAim={x:dx,y:dy};
   const h=b.hunter();
@@ -173,7 +173,8 @@
  }
  function insideMist(v,n){return n.mists.some(m=>m.ttl>0&&dist(v,m)<=m.r);}
  function update(dt){
-  const n=state(),b=bridge();if(!n||!b||!active())return;
+  const n=state(),b=bridge();if(!n||!b)return;
+  if(!active()){if(typeof controls==='function')controls();return;}
   const step=Math.max(0,Number(dt)||0),h=b.hunter();
   n.blinkCd=Math.max(0,n.blinkCd-step);
   if(b.presence()>=2&&!n.blinkMaxApplied){
