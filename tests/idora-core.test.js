@@ -355,7 +355,7 @@ test('survivor HP roster overrides legacy hidden HUD state during a match', () =
 });
 
 test('Idora hunter controls size the panel to the available viewport and contain its grid children', () => {
-  assert.match(integrationSource, /min\(62dvh, calc\(100dvh - 24px\), 520px\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'max-height', 'calc\(100dvh - 24px - env\(safe-area-inset-bottom\)\)'\)/);
   assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-auto-rows', 'minmax\(40px, auto\)'\)/);
   assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overflow-x', 'hidden'\)/);
   assert.match(integrationSource, /'box-sizing','overscroll-behavior','touch-action'/);
@@ -371,7 +371,7 @@ test('Idora follower forward attack sectors and 60-unit range rings are drawn co
 
 test('Idora attack, soul, and soul-return controls stay owned by the hunter skill panel', () => {
   assert.match(indexSource, /panel\.style\.setProperty\('z-index','48','important'\)/);
-  assert.match(indexSource, /\['hAttack','hSoul','hSoulReturn'\]\.forEach\(\(id,index\)=>/);
+  assert.match(indexSource, /\['hSoul','hAttack','hSoulReturn'\]\.forEach\(\(id,index\)=>/);
   assert.match(indexSource, /\['position','relative'\].*\['width','100%'\]/s);
   assert.match(indexSource, /activeKey==='hunter:idora'\?\[\]:\['hSoul','hSoulReturn','hAttack'\]/);
   assert.match(indexSource, /innerWidth<=520\?'minmax\(0,1fr\)'/);
