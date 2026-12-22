@@ -374,7 +374,7 @@ test('Idora attack, soul, and soul-return controls stay owned by the hunter skil
   assert.match(indexSource, /\['hSoul','hAttack','hSoulReturn','idoraConvey'/);
   assert.match(indexSource, /\['position','relative'\].*\['width','100%'\]/s);
   assert.match(indexSource, /activeKey==='hunter:idora'\?\[\]:\['hSoul','hSoulReturn','hAttack'\]/);
-  assert.match(indexSource, /innerWidth<=520\?'minmax\(0,1fr\)'/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-template-columns', 'minmax\(0, 1fr\)'\)/);
 });
 
 
