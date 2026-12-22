@@ -371,7 +371,7 @@ test('Idora follower forward attack sectors and 60-unit range rings are drawn co
 
 test('Idora attack, soul, and soul-return controls stay owned by the hunter skill panel', () => {
   assert.match(indexSource, /panel\.style\.setProperty\('z-index','48','important'\)/);
-  assert.match(indexSource, /\['hSoul','hAttack','hSoulReturn'\]\.forEach\(\(id,index\)=>/);
+  assert.match(indexSource, /\['hSoul','hAttack','hSoulReturn','idoraConvey'/);
   assert.match(indexSource, /\['position','relative'\].*\['width','100%'\]/s);
   assert.match(indexSource, /activeKey==='hunter:idora'\?\[\]:\['hSoul','hSoulReturn','hAttack'\]/);
   assert.match(indexSource, /innerWidth<=520\?'minmax\(0,1fr\)'/);
