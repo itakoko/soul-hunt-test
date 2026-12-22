@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const nurse = readFileSync(new URL('../nurse.js', import.meta.url), 'utf8');
+const hunterShop = readFileSync(new URL('../hunter-characters-v1.js', import.meta.url), 'utf8');
+const purchaseMigration = readFileSync(new URL('../supabase/migrations/20261221165353_add_nurse_hunter_purchase_support.sql', import.meta.url), 'utf8');
+const constraintMigration = readFileSync(new URL('../supabase/migrations/20261222085326_fix_nurse_hunter_character_constraints.sql', import.meta.url), 'utf8');
 
 test('Nurse is accepted by the reliable hunter launch handler', () => {
   assert.match(html, /if\(!\['flab','ivy','marie','idora','nurse'\]\.includes\(id\)\)return;/);
@@ -99,4 +102,24 @@ test('Nurse AI charges blink over update frames before firing', () => {
   assert.match(nurse, /if\(n\.aiBlinkCharging\)/);
   assert.match(nurse, /n\.aiBlinkCharge\+dt/);
   assert.match(nurse, /n\.aiBlinkNeed\/1\.2/);
+});
+
+test('Nurse is free and unlocked in the test server shop while production price remains 4,508', () => {
+  assert.match(hunterShop, /const PRICE=4508/);
+  assert.match(hunterShop, /const owns=id=>TEST_SERVER\|\|/);
+  assert.match(hunterShop, /if\(TEST_SERVER\)account\.owned=\[\.\.\.new Set\(\[\.\.\.account\.owned,ID,MARIE,NURSE\]\)\]/);
+  assert.match(hunterShop, /if\(TEST_SERVER\)\{if\(!ready\|\|loading\|\|!owns\(id\)\)return;account\.equipped=id/);
+});
+
+test('Nurse purchase RPC is limited to authenticated account and uses the established 4,508 price', () => {
+  assert.match(purchaseMigration, /p_character_id not in \('idora','marie','nurse'\)/);
+  assert.match(purchaseMigration, /clue_fragments = clue_fragments - 4508/);
+  assert.match(purchaseMigration, /set search_path to ''/);
+  assert.match(purchaseMigration, /revoke all on function public\.buy_soul_hunt_hunter_character\(text\) from public, anon/);
+  assert.match(purchaseMigration, /grant execute on function public\.buy_soul_hunt_hunter_character\(text\) to authenticated/);
+});
+
+test('Nurse ownership constraints include Nurse for both owned and equipped hunter IDs', () => {
+  assert.match(constraintMigration, /owned_hunter_characters <@ array\['flab','ivy','idora','marie','nurse'\]/);
+  assert.match(constraintMigration, /equipped_hunter_character = any\(array\['flab','ivy','idora','marie','nurse'\]/);
 });
