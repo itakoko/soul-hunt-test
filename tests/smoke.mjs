@@ -1034,7 +1034,12 @@ async function checkAIMovementAndCarry() {
     const state=await page.evaluate(()=>{
       const status=window.soulHuntTeamState.getDownStatus(ALLY2);
       const q=cps.find(z=>z.x===1740&&z.y===900);
-      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode};
+      const target=window.soulHuntTeamState.getRescueTarget?.(ALLY3);
+      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode,
+        ally3X:ALLY3.x,ally3Y:ALLY3.y,targetX:target?.x,targetY:target?.y,
+        distance:target?Math.hypot(ALLY3.x-target.x,ALLY3.y-target.y):null,
+        nav:ALLY3.ai?.nav?{target:ALLY3.ai.nav.target,pathLength:ALLY3.ai.nav.path?.length,index:ALLY3.ai.nav.index,direct:ALLY3.ai.nav.direct}:null,
+        stuck:ALLY3.ai?.stuck,rescueNoProgress:ALLY3.ai?._rescueNoProgress};
     });
     if(!state.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(state));
     if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
