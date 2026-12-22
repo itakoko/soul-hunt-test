@@ -187,18 +187,14 @@
   finally{loading=false;render();}
  }
  function install(){
-  let overlay=$('sh-character-shop');
-  if(!overlay){
-   overlay=document.createElement('section');overlay.id='sh-character-shop';
-   overlay.style.cssText='position:fixed;inset:0;z-index:125;display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(4,8,15,.96);overflow:auto;';
-   overlay.innerHTML='<div class="sh-shop-panel" style="width:min(94vw,760px);max-height:92vh;overflow:auto;padding:18px;border:1px solid #ffffff30;border-radius:18px;background:#111927;color:#fff;box-sizing:border-box"><h2 style="margin:0 0 8px">ショップ — ハンター</h2><p style="margin:0 0 12px;color:#b8c6d8;font-size:12px">本番価格：🧩4,508個／テストサーバー：無料</p><div id="sh-hunter-shop-section"><div id="sh-hunter-shop-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div><p id="sh-hunter-shop-message" role="status"></p></div><button type="button" id="sh-shop-back" style="position:static;display:block;margin:12px auto 0;padding:9px 18px;border-radius:9px">ホームへ戻る</button></div>';
-   document.body.appendChild(overlay);
-  }
-  shopHost=$('sh-hunter-shop-grid');
-  const menu=$('sh-menu-shop');
-  if(menu&&!menu.dataset.shHunterShopBound){menu.dataset.shHunterShopBound='1';menu.addEventListener('click',()=>{overlay.style.display='flex';});}
-  const back=$('sh-shop-back');
-  if(back&&!back.dataset.shHunterShopBound){back.dataset.shHunterShopBound='1';back.addEventListener('click',()=>{overlay.style.display='none';});}
+  const panel=$('sh-character-shop')?.querySelector('.sh-shop-panel');
+  if(!panel)return false;
+  if(!$('sh-hunter-shop-section')){
+   const section=document.createElement('section');section.id='sh-hunter-shop-section';
+   section.innerHTML='<h3 style="margin:18px 0 8px">ハンター</h3><div id="sh-hunter-shop-grid"></div><p id="sh-hunter-shop-message" role="status"></p>';
+   panel.insertBefore(section,$('sh-shop-message'));
+   shopHost=$('sh-hunter-shop-grid');
+  }else shopHost=$('sh-hunter-shop-grid');
   if(TEST_SERVER&&!account){account={clues:0,owned:[ID,MARIE,NURSE],equipped:'flab'};ready=true;}
   render();return true;
  }
@@ -222,8 +218,10 @@
   getAccount:()=>account&&({...account,owned:account.owned.slice()}),
   install
  };
- document.addEventListener('DOMContentLoaded',()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();});
+ const boot=()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
  root.addEventListener('sh-player-account-ready',()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();});
  root.addEventListener('sh-player-account-updated',()=>{if(root.__SH_PLAYER_CLOUD__)refresh();});
- // The home menu is created before DOMContentLoaded; no polling or observer is needed.
+ // The home shop panel is created on demand; install after its menu click, without polling.
+ document.addEventListener('click',event=>{const button=event.target&&event.target.closest&&event.target.closest('#sh-menu-shop');if(button)install();});
 })(window);
