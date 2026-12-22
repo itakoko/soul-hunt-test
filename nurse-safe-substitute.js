@@ -20,7 +20,10 @@
     blinkChargesPresence2: 3,
     veilDurationSeconds: 2.5,
     veilCooldownSeconds: 12,
-    blinkDistance: 220
+    blinkDistance: 220,
+    signalRange: 8,
+    signalCooldownSeconds: 4,
+    signalRevealSeconds: 0.5
   });
 
   function createController(options) {
@@ -34,7 +37,8 @@
       blinkReadyAt: 0,
       veilReadyAt: 0,
       veilUntil: 0,
-      chargingSince: 0
+      chargingSince: 0,
+      signalReadyAt: 0
     };
 
     function maxCharges(presence) {
@@ -77,6 +81,25 @@
       return { ok: true, target, charges: state.blinkCharges };
     }
 
+    // Non-damaging ranged substitute: sends a brief signal ping at a location.
+    // It does not hit, slow, stun, or otherwise alter another character.
+    function sendSignal(origin, target) {
+      const now = clock();
+      if (now < state.signalReadyAt) return { ok: false, reason: 'cooldown' };
+      const dx = Number(target && target.x) - Number(origin && origin.x);
+      const dy = Number(target && target.y) - Number(origin && origin.y);
+      const distance = Math.hypot(dx, dy);
+      if (!Number.isFinite(distance) || distance > CONFIG.signalRange) {
+        return { ok: false, reason: 'out-of-range' };
+      }
+      if (typeof opts.emitSignal !== 'function') {
+        return { ok: false, reason: 'signal-renderer-unavailable' };
+      }
+      opts.emitSignal({ x: Number(target.x), y: Number(target.y), durationMs: CONFIG.signalRevealSeconds * 1000 });
+      state.signalReadyAt = now + CONFIG.signalCooldownSeconds * 1000;
+      return { ok: true, durationMs: CONFIG.signalRevealSeconds * 1000 };
+    }
+
     function activateVeil() {
       const now = clock();
       if (now < state.veilReadyAt) return false;
@@ -106,11 +129,12 @@
           : 0,
         blinkCooldownMs: Math.max(0, state.blinkReadyAt - now),
         veilActive: now < state.veilUntil,
-        veilCooldownMs: Math.max(0, state.veilReadyAt - now)
+        veilCooldownMs: Math.max(0, state.veilReadyAt - now),
+        signalCooldownMs: Math.max(0, state.signalReadyAt - now)
       });
     }
 
-    return Object.freeze({ beginBlink, releaseBlink, activateVeil, tick, getState });
+    return Object.freeze({ beginBlink, releaseBlink, sendSignal, activateVeil, tick, getState });
   }
 
   root.SoulHuntNurseSafe = Object.freeze({ CONFIG, createController });
