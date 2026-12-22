@@ -59,7 +59,7 @@ test('Nurse blink captures touch input until release and displays charge progres
 
 test('Nurse AI blink chooses a target-distance charge instead of always full charge', () => {
   assert.match(nurse, /const wanted=clamp\(\(d\/blinkRange\(\)-\.35\)\/\.65,0,1\)/);
-  assert.match(nurse, /if\(blinkTo\(dx,dy,wanted\)\)/);
+  assert.match(nurse, /n.aiBlinkCharging=true/);
 });
 
 test('Nurse AI prioritizes blink during medium-range chase before using the ampoule', () => {
