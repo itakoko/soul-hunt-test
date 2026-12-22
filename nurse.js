@@ -321,6 +321,7 @@
   const b=bridge(),n=state(),panel=root.document.getElementById('hunterSkills');
   if(!panel)return;
   const visible=!!b&&human()&&active();
+  if(visible){['hSoul','hSoulReturn'].forEach(id=>{const soulButton=root.document.getElementById(id);if(soulButton){soulButton.style.setProperty('display','none','important');soulButton.style.setProperty('visibility','hidden','important');soulButton.hidden=true;}});}
   const defs=[
    ['nurseBlink','緊急ブリンク'],['nurseAmpule','鎮静剤'],
    ['nurseAdrenaline','強心剤'],['nurseMist','麻酔の霧'],['nurseSilence','静脈の鎖']
