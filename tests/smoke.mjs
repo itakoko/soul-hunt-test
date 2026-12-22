@@ -1026,7 +1026,7 @@ async function checkAIMovementAndCarry() {
       ALLY3.soul=false;ALLY3.down=false;ALLY3.hp=2;ALLY3.alive=true;ALLY3.escaped=false;
       const chair={x:victim.x,y:victim.y};
       const offsets=[[190,0],[-190,0],[0,190],[0,-190],[135,135],[135,-135],[-135,135],[-135,-135]];
-      const rescueStart=offsets.map(([dx,dy])=>({x:chair.x+dx,y:chair.y+dy})).find(p=>!circleBlocked(p.x,p.y,16,ALLY3)&&lineClear(p,{x:chair.x,y:chair.y}));
+      const rescueStart=offsets.map(([dx,dy])=>({x:chair.x+dx,y:chair.y+dy})).find(p=>!circleBlocked(p.x,p.y,16,ALLY3));
       if(!rescueStart)throw new Error("AI rescue test could not find a clear approach point");
       ALLY3.x=rescueStart.x;ALLY3.y=rescueStart.y;
       ALLY3.ai={mode:"decode",waypoint:null,nav:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:ALLY3.x,lastY:ALLY3.y,turn:1,avoid:null};
