@@ -375,6 +375,9 @@
  }
  function register(){
   if(!runtime)return;
+  runtime.register('hunter',ID,'enter',()=>{
+   const b=bridge(),h=b&&b.hunter();if(h)h.nurse=fresh();
+  });
   runtime.register('hunter',ID,'update',({dt})=>update(dt));
   runtime.register('hunter',ID,'render',()=>render());
   runtime.register('hunter',ID,'aiDecision',aiDecision);
@@ -390,6 +393,18 @@
  function boot(){
   register();
   if(root.document){installRosterCard();controls();}
+  if(root.SoulHuntStory&&typeof root.SoulHuntStory.registerCharacter==='function'){
+   root.SoulHuntStory.registerCharacter('nurse',{
+    name:'ナース',side:'hunter',
+    profile:'閉鎖された療養棟に残された看護師。霧の研究施設で目覚め、失われた患者の記録を追い続けている。緊急ブリンクと鎮静剤を使い、魂と肉体の境界に干渉する。',
+    secret:'最後の患者記録には、退院時刻より後にナース自身の署名が残されている。',
+    links:['doctor','ivy','idora'],
+    records:[
+     ['未返却の記録簿','療養棟の記録簿には、退院したはずの患者が翌朝も同じ病室で呼吸を続けていたと記されている。'],
+     ['霧の処置室','処置室の窓には、外側からではなく内側から開けた跡が残っている。ナースはその部屋の鍵を持っていないはずだった。']
+    ]
+   });
+  }
  }
  if(root.document){
   if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',boot,{once:true});
