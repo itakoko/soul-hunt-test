@@ -165,6 +165,7 @@
  let overlay=null,overlayCtx=null;
  function ensureOverlay(){if(overlay)return;overlay=document.createElement('canvas');overlay.id='sh-nurse-world-overlay';Object.assign(overlay.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',zIndex:'7',pointerEvents:'none'});document.body.appendChild(overlay);overlayCtx=overlay.getContext('2d');}
  function render(){
+  controls();
   const b=bridge(),n=state();if(!b||!n||!active()){if(overlayCtx)overlayCtx.clearRect(0,0,overlay.width,overlay.height);return;}
   ensureOverlay();const rect=overlay.getBoundingClientRect(),dpr=Math.max(1,root.devicePixelRatio||1);
   if(overlay.width!==Math.round(rect.width*dpr)||overlay.height!==Math.round(rect.height*dpr)){overlay.width=Math.round(rect.width*dpr);overlay.height=Math.round(rect.height*dpr);}
@@ -237,11 +238,6 @@
      btn.addEventListener('pointerup',endBlink);
      btn.addEventListener('pointercancel',endBlink);
      btn.addEventListener('lostpointercapture',()=>{const q=state();if(q?.blinkCharging)endBlink();});
-     root.addEventListener('pointerup',endBlink,true);
-     root.addEventListener('pointercancel',endBlink,true);
-     btn.addEventListener('touchstart',startBlink,{passive:false});
-     root.addEventListener('touchend',endBlink,{passive:false,capture:true});
-     root.addEventListener('touchcancel',endBlink,{passive:false,capture:true});
      btn.addEventListener('contextmenu',e=>e.preventDefault());
      btn.addEventListener('click',e=>e.preventDefault());
     }else btn.addEventListener('click',()=>fn());
@@ -280,39 +276,34 @@
   if(v&&alive(v)&&dist(b.hunter(),p)<=256&&n.ampules>0&&n.ampuleCd<=0){fireAmpule(p.x-b.hunter().x,p.y-b.hunter().y);context.returnNow=true;}
  }
  function installWrappers(){
+  // Keep compatibility hooks inert unless Nurse is the active hunter.
+  // Do not replace vaulting, attack, or pallet systems: those are shared by
+  // every character and previously caused cross-character regressions.
   if(root.moveSolid&&!root.moveSolid.__shNurseWrapped){
-   const old=root.moveSolid;const wrapped=function(actor,dx,dy,speed,dt){
-    let multiplier=1;const t=now();
+   const old=root.moveSolid;
+   const wrapped=function(actor,dx,dy,speed,dt){
+    const b=bridge();
+    if(!b||b.state()!=='play'||b.hunterId()!==ID)return old.call(this,actor,dx,dy,speed,dt);
+    const n=state(),t=now();let multiplier=1;
     if(actor&&Number(actor._shNurseSlowUntil)>t)multiplier*=.85;
     if(actor&&Number(actor._shNurseMistSlowUntil)>t)multiplier*=.85;
-    const b=bridge(),n=state();if(actor===b?.hunter()&&active()&&n?.adrenalineUntil>t)multiplier*=1.15;
+    if(actor===b.hunter()&&n?.adrenalineUntil>t)multiplier*=1.15;
     return old.call(this,actor,dx,dy,Number(speed)*multiplier,dt);
-   };wrapped.__shNurseWrapped=true;root.moveSolid=wrapped;
+   };
+   wrapped.__shNurseWrapped=true;root.moveSolid=wrapped;
   }
-  if(root.updateVaulting&&!root.updateVaulting.__shNurseWrapped){
-   const old=root.updateVaulting;const wrapped=function(dt){
-    const b=bridge(),n=state();if(!b||!n||!active())return old.call(this,dt);
-    for(const v of b.survivors()){
-     const q=v.vaulting;if(!q)continue;
-     const slowed=insideMist(v,n),step=dt*(slowed ? .75 : 1);
-     q.elapsed=Math.min(q.duration,q.elapsed+step);const t=q.elapsed/q.duration,e=t*t*(3-2*t);
-     v.x=q.sx+(q.ex-q.sx)*e;v.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*23;
-     if(t>=1){v.x=q.ex;v.y=q.ey;v.vaulting=null;v.vaultLand=.22;}
-    }
-   };wrapped.__shNurseWrapped=true;root.updateVaulting=wrapped;
-  }
-  if(root.updateHunterAttack&&!root.updateHunterAttack.__shNurseWrapped){const oldAttack=root.updateHunterAttack;const wrappedAttack=function(dt){const result=oldAttack.call(this,dt);const b=bridge(),n=state(),h=b&&b.hunter();if(active()&&n&&h&&n.adrenalineUntil>now()&&h.attackState?.phase==='recovery'&&!h.attackState._shNurseRecoveryAdjusted){h.attackState.recovery*=.92;h.attackState._shNurseRecoveryAdjusted=true;}if(h?.attackState?.phase==='idle')h.attackState._shNurseRecoveryAdjusted=false;return result;};wrappedAttack.__shNurseWrapped=true;root.updateHunterAttack=wrappedAttack;}
   if(root.moveSmart&&!root.moveSmart.__shNurseWrapped){
-   const old=root.moveSmart;const wrapped=function(actor,dx,dy,speed,dt){
-    let multiplier=1,t=now();if(actor&&Number(actor._shNurseSlowUntil)>t)multiplier*=.85;if(actor&&Number(actor._shNurseMistSlowUntil)>t)multiplier*=.85;
+   const old=root.moveSmart;
+   const wrapped=function(actor,dx,dy,speed,dt){
+    const b=bridge();
+    if(!b||b.state()!=='play'||b.hunterId()!==ID)return old.call(this,actor,dx,dy,speed,dt);
+    const t=now();let multiplier=1;
+    if(actor&&Number(actor._shNurseSlowUntil)>t)multiplier*=.85;
+    if(actor&&Number(actor._shNurseMistSlowUntil)>t)multiplier*=.85;
     return old.call(this,actor,dx,dy,Number(speed)*multiplier,dt);
-   };wrapped.__shNurseWrapped=true;root.moveSmart=wrapped;
+   };
+   wrapped.__shNurseWrapped=true;root.moveSmart=wrapped;
   }
-
-  if(root.updateSoulHuntPalletVaulting&&!root.updateSoulHuntPalletVaulting.__shNurseWrapped){
-   const old=root.updateSoulHuntPalletVaulting;const wrapped=function(dt){const b=bridge(),n=state();if(!b||!n||!active())return old.call(this,dt);for(const actor of b.survivors()){const q=actor&&actor.palletVaulting;if(!q)continue;const step=dt*(insideMist(actor,n) ? .75 : 1);q.elapsed=Math.min(q.duration,q.elapsed+step);const t=q.elapsed/q.duration,e=t*t*(3-2*t);actor.x=q.sx+(q.ex-q.sx)*e;actor.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*24;if(t>=1){actor.x=q.ex;actor.y=q.ey;actor.palletVaulting=null;actor.vaultLand=.2;}}};wrapped.__shNurseWrapped=true;root.updateSoulHuntPalletVaulting=wrapped;
-  }
-
  }
  function register(){
   if(!runtime)return;
@@ -343,9 +334,7 @@
   const section=document.createElement('section');section.id='sh-nurse-shop-fallback';section.innerHTML='<h3>ナース</h3><p>本番価格：🧩4,508個／テストサーバー：無料</p><p>ハンター選択画面から使用できます。</p>';panel.appendChild(section);
  }
  function boot(){
-  register();installWrappers();installRosterCard();installShopFallback();controls();root.__SH_NURSE_REFRESH_CONTROLS=controls;root.__SH_NURSE_BLINK_DIAGNOSTICS=()=>{const q=state();return{active:active(),human:human(),charging:!!q?.blinkCharging,charge:q?.blinkCharge||0,charges:q?.blinkCharges||0,aiCharging:!!q?.aiBlinkCharging,aiCharge:q?.aiBlinkCharge||0};};
-  const mo=new MutationObserver(()=>{installRosterCard();installShopFallback();controls();});mo.observe(document.body,{childList:true,subtree:true});
-  setInterval(()=>{installRosterCard();installShopFallback();controls();},500);
+  register();installWrappers();installRosterCard();controls();root.__SH_NURSE_REFRESH_CONTROLS=controls;root.__SH_NURSE_BLINK_DIAGNOSTICS=()=>{const q=state();return{active:active(),human:human(),charging:!!q?.blinkCharging,charge:q?.blinkCharge||0,charges:q?.blinkCharges||0,aiCharging:!!q?.aiBlinkCharging,aiCharge:q?.aiBlinkCharge||0};};
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(window);
