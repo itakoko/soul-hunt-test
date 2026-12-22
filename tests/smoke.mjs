@@ -42,6 +42,8 @@ async function checkHomeCharacterShop() {
   if (!nurseBookText.includes("緊急ブリンク") || !nurseBookText.includes("鎮静剤") || !nurseBookText.includes("0.5")) {
     throw new Error("Nurse encyclopedia entry should include the current abilities and damage values");
   }
+  const nurseStoryRegistered = await page.evaluate(() => window.SoulHuntStory?.getCharacters().includes("nurse"));
+  if (!nurseStoryRegistered) throw new Error("Nurse should be registered in the story archive");
   await page.click("#sh-encyclopedia-close");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
   await page.click("#sh-menu-demo");
