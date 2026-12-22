@@ -189,6 +189,7 @@
  function install(){
   const panel=$('sh-character-shop')?.querySelector('.sh-shop-panel');
   if(!panel)return false;
+  const menu=$('sh-menu-shop'),menuLabel=menu&&menu.querySelector('span');if(menuLabel)menuLabel.textContent='サバイバー・ハンターの購入・変更';
   if(!$('sh-hunter-shop-section')){
    const section=document.createElement('section');section.id='sh-hunter-shop-section';
    section.innerHTML='<h3 style="margin:18px 0 8px">ハンター</h3><div id="sh-hunter-shop-grid"></div><p id="sh-hunter-shop-message" role="status"></p>';
