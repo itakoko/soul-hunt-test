@@ -173,7 +173,7 @@
   }finally{loading=false;render();}
  }
  async function equip(id){
-  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':'イドーラ')+'をテスト用に装備しました。');render();return;}
+  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':'イドーラ')+'をテスト用に装備しました。');render();return;}
   if(!ready||loading||!owns(id))return;
   loading=true;render();
   try{
@@ -182,7 +182,7 @@
    account.clues=Number(data.clue_fragments)||account.clues;
    account.owned=Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:account.owned;
    account.equipped=data.equipped_hunter_character||id;
-   message((id===MARIE?'マリー・アントワネット':'イドーラ')+'を使用可能なハンターに設定しました。');
+   message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':'イドーラ')+'を使用可能なハンターに設定しました。');
   }catch(error){message('装備状態を保存できませんでした。');}
   finally{loading=false;render();}
  }
