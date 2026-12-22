@@ -80,3 +80,12 @@ test('Nurse AI charges blink over update frames before firing', () => {
   assert.match(nurse, /n\.aiBlinkCharge\+dt/);
   assert.match(nurse, /n\.aiBlinkNeed\/1\.2/);
 });
+
+
+test('Nurse startup does not poll or observe the entire page after initialization', () => {
+  const boot = nurse.slice(nurse.indexOf('function boot()'), nurse.indexOf("if(document.readyState"));
+  assert.doesNotMatch(boot, /setInterval\s*\(/);
+  assert.match(boot, /mo\.disconnect\(\)/);
+  assert.match(boot, /if\(!panel\)/);
+  assert.match(html, /nurse\.js\?v=20261222-9/);
+});
