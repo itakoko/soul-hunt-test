@@ -16,7 +16,7 @@ test('Nurse appears in the encyclopedia roster with parameter details', () => {
 });
 
 test('Nurse runtime is loaded and registered for hunter actions', () => {
-  assert.ok(html.includes('<script src="./nurse.js?v=20261222-7"></script>'));
+  assert.ok(html.includes('<script src="./nurse.js?v=20261222-8"></script>'));
   assert.match(nurse, /runtime\.register\('hunter',ID,'update'/);
   assert.match(nurse, /runtime\.registerControl\('hunter',ID,'nurseBlinkStart'/);
 });
