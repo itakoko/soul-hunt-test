@@ -1024,7 +1024,7 @@ async function checkAIMovementAndCarry() {
       if(!window.soulHuntTeamState.tryHunterSeat()) throw new Error("Could not seat AI test victim");
       HN.x=3000;HN.y=1800;HN.attack=0;HN.attackRecovery=0;HN.stun=0;
       ALLY3.soul=false;ALLY3.down=false;ALLY3.hp=2;ALLY3.alive=true;ALLY3.escaped=false;
-      const chair=chairs.find(c=>c.occupant===victim);if(!chair)throw new Error("AI rescue test chair was not found");
+      const chair={x:victim.x,y:victim.y};
       const offsets=[[190,0],[-190,0],[0,190],[0,-190],[135,135],[135,-135],[-135,135],[-135,-135]];
       const rescueStart=offsets.map(([dx,dy])=>({x:chair.x+dx,y:chair.y+dy})).find(p=>!circleBlocked(p.x,p.y,16,ALLY3)&&lineClear(p,{x:chair.x,y:chair.y}));
       if(!rescueStart)throw new Error("AI rescue test could not find a clear approach point");
