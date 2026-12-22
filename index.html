@@ -1409,7 +1409,7 @@ const HUNTER_SOUL_RADIUS=18;
 function findSoulSpawn(px,py){return{x:clamp(px,18,M.w-18),y:clamp(py,18,M.h-18)}}
 function moveHunterSoul(dx,dy,speed,dt){let len=Math.hypot(dx,dy);if(len<.0001)return;dx/=len;dy/=len;const total=speed*dt;HN.sx=clamp(HN.sx+dx*total,18,M.w-18);HN.sy=clamp(HN.sy+dy*total,18,M.h-18);}
 function circleBlocked(nx,ny,r=16,actor=null){return block(nx,ny,actor)}
-function nurseMoveSpeed(o,speed){if(state!=='play'||hunterVisual!=='nurse'||!o)return speed;const t=performance.now();if(o===HN){const n=HN.nurse;if(n&&Number(n.adrenalineUntil)>t)speed*=1.15;}else{if(Number(o._shNurseSlowUntil)>t)speed*=.85;if(Number(o._shNurseMistSlowUntil)>t)speed*=.85;}return speed;}
+function nurseMoveSpeed(o,speed){if(state!=='play'||hunterVisual!=='nurse'||!o)return speed;const t=performance.now();if(o===HN){const n=HN.nurse;if(n&&Number(n.adrenalineUntil)>t)speed*=1.15;}else if(Number(o._shNurseSlowUntil)>t||Number(o._shNurseMistSlowUntil)>t){speed*=.85;}return speed;}
 function moveSolid(o,dx,dy,speed,dt){speed=nurseMoveSpeed(o,speed);if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
 function moveSmart(o,dx,dy,speed,dt){
 speed=nurseMoveSpeed(o,speed);
