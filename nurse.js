@@ -227,9 +227,9 @@
       const gauge=document.getElementById('nurseBlinkGauge');if(gauge)gauge.style.display='block';
      };
      const endBlink=e=>{
-      if(e)e.preventDefault();
       const q=state();if(!q||!q.blinkCharging)return;
       if(e&&e.pointerId!==undefined&&btn.dataset.blinkPointer&&String(e.pointerId)!==btn.dataset.blinkPointer)return;
+      if(e)e.preventDefault();
       delete btn.dataset.blinkPointer;releaseBlink();
       const gauge=document.getElementById('nurseBlinkGauge');if(gauge)gauge.style.display='none';
      };
