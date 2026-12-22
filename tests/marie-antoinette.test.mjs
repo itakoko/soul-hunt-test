@@ -70,8 +70,8 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 
 test('Hunter runtime modules use explicit cache versions', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261220-faceless-1/);
-  assert.match(index, /ai-accounts\.js\?v=20261222-nurse-clean-2/);
-  assert.match(index, /hunter-characters-v1\.js\?v=20261222-nurse-clean-2/);
+  assert.match(index, /ai-accounts\.js\?v=20261222-nurse-clean-3/);
+  assert.match(index, /hunter-characters-v1\.js\?v=20261222-nurse-clean-3/);
   assert.match(index, /nurse\.js\?v=20261222-clean-rebuild-3/);
 });
 
