@@ -8,11 +8,11 @@
  const ID='nurse',runtime=root.SoulHuntCharacterRuntime;
  const CONFIG=Object.freeze({
   id:ID,name:'ナース',price:4508,testServerPrice:0,
-  blinkChargeSeconds:1.2,blinkCharges:2,blinkPresence2Charges:3,
-  blinkCooldown:7,blinkChainWindow:2.5,blinkRange:300,
-  ampules:3,ampuleRange:256,ampuleInterval:4,ampuleRecharge:12,
+  blinkChargeSeconds:2.8,blinkCharges:2,blinkPresence2Charges:3,blinkChainStuns:[1.4,1.9,2.3],
+  blinkCooldown:7,blinkChainWindow:3,blinkRange:300,
+  ampules:3,ampuleRange:456,ampuleInterval:4,ampuleRecharge:12,
   ampuleDamage:.5,blinkDamage:.5,slowSeconds:1.5,
-  adrenalineDuration:6,adrenalineCooldown:22,
+  adrenalineDuration:12,adrenalineCooldown:22,
   mistDuration:8,mistRadius:128,mistCooldown:20,
   silenceDuration:1.8,silenceCooldown:24
  });
@@ -88,7 +88,7 @@
   n.blinkDash={start,end,dx,dy,total,travelled:0,serial,hitMarks:Object.create(null),soulHit:false};
   h.dirX=dx;h.dirY=dy;h._shNurseBlinkDashing=true;
   n.blinkCharges--;n.blinkChainCount++;n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
-  const fatigue=n.blinkChainCount>=3&&b.presence()>=2?2:(n.blinkChainCount>=2?1.5:1);
+  const fatigue=CONFIG.blinkChainStuns[Math.min(2,Math.max(0,n.blinkChainCount-1))];
   h.stun=Math.max(Number(h.stun)||0,total/900+fatigue);
   if(n.blinkCharges<=0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
   return true;
@@ -224,10 +224,10 @@
   advanceBlinkDash(step,b,n,h);
   if(n.aiBlinkCharging){
    n.aiBlinkCharge=Math.min(CONFIG.blinkChargeSeconds,n.aiBlinkCharge+step);
-   if(n.aiBlinkCharge>=CONFIG.blinkChargeSeconds){
+   // Keep the fully charged AI blink queued until temporary attack/stun lock clears.
+   if(n.aiBlinkCharge>=CONFIG.blinkChargeSeconds&&!(Number(h.stun)>0)){
     const dx=n.aiBlinkDx,dy=n.aiBlinkDy;
-    n.aiBlinkCharging=false;n.aiBlinkCharge=0;
-    blinkTo(dx,dy,1);
+    if(blinkTo(dx,dy,1)){n.aiBlinkCharging=false;n.aiBlinkCharge=0;}
    }
   }
   n.ampuleRecoveries=n.ampuleRecoveries.map(v=>v-step);
