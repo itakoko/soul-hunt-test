@@ -34,7 +34,7 @@ test('registers an isolated hunter runtime without replacing shared input or mov
   assert.equal(env.api.CONFIG.price,4508);
   assert.equal(env.api.CONFIG.testServerPrice,0);
   assert.equal(env.api.CONFIG.blinkChargeSeconds,2.8);
-  assert.equal(env.api.CONFIG.blinkChainWindow,3);
+  assert.equal(env.api.CONFIG.blinkChainWindow,1.5);
   assert.deepEqual(Array.from(env.api.CONFIG.blinkChainStuns),[1.4,1.9,2.3]);
   assert.equal(env.api.CONFIG.ampuleRange,456);
   assert.equal(env.api.CONFIG.adrenalineDuration,12);
@@ -92,9 +92,10 @@ test('blink chain applies one stun only after the chain ends, based on blinks us
   assert.equal(n.blinkDash,null);
   assert.equal(env.HN.stun,0,'first blink does not cause an immediate stun');
   assert.equal(n.blinkCharges,1);
-  env.advance(3001);
+  env.advance(1501);
   env.runtime.hooks.update({dt:0});
   assert.equal(env.HN.stun,1.4,'one-blink chain ends with one 1.4 second stun');
+  assert.equal(n.blinkStunUntil>0,true,'the end stun is tracked for its visual aura');
   assert.equal(n.blinkChainCount,0);
 });
 
@@ -123,6 +124,18 @@ test('three chained blinks have one 2.3 second end stun',()=>{
   }
   assert.equal(env.HN.stun,2.3);
   assert.equal(n.blinkChainCount,0);
+});
+
+
+test('blink attack window opens after dash completion and expires after one second',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  env.runtime.hooks.update({dt:.34});
+  assert.ok(n.blinkAttackUntil>0,'blink attack window starts after the dash ends');
+  env.advance(1001);
+  env.runtime.hooks.update({dt:0});
+  assert.equal(n.blinkAttackUntil,0,'blink attack window expires after one second');
 });
 
 test('signal ampule deals 0.5 damage, slows, and consumes one of three charges',()=>{
