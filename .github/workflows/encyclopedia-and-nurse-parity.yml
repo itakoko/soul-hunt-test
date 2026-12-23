@@ -1,0 +1,25 @@
+name: Encyclopedia and Nurse parity checks
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'tests/encyclopedia-and-nurse-parity.test.mjs'
+      - '.github/workflows/encyclopedia-and-nurse-parity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'tests/encyclopedia-and-nurse-parity.test.mjs'
+      - '.github/workflows/encyclopedia-and-nurse-parity.yml'
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/encyclopedia-and-nurse-parity.test.mjs
+      - run: python scripts/validate-inline-scripts.py
