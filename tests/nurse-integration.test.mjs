@@ -33,6 +33,11 @@ test('registers an isolated hunter runtime without replacing shared input or mov
   const env=setup();
   assert.equal(env.api.CONFIG.price,4508);
   assert.equal(env.api.CONFIG.testServerPrice,0);
+  assert.equal(env.api.CONFIG.blinkChargeSeconds,2.8);
+  assert.equal(env.api.CONFIG.blinkChainWindow,3);
+  assert.deepEqual(env.api.CONFIG.blinkChainStuns,[1.4,1.9,2.3]);
+  assert.equal(env.api.CONFIG.ampuleRange,456);
+  assert.equal(env.api.CONFIG.adrenalineDuration,12);
   assert.equal(typeof env.runtime.hooks.update,'function');
   assert.equal(typeof env.runtime.hooks.render,'function');
   assert.equal(typeof env.runtime.hooks.aiDecision,'function');
@@ -66,7 +71,7 @@ test('blink charge is 1.2 seconds and release uses the charged distance',()=>{
   const env=setup();
   const n=env.api.getState();
   n.blinkCharging=true;
-  env.runtime.hooks.update({dt:1.2});
+  env.runtime.hooks.update({dt:2.8});
   assert.equal(n.blinkCharge,1.2);
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0,'release starts a dash');
@@ -125,7 +130,7 @@ test('AI charges and uses blink when the target is outside ampule range',()=>{
   env.runtime.hooks.aiDecision({context});
   assert.equal(context.handled,true);
   assert.equal(env.api.getState().aiBlinkCharging,true);
-  env.runtime.hooks.update({dt:1.2});
+  env.runtime.hooks.update({dt:2.8});
   assert.equal(env.api.getState().aiBlinkCharging,false);
   assert.equal(env.api.getState().blinkCharges,1);
   assert.equal(survivor.hp,2,'AI blink damage occurs during dash travel');
@@ -159,7 +164,7 @@ test('AI chooses blink during chase range before spending ampules',()=>{
   assert.equal(context.handled,true);
   assert.equal(env.api.getState().aiBlinkCharging,true);
   assert.equal(env.api.getState().ampules,3);
-  env.runtime.hooks.update({dt:1.2});
+  env.runtime.hooks.update({dt:2.8});
   assert.equal(env.api.getState().aiBlinkCharging,false);
   assert.equal(env.api.getState().blinkCharges,1);
   env.runtime.hooks.update({dt:.34});
@@ -226,7 +231,7 @@ test('first and second blink both use the same long-press charge path',()=>{
   const env=setup();
   const n=env.api.getState();
   assert.equal(env.api.startBlink(),true);
-  env.advance(1200);
+  env.advance(2800);
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0);
   env.runtime.hooks.update({dt:.34});
@@ -264,4 +269,23 @@ test('blink dash moves continuously through walls and damages survivors along it
  env.runtime.hooks.update({dt:.2});
  assert.equal(env.HN.x,300,'dash passes through the wall and reaches destination');
  assert.equal(env.api.getState().blinkDash,null);
+});
+
+
+test('AI keeps a fully charged blink queued while hunter stun is active, then dashes',()=>{
+  const survivor={id:'aiRetry',x:280,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  env.HN.stun=1;
+  const context={target:survivor,near:280,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+  env.runtime.hooks.update({dt:2.8});
+  assert.equal(env.api.getState().aiBlinkCharging,true,'AI retains the charged blink instead of discarding it');
+  assert.equal(env.api.getState().blinkCharges,2);
+  env.HN.stun=0;
+  env.runtime.hooks.update({dt:.016});
+  assert.equal(env.api.getState().aiBlinkCharging,false);
+  assert.equal(env.api.getState().blinkCharges,1);
+  assert.ok(env.api.getState().blinkDash,'AI begins the continuous dash');
 });
