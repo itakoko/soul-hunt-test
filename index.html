@@ -1270,15 +1270,18 @@ function hunterAttack(){
   const victim=candidates.sort((a,b)=>d(origin,a)-d(origin,b))[0]||null;
   const id=victim?survivorId(victim):null;
   // 対象がいなくても空振りの攻撃モーションを開始。命中対象は開始時点の正面扇形内の1人だけ。
+  const nurseBlinkAttack=hunterVisual==='nurse'&&Number(HN.nurse?.blinkAttackUntil)>performance.now();
+  if(nurseBlinkAttack&&HN.nurse){HN.nurse.blinkAttackUntil=0;HN.nurse.blinkChainCount=0;HN.nurse.blinkChainUntil=0;}
+  a.nurseBlinkAttack=!!nurseBlinkAttack;
   a.phase='windup'; a.targetId=id; a.elapsed=0; a.hitConfirmed=false; a.chairHitConfirmed=false; a.chairTargetId=null;
-  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=window.SOUL_HUNT_BALANCE.hunter.recovery;
+  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:window.SOUL_HUNT_BALANCE.hunter.recovery;
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
   say('ハンター：攻撃準備！');
   return true;
 }
-function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
+function resolveHunterAttack(targetId,originX,originY,dirX,dirY,isNurseBlinkAttack=false){
   if(HN.soul||HN.fourControl)return false;
   const target=survivorById(targetId);
   if(!target||target.alive===false||target.escaped)return false;
@@ -1296,6 +1299,19 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
       (distance<=closeRadius+(vaulting?8:0)||forward>=(vaulting?-18:-closeRadius)&&
        side<=Math.max(5,Math.max(0,forward)*Math.tan(forgivingAngle)+(vaulting?20:0))));
   if(!impactHit)return false;
+  if(isNurseBlinkAttack&&hunterVisual==='nurse'){
+    const blinkHit=applyHunterDamage(target,1.5);
+    if(blinkHit){
+      if(HN.attackState)HN.attackState.recovery=3.2;
+      HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
+      target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
+      if(target.possessedByIvy)ivyReleasePossession();
+      say('ブリンク攻撃が命中！ '+survivorName(target)+'（1.5ダメージ）');
+      if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
+      return true;
+    }
+    return false;
+  }
   if((Number(target.rescueProgress)||0)>0||((target.vaulting||target.palletVaulting)&&hunterVisual!=='flab')){
     const wasVaulting=!!target.vaulting,wasPalletVaulting=!!target.palletVaulting;
     target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;
@@ -1337,7 +1353,7 @@ function updateHunterAttack(dt){
           .sort((u,v)=>Math.hypot(u.x-a.originX,u.y-a.originY)-Math.hypot(v.x-a.originX,v.y-a.originY))[0]||null;
         if(hitTarget){a.targetId=survivorId(hitTarget);HN.attackTargetId=a.targetId;}
       }
-      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);}
+      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY,a.nurseBlinkAttack===true);}
       if(a.hitConfirmed&&hitTarget&&(hitTarget.role==='magician'||(hitTarget===S&&playerRole==='survivor'&&survivorVisual==='magician'))&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
       if(playerRole==='hunter'&&window.__shHunterRecoveryMultiplier<1)a.recovery*=window.__shHunterRecoveryMultiplier||1;
       if(playerRole==='hunter'&&Number(window.__shHunterPermanentRecoveryBonus)>0)a.recovery*=1-Number(window.__shHunterPermanentRecoveryBonus);
@@ -1359,6 +1375,7 @@ function updateHunterAttack(dt){
       if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const riskBonus=Number(window.__shRiskReturnBonus)||0;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
       
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
+      if(a.nurseBlinkAttack&&a.hitConfirmed)a.recovery=3.2;
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
     }
@@ -1368,7 +1385,7 @@ function updateHunterAttack(dt){
     a.elapsed+=dt;
     HN.attack=0; HN.attackRecovery=Math.max(0,a.recovery-a.elapsed);
     if(a.elapsed>=a.recovery){
-      a.phase='idle'; a.targetId=null; a.elapsed=0; a.duration=0; a.recovery=0;
+      a.phase='idle'; a.targetId=null; a.elapsed=0; a.duration=0; a.recovery=0; a.nurseBlinkAttack=false;
       HN.attackRecovery=0; HN.attackHit=false; a.hitConfirmed=false; a.chairHitConfirmed=false; a.chairTargetId=null;
     }
     return true;
@@ -5076,7 +5093,7 @@ window.soulHuntTeamState={
 
  {type:'hunter',name:'♛ 王妃 マリー・アントワネット',subtitle:'くるみ割り人形を配置し、突撃と転位で陣形を制圧するハンター',story:'王妃は退屈な宮廷で、人間そっくりの機械仕掛けの兵隊を集めていた。気まぐれで裏切る生きた従者とは違い、ゼンマイ仕掛けの兵隊は決して彼女を裏切らない。処刑の夜、彼女が握りしめていたのは宝石ではなく、小さな木の兵隊の鍵だった。暗闇の中で目覚めた彼女の首には赤いリボンが結ばれ、手には兵隊を呼び出す真鍮の指揮棒があった。',profile:['役割：召喚・陣形制圧・挟み撃ち','難易度：中〜上級者向け','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形 約65.5°／1ダメージ','攻撃準備：0.05秒／通常硬直1.00秒（命中時も同じ）'],passive:'くるみ割り人形はマップ上に最大5体まで配置できる。各人形は正面の索敵範囲に入った通常状態のサバイバーへ予備動作0.4秒の後に0.5ダメージを与える。攻撃後は3秒間再攻撃できない。魂化したサバイバーの魂を検知した場合は魂を本体へ戻し、本体位置を2.5秒間ハンターに知らせる。',skills:[['兵隊の配置','足元または少し前方にくるみ割り人形を配置する。人形は障害物として当たり判定を持ち、サバイバーは背後または側面からゼンマイの鍵を外して解除できる。','ストック最大2。補充クールタイム14秒。マップ最大5体。解除操作1.2秒で即消滅。'],['一斉行進','存在感1で解放。配置済みの全人形が最も近いサバイバーまたは追跡対象へ向けて直線突撃する。','クールタイム18秒。突撃距離約5〜6キャラクター単位。最初に接触したサバイバーに0.5ダメージと短いノックバック。壁に当たると停止。'],['王妃の転位','存在感2で解放。選択した人形と王妃自身の位置を完全に交換する。人形は王妃がいた場所へ移動し、王妃は人形がいた場所へ移動する。','クールタイム22秒。演出0.5秒。転位後2秒間、王妃の移動速度+15%・通常攻撃リーチ延長。']]},
 
- {type:'hunter',name:'✚ ナース',subtitle:'高速連続ブリンクと鎮静剤で追跡を続けるハンター',story:'療養棟の夜勤を続けていたナースは、患者の記録に存在しない処置時刻が増えていることに気づいた。霧の研究施設で起きた事故の夜、彼女は誰もいない廊下の先に、ほんの一瞬だけ別の場所へ続く扉を見た。その扉を越えるたび、彼女の姿は霧に溶け、目の前にいたはずの患者の魂だけが取り残されていた。彼女はその力を恐れながらも、失われた記録の続きを探すため、ブリンクと鎮静剤を手に取り、霧の中へ戻っていく。',profile:['役割：高速接近・追跡・能力封じ','得意：連続ブリンク／遠距離の鎮静剤／魂への干渉','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形約65.5°／1ダメージ','攻撃準備：0.20秒／通常硬直1.00秒／命中時硬直2.70秒','ブリンク：最大チャージ2.8秒／初期2回・存在感2で3回','ブリンク命中：0.5ダメージ／連続使用猶予3秒','鎮静剤：最大3発／0.5ダメージ／射程456 units','強心剤：存在感1／持続12秒'],passive:'ブリンク中は高速で連続移動し、壁や障害物を通過する。移動経路上のサバイバーに0.5ダメージを与える。鎮静剤は直線上の対象に命中し、負傷を与えて移動を鈍らせる。魂に命中した場合は魂を本体へ戻す。',skills:[['緊急ブリンク','最大2.8秒チャージして向いている方向へ高速で連続移動する。移動中は壁や障害物を通過し、移動経路上のサバイバーに0.5ダメージを与える。同じ対象への命中判定は1回のブリンクにつき1回。','初期2回／存在感2で3回。最大チャージ2.8秒。連続使用猶予3秒。連続使用終了後、使用回数に応じてスタン1.4／1.9／2.3秒を1回だけ適用。全使用後クールタイム7秒。移動速度900 units/s。'],['鎮静剤','向いている方向へシグナル弾を発射する。通常状態のサバイバーに命中すると0.5ダメージと1.5秒の減速を与える。魂に命中すると魂を本体へ戻し、本体位置を2.5秒間表示する。','最大3発。射程456 units。弾速560 units/s。発射間隔4秒。1発ごとに12秒で補充。'],['強心剤（存在感1）','自身の移動速度と攻撃後の復帰を強化する。効果中は移動速度が上昇し、通常攻撃後の硬直を短縮する。','移動速度+15%／持続12秒／クールタイム22秒。攻撃後硬直を8%短縮。'],['麻酔の霧（存在感1）','前方に霧を発生させ、範囲内のサバイバーの移動を鈍らせる。','範囲半径128 units／持続8秒／移動速度-15%／クールタイム20秒。'],['静脈の鎖（存在感2）','負傷または鎮静剤の痕跡があるサバイバーを対象に、短時間スキルを封じる。','対象範囲320 units／封印1.8秒／クールタイム24秒。']]},
+ {type:'hunter',name:'✚ ナース',subtitle:'高速連続ブリンクと鎮静剤で追跡を続けるハンター',story:'療養棟の夜勤を続けていたナースは、患者の記録に存在しない処置時刻が増えていることに気づいた。霧の研究施設で起きた事故の夜、彼女は誰もいない廊下の先に、ほんの一瞬だけ別の場所へ続く扉を見た。その扉を越えるたび、彼女の姿は霧に溶け、目の前にいたはずの患者の魂だけが取り残されていた。彼女はその力を恐れながらも、失われた記録の続きを探すため、ブリンクと鎮静剤を手に取り、霧の中へ戻っていく。',profile:['役割：高速接近・追跡・能力封じ','得意：連続ブリンク／遠距離の鎮静剤／魂への干渉','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形約65.5°／1ダメージ','攻撃準備：0.20秒／通常硬直1.00秒／命中時硬直2.70秒','ブリンク：最大チャージ2.8秒／初期2回・存在感2で3回','ブリンク命中：0.5ダメージ／連続使用猶予1.5秒','ブリンク攻撃：ブリンク終了後1秒以内／1.5ダメージ／命中時硬直3.2秒','鎮静剤：最大3発／0.5ダメージ／射程456 units','強心剤：存在感1／持続12秒'],passive:'ブリンク中は高速で連続移動し、壁や障害物を通過する。移動経路上のサバイバーに0.5ダメージを与える。鎮静剤は直線上の対象に命中し、負傷を与えて移動を鈍らせる。魂に命中した場合は魂を本体へ戻す。',skills:[['緊急ブリンク','最大2.8秒チャージして向いている方向へ高速で連続移動する。移動中は壁や障害物を通過し、移動経路上のサバイバーに0.5ダメージを与える。同じ対象への命中判定は1回のブリンクにつき1回。','初期2回／存在感2で3回。最大チャージ2.8秒。連続使用猶予1.5秒。連続使用終了後、使用回数に応じてスタン1.4／1.9／2.3秒を1回だけ適用。ブリンク終了後1秒以内に攻撃するとブリンク攻撃（1.5ダメージ／命中時硬直3.2秒）。全使用後クールタイム7秒。移動速度900 units/s。'],['鎮静剤','向いている方向へシグナル弾を発射する。通常状態のサバイバーに命中すると0.5ダメージと1.5秒の減速を与える。魂に命中すると魂を本体へ戻し、本体位置を2.5秒間表示する。','最大3発。射程456 units。弾速560 units/s。発射間隔4秒。1発ごとに12秒で補充。'],['強心剤（存在感1）','自身の移動速度と攻撃後の復帰を強化する。効果中は青白いオーラが発生し、強化状態が視覚的に分かる。移動速度が上昇し、通常攻撃後の硬直を短縮する。','移動速度+15%／持続時間12秒／クールタイム22秒。攻撃後硬直を8%短縮。'],['麻酔の霧（存在感1）','前方に霧を発生させ、範囲内のサバイバーの移動を鈍らせる。','範囲半径128 units／持続8秒／移動速度-15%／クールタイム20秒。'],['静脈の鎖（存在感2）','負傷または鎮静剤の痕跡があるサバイバーを対象に、短時間スキルを封じる。','対象範囲320 units／封印1.8秒／クールタイム24秒。']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
