@@ -1262,9 +1262,11 @@ async function checkTrialAIHunterCharacterSync() {
         const blinkState = window.SoulHuntNurse?.getState();
         window.__nurseAIBlinkTriggered = blinkContext.handled === true && charging &&
           blinkState?.aiBlinkCharging === false && blinkState?.blinkCharges === 1 && S.hp === 1.5;
-        HN.stun = 0; HN.x = S.x - 50; HN.y = S.y; HN.dirX = 1; HN.dirY = 0;
+        HN.stun = 0; HN.soul = false; HN.fourControl = false;
+        HN.x = S.x - 50; HN.y = S.y; HN.dirX = 1; HN.dirY = 0;
+        S.hp = 2; S.hitInvuln = 0; S._shWellEarnedShieldUntil = 0;
         HN.attackState = {phase:"idle",targetId:null,elapsed:0,duration:0,recovery:0};
-        window.resolveHunterAttack("s1",HN.x,HN.y,1,0);
+        window.__nurseNormalHit = window.resolveHunterAttack("s1",HN.x,HN.y,1,0);
         window.__nurseHitRecovery = HN.attackState.recovery;
       }
       return {
