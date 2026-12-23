@@ -364,15 +364,15 @@
       btn.setAttribute('aria-pressed','true');
      };
      const finish=(e,kind)=>{
-      prevent(e);
       if(activePointer===null)return;
+      prevent(e);
       if(kind&&activePointer.kind!==kind)return;
       if(e&&e.pointerId!==undefined&&activePointer.id!==e.pointerId)return;
       activePointer=null;btn.setAttribute('aria-pressed','false');releaseBlink();
      };
      const cancel=(e,kind)=>{
-      prevent(e);
       if(activePointer===null)return;
+      prevent(e);
       if(kind&&activePointer.kind!==kind)return;
       if(e&&e.pointerId!==undefined&&activePointer.id!==e.pointerId)return;
       activePointer=null;btn.setAttribute('aria-pressed','false');cancelBlink();
