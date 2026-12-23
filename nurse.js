@@ -338,9 +338,18 @@
     if(id==='nurseBlink'){
      const start=e=>{e.preventDefault();if(!human())return;const q=state();if(!q||q.blinkCharges<=0||q.blinkCd>0)return;q.blinkCharging=true;q.blinkCharge=0;try{btn.setPointerCapture(e.pointerId);}catch(_){}};
      const end=e=>{if(e)e.preventDefault();releaseBlink();};
-     btn.addEventListener('pointerdown',start);btn.addEventListener('pointerup',end);
-     btn.addEventListener('pointercancel',end);btn.addEventListener('lostpointercapture',()=>{const q=state();if(q&&q.blinkCharging)releaseBlink();});
-     btn.addEventListener('contextmenu',e=>e.preventDefault());btn.addEventListener('click',e=>e.preventDefault());
+     let pointerStarted=false,lastPointerEnd=0;
+     btn.addEventListener('pointerdown',e=>{pointerStarted=true;start(e);});
+     btn.addEventListener('pointerup',e=>{lastPointerEnd=Date.now();end(e);});
+     btn.addEventListener('pointercancel',e=>{lastPointerEnd=Date.now();end(e);});
+     btn.addEventListener('lostpointercapture',()=>{const q=state();if(q&&q.blinkCharging)releaseBlink();});
+     btn.addEventListener('contextmenu',e=>e.preventDefault());
+     btn.addEventListener('click',e=>{
+      e.preventDefault();
+      if(Date.now()-lastPointerEnd<650)return;
+      const q=state();if(!human()||!q||q.blinkCharges<=0||q.blinkCd>0)return;
+      q.blinkCharging=false;q.blinkCharge=0;blinkTo(facing().x,facing().y,1);
+     });
     }else btn.addEventListener('click',()=>{
      if(id==='nurseAmpule')fireAmpule();
      else if(id==='nurseAdrenaline')useAdrenaline();
@@ -351,7 +360,7 @@
    if(!n)return;
    const cd=id==='nurseAmpule'?n.ampuleCd:id==='nurseAdrenaline'?n.adrenalineCd:id==='nurseMist'?n.mistCd:id==='nurseSilence'?n.silenceCd:n.blinkCd;
    const text=id==='nurseBlink'?(n.blinkCharging?'ブリンクを放つ '+Math.round(n.blinkCharge/CONFIG.blinkChargeSeconds*100)+'%':'緊急ブリンク（長押し） '+n.blinkCharges+'/'+(b.presence()>=2?3:2)):
-    id==='nurseAmpule'?'鎮静剤 '+n.ampules+'/3':label;
+    id==='nurseAmpule'?'鎮静剤 '+n.ampules+'/3'+(n.ampuleRecoveries.length?'｜次の補充 '+Math.max(0,n.ampuleRecoveries[0]).toFixed(1)+'秒':''):label;
    btn.textContent=cd>0?text+' ['+cd.toFixed(1)+'s]':text;
    btn.disabled=!buttonVisible||(id==='nurseBlink'&&(n.blinkCharges<=0||n.blinkCd>0))||
     (id==='nurseAmpule'&&(n.ampules<=0||n.ampuleCd>0))||
