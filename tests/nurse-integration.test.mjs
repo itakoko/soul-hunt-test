@@ -67,12 +67,12 @@ test('blink damages each survivor it crosses by exactly 0.5 HP per blink',()=>{
   assert.ok(Math.abs(env.api.getState().blinkCd-(7-.34))<.001);
 });
 
-test('blink charge is 1.2 seconds and release uses the charged distance',()=>{
+test('blink charge caps at 2.8 seconds and release uses the charged distance',()=>{
   const env=setup();
   const n=env.api.getState();
   n.blinkCharging=true;
   env.runtime.hooks.update({dt:2.8});
-  assert.equal(n.blinkCharge,1.2);
+  assert.equal(n.blinkCharge,2.8);
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0,'release starts a dash');
   assert.ok(n.blinkDash);
@@ -208,7 +208,7 @@ test('blink starts only when ready and travels a distance proportional to held c
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0);
   env.runtime.hooks.update({dt:.23});
-  assert.ok(Math.abs(env.HN.x-202.5)<.001);
+  assert.ok(Math.abs(env.HN.x-(300*.6/2.8))<.001);
   assert.equal(n.blinkCharging,false);
   env.HN.stun=1;
   assert.equal(env.api.startBlink(),false);
@@ -222,7 +222,7 @@ test('held time is measured even if the game update loop misses a frame',()=>{
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0);
   env.runtime.hooks.update({dt:.23});
-  assert.ok(Math.abs(env.HN.x-202.5)<.001);
+  assert.ok(Math.abs(env.HN.x-(300*.6/2.8))<.001);
   assert.equal(n.blinkCharges,1);
   assert.equal(n.blinkCharging,false);
 });
@@ -242,7 +242,7 @@ test('first and second blink both use the same long-press charge path',()=>{
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,300);
   env.runtime.hooks.update({dt:.23});
-  assert.ok(Math.abs(env.HN.x-502.5)<.001);
+  assert.ok(Math.abs(env.HN.x-(300+300*.6/2.8))<.001);
   assert.equal(n.blinkCharges,0);
 });
 
