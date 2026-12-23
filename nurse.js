@@ -92,6 +92,7 @@
   if(total<1)return false;
   const serial=++n.blinkSerial;
   n.blinkDash={start,end,dx,dy,total,travelled:0,serial,hitMarks:Object.create(null),soulHit:false};
+  // The one-second follow-up attack window is measured from blink activation.
   h.dirX=dx;h.dirY=dy;h._shNurseBlinkDashing=true;
   n.blinkCharges--;n.blinkChainCount++;n.blinkChainUntil=0;
   if(n.blinkCharges<=0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
@@ -118,8 +119,6 @@
   }
   if(dash.travelled>=dash.total-.01){
    h.x=dash.end.x;h.y=dash.end.y;h._shNurseBlinkDashing=false;n.blinkDash=null;
-   // A blink attack can be started for one second after the dash has fully ended.
-   n.blinkAttackUntil=now()+1000;
    // No stun between chained blinks. Apply one recovery stun only after the
    // chain has ended, based on the number of blinks used in that chain.
    if(n.blinkCharges<=0)finishBlinkChain(h,n);
