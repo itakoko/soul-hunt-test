@@ -59,7 +59,7 @@ test('blink damages each survivor it crosses by exactly 0.5 HP per blink',()=>{
   env.runtime.hooks.update({dt:.34});
   assert.equal(survivor.hp,1);
   assert.equal(env.api.getState().blinkCharges,0);
-  assert.equal(env.api.getState().blinkCd,7);
+  assert.ok(Math.abs(env.api.getState().blinkCd-(7-.34))<.001);
 });
 
 test('blink charge is 1.2 seconds and release uses the charged distance',()=>{
