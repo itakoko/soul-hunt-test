@@ -83,6 +83,48 @@ test('blink charge caps at 2.8 seconds and release uses the charged distance',()
   assert.equal(n.blinkCharge,0);
 });
 
+
+test('blink chain applies one stun only after the chain ends, based on blinks used',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  env.runtime.hooks.update({dt:.34});
+  assert.equal(n.blinkDash,null);
+  assert.equal(env.HN.stun,0,'first blink does not cause an immediate stun');
+  assert.equal(n.blinkCharges,1);
+  env.advance(3001);
+  env.runtime.hooks.update({dt:0});
+  assert.equal(env.HN.stun,1.4,'one-blink chain ends with one 1.4 second stun');
+  assert.equal(n.blinkChainCount,0);
+});
+
+test('two chained blinks have no intermediate stun and one 1.9 second end stun',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  env.runtime.hooks.update({dt:.34});
+  assert.equal(env.HN.stun,0);
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  assert.equal(env.HN.stun,0,'second blink starts without an intermediate stun');
+  env.runtime.hooks.update({dt:.34});
+  assert.equal(env.HN.stun,1.9,'one 1.9 second stun is applied after the second dash');
+  assert.equal(n.blinkChainCount,0);
+});
+
+test('three chained blinks have one 2.3 second end stun',()=>{
+  const env=setup({presence:2});
+  const n=env.api.getState();
+  env.runtime.hooks.update({dt:0});
+  for(let i=0;i<3;i++){
+    assert.equal(env.api.blinkTo(1,0,1),true);
+    env.runtime.hooks.update({dt:.34});
+    if(i<2)assert.equal(env.HN.stun,0,'no stun between blinks');
+    if(i<2)env.HN.x=0;
+  }
+  assert.equal(env.HN.stun,2.3);
+  assert.equal(n.blinkChainCount,0);
+});
+
 test('signal ampule deals 0.5 damage, slows, and consumes one of three charges',()=>{
   const survivor={id:'s2',x:95,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
