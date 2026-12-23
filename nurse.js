@@ -72,6 +72,11 @@
   return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))<=r;
  }
  function blinkRange(){const b=bridge();return CONFIG.blinkRange*(b&&b.presence()>=2?1.3:1);}
+ function finishBlinkChain(h,n){
+  const count=Math.min(3,Math.max(0,Number(n.blinkChainCount)||0));
+  if(count>0){const stun=CONFIG.blinkChainStuns[count-1];h.stun=Math.max(Number(h.stun)||0,stun);}
+  n.blinkChainCount=0;n.blinkChainUntil=0;
+ }
  function blinkTo(dx,dy,charge=1){
   const b=bridge(),n=state();if(!b||!n||!active()||n.blinkDash)return false;
   const h=b.hunter(),map=b.map();
@@ -87,9 +92,7 @@
   const serial=++n.blinkSerial;
   n.blinkDash={start,end,dx,dy,total,travelled:0,serial,hitMarks:Object.create(null),soulHit:false};
   h.dirX=dx;h.dirY=dy;h._shNurseBlinkDashing=true;
-  n.blinkCharges--;n.blinkChainCount++;n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
-  const fatigue=CONFIG.blinkChainStuns[Math.min(2,Math.max(0,n.blinkChainCount-1))];
-  h.stun=Math.max(Number(h.stun)||0,total/900+fatigue);
+  n.blinkCharges--;n.blinkChainCount++;n.blinkChainUntil=0;
   if(n.blinkCharges<=0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
   return true;
  }
@@ -114,6 +117,10 @@
   }
   if(dash.travelled>=dash.total-.01){
    h.x=dash.end.x;h.y=dash.end.y;h._shNurseBlinkDashing=false;n.blinkDash=null;
+   // No stun between chained blinks. Apply one recovery stun only after the
+   // chain has ended, based on the number of blinks used in that chain.
+   if(n.blinkCharges<=0)finishBlinkChain(h,n);
+   else n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
   }
  }
  function startBlink(){
@@ -213,9 +220,9 @@
   n.adrenalineCd=Math.max(0,n.adrenalineCd-step);
   n.mistCd=Math.max(0,n.mistCd-step);
   n.silenceCd=Math.max(0,n.silenceCd-step);
-  if(n.blinkChainUntil&&now()>n.blinkChainUntil&&!n.blinkCharging){
+  if(n.blinkChainUntil&&now()>n.blinkChainUntil&&!n.blinkCharging&&!n.blinkDash){
    if(n.blinkCharges>0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
-   n.blinkChainCount=0;n.blinkChainUntil=0;
+   finishBlinkChain(h,n);
   }
   if(n.blinkCharging){
    const elapsed=n.blinkChargeStartedAt?Math.max(0,(now()-n.blinkChargeStartedAt)/1000):0;
