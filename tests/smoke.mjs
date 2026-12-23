@@ -94,6 +94,15 @@ async function checkHomeCharacterShop() {
     state.blinkCharges = 2; state.blinkCd = 0; hunter.stun = 0;
     hunter.x = 100; hunter.y = 100; hunter.dirX = 1; hunter.dirY = 0;
     const before = hunter.x;
+    const debug = {
+      bound: button.dataset.shNurseBound, disabled: button.disabled,
+      activeHunter: bridge.hunterId(), role: bridge.playerRole(), phase: bridge.state(),
+      stun: hunter.stun, charges: state.blinkCharges, cooldown: state.blinkCd,
+      pointerSupported: typeof PointerEvent === "function"
+    };
+    const directStart = api.startBlink();
+    debug.directStart = directStart;
+    if (directStart) api.cancelBlink();
     button.dispatchEvent(new PointerEvent("pointerdown", {
       bubbles: true, cancelable: true, pointerId: 41, pointerType: "touch",
       isPrimary: true, button: 0
@@ -106,7 +115,7 @@ async function checkHomeCharacterShop() {
       bubbles: true, cancelable: true, pointerId: 41, pointerType: "touch",
       isPrimary: true, button: 0
     }));
-    return { charging, gaugeVisible, gaugeWidth, moved: hunter.x - before, remaining: state.blinkCharges };
+    return { ...debug, charging, gaugeVisible, gaugeWidth, moved: hunter.x - before, remaining: state.blinkCharges };
   });
   if (blinkInputCheck.error || !blinkInputCheck.charging || !blinkInputCheck.gaugeVisible ||
       parseFloat(blinkInputCheck.gaugeWidth) <= 0 || blinkInputCheck.moved <= 0 ||
