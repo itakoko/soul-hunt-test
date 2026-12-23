@@ -86,6 +86,33 @@ async function checkHomeCharacterShop() {
   if (damageCheck.error) throw new Error(damageCheck.error);
   if (!damageCheck.fired || damageCheck.afterAmpule !== 1.5) throw new Error("Signal ampule should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
   if (!damageCheck.blinked || damageCheck.afterBlink !== 1) throw new Error("Blink should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
+  const blinkInputCheck = await page.evaluate(async () => {
+    const api = window.SoulHuntNurse, bridge = window.__SH_NURSE_BRIDGE__;
+    const button = document.getElementById("nurseBlink");
+    const hunter = bridge?.hunter(), state = api?.getState();
+    if (!button || !hunter || !state) return { error: "Nurse blink button/runtime is missing" };
+    state.blinkCharges = 2; state.blinkCd = 0; hunter.stun = 0;
+    hunter.x = 100; hunter.y = 100; hunter.dirX = 1; hunter.dirY = 0;
+    const before = hunter.x;
+    button.dispatchEvent(new PointerEvent("pointerdown", {
+      bubbles: true, cancelable: true, pointerId: 41, pointerType: "touch",
+      isPrimary: true, button: 0
+    }));
+    await new Promise(resolve => setTimeout(resolve, 650));
+    const charging = state.blinkCharging;
+    const gaugeVisible = getComputedStyle(document.getElementById("nurseBlinkGauge")).display !== "none";
+    const gaugeWidth = document.getElementById("nurseBlinkGaugeFill")?.style.width || "0%";
+    document.dispatchEvent(new PointerEvent("pointerup", {
+      bubbles: true, cancelable: true, pointerId: 41, pointerType: "touch",
+      isPrimary: true, button: 0
+    }));
+    return { charging, gaugeVisible, gaugeWidth, moved: hunter.x - before, remaining: state.blinkCharges };
+  });
+  if (blinkInputCheck.error || !blinkInputCheck.charging || !blinkInputCheck.gaugeVisible ||
+      parseFloat(blinkInputCheck.gaugeWidth) <= 0 || blinkInputCheck.moved <= 0 ||
+      blinkInputCheck.remaining !== 1) {
+    throw new Error("Nurse blink button press/charge/release path failed: " + JSON.stringify(blinkInputCheck));
+  }
   if (errors.length) throw new Error("Nurse browser errors: " + errors.join("; "));
   await page.close();
 }
