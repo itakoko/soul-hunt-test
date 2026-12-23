@@ -122,8 +122,9 @@
    h.x=dash.end.x;h.y=dash.end.y;h._shNurseBlinkDashing=false;n.blinkDash=null;
    // No stun between chained blinks. Apply one recovery stun only after the
    // chain has ended, based on the number of blinks used in that chain.
-   if(n.blinkCharges<=0)finishBlinkChain(h,n);
-   else n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
+   // Keep the chain window open even after the last charge so the
+   // post-dash blink attack can be used before end-of-chain stun is applied.
+   n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
   }
  }
  function startBlink(){
