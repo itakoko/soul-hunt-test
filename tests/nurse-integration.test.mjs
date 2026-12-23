@@ -219,6 +219,48 @@ test('blink damages every survivor crossed by exactly 0.5 HP and ignores survivo
   assert.ok(env.events.filter(e=>e.type==='damage').every(e=>e.amount===.5));
 });
 
+test('AI uses blink beyond the previous maximum target distance',()=>{
+  const survivor={id:'longChase',x:900,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const context={target:survivor,near:900,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+});
+
+test('AI uses blink to intercept a survivor approaching a chaired teammate',()=>{
+  const survivor={id:'rescuer',x:150,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  env.root.__SH_NURSE_BRIDGE__.isRescueThreat=()=>true;
+  const context={target:survivor,near:150,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+});
+
+test('AI uses blink toward a chair while carrying instead of requiring a survivor target',()=>{
+  const env=setup();
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const chair={x:500,y:0};
+  const context={target:chair,near:500,a:{skillCD:0},carrying:true,handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+});
+
+test('AI converts the post-blink window into a blink attack at close range',()=>{
+  const survivor={id:'blinkAttackTarget',x:70,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const n=env.api.getState();n.blinkAttackUntil=2000;
+  const context={target:survivor,near:70,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(n.blinkAttackUntil,0);
+});
+
 test('AI chooses blink during chase range before spending ampules',()=>{
   const survivor={id:'s7',x:220,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
