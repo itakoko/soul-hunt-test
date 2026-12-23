@@ -1285,6 +1285,7 @@ async function checkTrialAIHunterCharacterSync() {
         ivyStonesArray: Array.isArray(HN.stones),
         aiAbilityTriggered,
         nurseAIBlinkTriggered: window.__nurseAIBlinkTriggered === true,
+        nurseNormalHit: window.__nurseNormalHit === true,
         nurseHitRecovery: window.__nurseHitRecovery,
         aiScriptVersion: [...document.scripts].find(script => script.src.includes("ai-accounts.js"))?.src || ""
       };
@@ -1296,7 +1297,8 @@ async function checkTrialAIHunterCharacterSync() {
         ? result.aiCombatHooks > 0 && result.ivyTrackingSpirit && result.ivyStonesArray
         : id === "nurse"
           ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 &&
-            result.aiAbilityTriggered && result.nurseAIBlinkTriggered && result.nurseHitRecovery === 2.7
+            result.aiAbilityTriggered && result.nurseAIBlinkTriggered &&
+            result.nurseNormalHit && result.nurseHitRecovery === 2.7
           : true;
     if (result.playerRole !== "survivor" || result.state !== "play" ||
         result.selected !== id || result.visual !== id || result.type !== id ||
