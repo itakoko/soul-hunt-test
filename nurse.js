@@ -93,6 +93,7 @@
   const serial=++n.blinkSerial;
   n.blinkDash={start,end,dx,dy,total,travelled:0,serial,hitMarks:Object.create(null),soulHit:false};
   // The one-second follow-up attack window is measured from blink activation.
+  n.blinkAttackUntil=now()+1000;
   h.dirX=dx;h.dirY=dy;h._shNurseBlinkDashing=true;
   n.blinkCharges--;n.blinkChainCount++;n.blinkChainUntil=0;
   if(n.blinkCharges<=0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
