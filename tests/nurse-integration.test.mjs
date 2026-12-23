@@ -148,3 +148,29 @@ test('ampule stock recovery countdown is tracked per consumed charge',()=>{
   assert.equal(n.ampules,3);
   assert.equal(n.ampuleRecoveries.length,0);
 });
+
+
+test('blink starts only when ready and travels a distance proportional to held charge',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.startBlink(),true);
+  assert.equal(n.blinkCharging,true);
+  env.runtime.hooks.update({dt:.6});
+  assert.equal(n.blinkCharge,.6);
+  assert.equal(env.api.releaseBlink(),true);
+  assert.ok(Math.abs(env.HN.x-202.5)<.001);
+  assert.equal(n.blinkCharging,false);
+  env.HN.stun=1;
+  assert.equal(env.api.startBlink(),false);
+});
+
+test('cancelled blink charge does not move the hunter or consume a charge',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.startBlink(),true);
+  env.runtime.hooks.update({dt:.8});
+  assert.equal(env.api.cancelBlink(),true);
+  assert.equal(env.HN.x,0);
+  assert.equal(n.blinkCharges,2);
+  assert.equal(n.blinkCharging,false);
+});
