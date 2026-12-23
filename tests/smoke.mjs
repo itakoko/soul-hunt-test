@@ -1252,6 +1252,22 @@ async function checkTrialAIHunterCharacterSync() {
         const context = {a:{skillCD:0},target:S,near:120,skillUse:0,handled:false};
         runtime?.dispatchFor("hunter","nurse","aiDecision",0.1,context);
         aiAbilityTriggered = context.handled === true && window.SoulHuntNurse?.getState()?.projectiles?.length === 1;
+        HN.x = S.x - 280; HN.y = S.y; HN.stun = 0; HN.dirX = 1; HN.dirY = 0;
+        S.hp = 2; S.down = false; S.alive = true; S.escaped = false; S.soul = false;
+        if(nurseState){nurseState.ampules=3;nurseState.ampuleCd=0;nurseState.projectiles=[];nurseState.blinkCharges=2;nurseState.blinkCd=0;nurseState.aiBlinkCharging=false;nurseState.aiBlinkCharge=0;}
+        const blinkContext = {a:{skillCD:0},target:S,near:280,skillUse:0,handled:false};
+        runtime?.dispatchFor("hunter","nurse","aiDecision",0.1,blinkContext);
+        const charging = window.SoulHuntNurse?.getState()?.aiBlinkCharging === true;
+        window.SoulHuntNurse?.update(1.2);
+        const blinkState = window.SoulHuntNurse?.getState();
+        window.__nurseAIBlinkTriggered = blinkContext.handled === true && charging &&
+          blinkState?.aiBlinkCharging === false && blinkState?.blinkCharges === 1 && S.hp === 1.5;
+        HN.stun = 0; HN.soul = false; HN.fourControl = false;
+        HN.x = S.x - 50; HN.y = S.y; HN.dirX = 1; HN.dirY = 0;
+        S.hp = 2; S.hitInvuln = 0; S._shWellEarnedShieldUntil = 0;
+        HN.attackState = {phase:"idle",targetId:null,elapsed:0,duration:0,recovery:0};
+        window.__nurseNormalHit = window.resolveHunterAttack("s1",HN.x,HN.y,1,0);
+        window.__nurseHitRecovery = HN.attackState.recovery;
       }
       return {
         playerRole,
@@ -1268,6 +1284,9 @@ async function checkTrialAIHunterCharacterSync() {
         ivyTrackingSpirit: !!HN.trackingSpirit,
         ivyStonesArray: Array.isArray(HN.stones),
         aiAbilityTriggered,
+        nurseAIBlinkTriggered: window.__nurseAIBlinkTriggered === true,
+        nurseNormalHit: window.__nurseNormalHit === true,
+        nurseHitRecovery: window.__nurseHitRecovery,
         aiScriptVersion: [...document.scripts].find(script => script.src.includes("ai-accounts.js"))?.src || ""
       };
     }, id);
@@ -1277,7 +1296,9 @@ async function checkTrialAIHunterCharacterSync() {
       : id === "ivy"
         ? result.aiCombatHooks > 0 && result.ivyTrackingSpirit && result.ivyStonesArray
         : id === "nurse"
-          ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 && result.aiAbilityTriggered
+          ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 &&
+            result.aiAbilityTriggered && result.nurseAIBlinkTriggered &&
+            result.nurseNormalHit && result.nurseHitRecovery === 2.7
           : true;
     if (result.playerRole !== "survivor" || result.state !== "play" ||
         result.selected !== id || result.visual !== id || result.type !== id ||

@@ -123,6 +123,34 @@ test('AI charges and uses blink when the target is outside ampule range',()=>{
   assert.equal(survivor.hp,1.5);
 });
 
+test('blink damages every survivor crossed by exactly 0.5 HP and ignores survivors outside the path',()=>{
+  const crossedA={id:'sA',x:100,y:0,hp:2,alive:true};
+  const crossedB={id:'sB',x:220,y:0,hp:2,alive:true};
+  const missed={id:'sC',x:140,y:70,hp:2,alive:true};
+  const env=setup({survivors:[crossedA,crossedB,missed]});
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  assert.equal(crossedA.hp,1.5);
+  assert.equal(crossedB.hp,1.5);
+  assert.equal(missed.hp,2);
+  assert.equal(env.events.filter(e=>e.type==='damage').length,2);
+  assert.ok(env.events.filter(e=>e.type==='damage').every(e=>e.amount===.5));
+});
+
+test('AI chooses blink during chase range before spending ampules',()=>{
+  const survivor={id:'s7',x:220,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const context={target:survivor,near:220,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+  assert.equal(env.api.getState().ampules,3);
+  env.runtime.hooks.update({dt:1.2});
+  assert.equal(env.api.getState().aiBlinkCharging,false);
+  assert.equal(env.api.getState().blinkCharges,1);
+  assert.equal(survivor.hp,1.5);
+});
+
 test('AI uses the ampule through the same damage path',()=>{
   const survivor={id:'s5',x:120,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
