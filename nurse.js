@@ -198,7 +198,7 @@
   n.adrenalineCd=Math.max(0,n.adrenalineCd-step);
   n.mistCd=Math.max(0,n.mistCd-step);
   n.silenceCd=Math.max(0,n.silenceCd-step);
-  if(n.blinkChainUntil&&now()>n.blinkChainUntil){
+  if(n.blinkChainUntil&&now()>n.blinkChainUntil&&!n.blinkCharging){
    if(n.blinkCharges>0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
    n.blinkChainCount=0;n.blinkChainUntil=0;
   }
