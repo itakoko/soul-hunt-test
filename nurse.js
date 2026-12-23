@@ -229,6 +229,7 @@
     blinkTo(dx,dy,1);
    }
   }
+  advanceBlinkDash(step,b,n,h);
   n.ampuleRecoveries=n.ampuleRecoveries.map(v=>v-step);
   while(n.ampuleRecoveries.length&&n.ampuleRecoveries[0]<=0){
    n.ampuleRecoveries.shift();n.ampules=Math.min(CONFIG.ampules,n.ampules+1);
