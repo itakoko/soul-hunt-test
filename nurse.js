@@ -379,13 +379,16 @@
      };
      // Support pointer, touch, and mouse input independently. The active-input
      // guard prevents duplicate starts when a browser emits compatibility events.
-     btn.addEventListener('pointerdown',e=>begin(e,'pointer'),{capture:true,passive:false});
+     const isBlinkTarget=e=>!!(e&&e.target&&typeof e.target.closest==='function'&&e.target.closest('#nurseBlink'));
+     // Delegate press events from document capture so UI re-renders or ancestor
+     // handlers cannot detach/stop the blink button's input listener.
+     root.document.addEventListener('pointerdown',e=>{if(isBlinkTarget(e))begin(e,'pointer');},{capture:true,passive:false});
      root.document.addEventListener('pointerup',e=>finish(e,'pointer'),{capture:true,passive:false});
      root.document.addEventListener('pointercancel',e=>cancel(e,'pointer'),{capture:true,passive:false});
-     btn.addEventListener('touchstart',e=>begin(e,'touch'),{capture:true,passive:false});
+     root.document.addEventListener('touchstart',e=>{if(isBlinkTarget(e))begin(e,'touch');},{capture:true,passive:false});
      root.document.addEventListener('touchend',e=>finish(e,'touch'),{capture:true,passive:false});
      root.document.addEventListener('touchcancel',e=>cancel(e,'touch'),{capture:true,passive:false});
-     btn.addEventListener('mousedown',e=>begin(e,'mouse'),{capture:true,passive:false});
+     root.document.addEventListener('mousedown',e=>{if(isBlinkTarget(e))begin(e,'mouse');},{capture:true,passive:false});
      root.document.addEventListener('mouseup',e=>finish(e,'mouse'),{capture:true,passive:false});
      btn.addEventListener('keydown',e=>{
       if(e.key!==' '&&e.key!=='Enter')return;
