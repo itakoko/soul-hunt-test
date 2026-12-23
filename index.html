@@ -1249,7 +1249,7 @@ function hunterControlledPosition(){
 }
 function hunterAttack(){
   // ハンターの魂操作中（アイヴィ）および四魂操作中（フラバルー）は通常攻撃不可。
-  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl)return false;
+  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl||HN._shNurseBlinkDashing)return false;
   const a=HN.attackState;
   if(a.phase!=='idle')return false;
   const origin=hunterControlledPosition();
