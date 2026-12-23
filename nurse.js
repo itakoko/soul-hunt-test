@@ -122,8 +122,9 @@
    h.x=dash.end.x;h.y=dash.end.y;h._shNurseBlinkDashing=false;n.blinkDash=null;
    // No stun between chained blinks. Apply one recovery stun only after the
    // chain has ended, based on the number of blinks used in that chain.
-   if(n.blinkCharges<=0)finishBlinkChain(h,n);
-   else n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
+   // Keep the chain window open even after the last charge so the
+   // post-dash blink attack can be used before end-of-chain stun is applied.
+   n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
   }
  }
  function startBlink(){
@@ -265,22 +266,40 @@
  }
  function aiDecision({context}){
   const b=bridge(),n=state();if(!b||!n||!active()||human())return;
-  const {target,a}=context;if(!alive(target))return;
+  const {target,a,carrying=false}=context;
+  if(!target||(!carrying&&!alive(target)))return;
   const h=b.hunter(),point=target.soul?{x:target.sx,y:target.sy}:target;
   const dx=point.x-h.x,dy=point.y-h.y,distance=Math.hypot(dx,dy);
   if(n.aiBlinkCharging){
    const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
    context.handled=true;return;
   }
+  if(carrying){
+   // While carrying a survivor, use blink as a route accelerator toward the
+   // selected empty chair. The core movement controller pauses only during dash.
+   if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&distance>175){
+    const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
+    n.aiBlinkCharging=true;n.aiBlinkCharge=0;a.skillCD=.35;
+    context.handled=true;return;
+   }
+   return;
+  }
+  const rescueThreat=typeof b.isRescueThreat==='function'&&b.isRescueThreat(target);
+  // Convert the short post-dash window into an actual blink attack when the
+  // target is in striking distance; never attack while the dash is active.
+  if(n.blinkAttackUntil>now()&&!n.blinkDash&&distance<=105&&h.stun<=0){
+   const l=Math.hypot(dx,dy)||1;h.dirX=dx/l;h.dirY=dy/l;
+   if(b.attack()){n.blinkAttackUntil=0;a.skillCD=1.15;context.handled=true;return;}
+  }
   if(b.presence()>=2&&n.silenceCd<=0&&silence()){a.skillCD=2.5;context.handled=true;return;}
   if(b.presence()>=1&&n.adrenalineCd<=0&&distance<360)useAdrenaline();
   if(b.presence()>=1&&n.mistCd<=0&&distance<260)castMist();
-  // Close enough to attack with the ampule? Keep that option for short range.
-  // At chase distance, prefer the blink before the AI closes the gap and loses
-  // the only useful opportunity to activate it.
-  if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&distance>190&&distance<=blinkRange()+150){
+  // Use blink at long chase distances without an artificial maximum-range gate.
+  // Also allow a shorter-distance intercept when a survivor approaches a chaired ally.
+  if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&
+     (distance>175||(rescueThreat&&distance>90))){
    const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
-   n.aiBlinkCharging=true;n.aiBlinkCharge=0;a.skillCD=2;
+   n.aiBlinkCharging=true;n.aiBlinkCharge=0;a.skillCD=.35;
    context.handled=true;return;
   }
   if(n.ampules>0&&n.ampuleCd<=0&&distance<=CONFIG.ampuleRange){
