@@ -117,7 +117,7 @@ test('three chained blinks have one 2.3 second end stun',()=>{
   env.runtime.hooks.update({dt:0});
   for(let i=0;i<3;i++){
     assert.equal(env.api.blinkTo(1,0,1),true);
-    env.runtime.hooks.update({dt:.34});
+    env.runtime.hooks.update({dt:.5});
     if(i<2)assert.equal(env.HN.stun,0,'no stun between blinks');
     if(i<2)env.HN.x=0;
   }
