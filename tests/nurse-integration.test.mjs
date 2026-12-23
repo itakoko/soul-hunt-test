@@ -164,6 +164,32 @@ test('blink starts only when ready and travels a distance proportional to held c
   assert.equal(env.api.startBlink(),false);
 });
 
+test('held time is measured even if the game update loop misses a frame',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.startBlink(),true);
+  env.advance(600);
+  assert.equal(env.api.releaseBlink(),true);
+  assert.ok(Math.abs(env.HN.x-202.5)<.001);
+  assert.equal(n.blinkCharges,1);
+  assert.equal(n.blinkCharging,false);
+});
+
+test('first and second blink both use the same long-press charge path',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.startBlink(),true);
+  env.advance(1200);
+  assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,300);
+  env.HN.stun=0;
+  assert.equal(env.api.startBlink(),true);
+  env.advance(600);
+  assert.equal(env.api.releaseBlink(),true);
+  assert.ok(Math.abs(env.HN.x-502.5)<.001);
+  assert.equal(n.blinkCharges,0);
+});
+
 test('cancelled blink charge does not move the hunter or consume a charge',()=>{
   const env=setup();
   const n=env.api.getState();
