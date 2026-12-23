@@ -986,15 +986,14 @@ async function checkAIMovementAndCarry() {
         .map(([x,y]) => safe(x,y));
       const nearestTask = p => cps.filter(q => !q.done)
         .sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-      const p = candidates.sort((a,b) => Math.hypot(nearestTask(b).x-b.x,nearestTask(b).y-b.y)-
-        Math.hypot(nearestTask(a).x-a.x,nearestTask(a).y-a.y))[0];
+      const q=nearestTask({x:M.w/2,y:M.h/2});
+      const p=q?safe(q.x,q.y):safe(1500,1000);
       A.x=p.x; A.y=p.y; A.sx=p.x; A.sy=p.y; A.hp=2; A.down=false; A.alive=true;
       A.escaped=false; A.carried=false; A.vaulting=null; A.palletVaulting=null; A.palletDropLock=0;
       A.soul=false; A.decodeTarget=null;
       A.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,
         stuck:0,lastX:A.x,lastY:A.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};
       HN.x=3000; HN.y=1700; HN.soul=false; HN.attack=0; HN.attackRecovery=0; HN.stun=0;
-      const q=nearestTask(A);
       return {x:A.x,y:A.y,task:q?{x:q.x,y:q.y,p:q.p||0}:null};
     });
     await page.waitForTimeout(2800);
