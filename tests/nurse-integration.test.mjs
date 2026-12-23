@@ -117,7 +117,10 @@ test('two chained blinks have no intermediate stun and one 1.9 second end stun',
   assert.equal(env.api.blinkTo(1,0,1),true);
   assert.equal(env.HN.stun,0,'second blink starts without an intermediate stun');
   env.runtime.hooks.update({dt:.34});
-  assert.equal(env.HN.stun,1.9,'one 1.9 second stun is applied after the second dash');
+  assert.equal(env.HN.stun,0,'the attack/chain grace window remains open after the second dash');
+  env.advance(1501);
+  env.runtime.hooks.update({dt:0});
+  assert.equal(env.HN.stun,1.9,'one 1.9 second stun is applied after the chain window closes');
   assert.equal(n.blinkChainCount,0);
 });
 
@@ -131,6 +134,9 @@ test('three chained blinks have one 2.3 second end stun',()=>{
     if(i<2)assert.equal(env.HN.stun,0,'no stun between blinks');
     if(i<2)env.HN.x=0;
   }
+  assert.equal(env.HN.stun,0,'the final blink keeps its attack grace window');
+  env.advance(1501);
+  env.runtime.hooks.update({dt:0});
   assert.equal(env.HN.stun,2.3);
   assert.equal(n.blinkChainCount,0);
 });
