@@ -45,16 +45,18 @@ test('blink damages each survivor it crosses by exactly 0.5 HP per blink',()=>{
   const survivor={id:'s1',x:120,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
   assert.equal(env.api.blinkTo(1,0,1),true);
+  assert.equal(survivor.hp,2,'damage is applied as the dash crosses the survivor');
+  assert.equal(env.HN.x,0,'blink should not teleport immediately');
+  env.runtime.hooks.update({dt:.34});
   assert.equal(survivor.hp,1.5);
   assert.equal(env.events.filter(e=>e.type==='damage').length,1);
   assert.equal(env.events[0].amount,.5);
-  assert.equal(env.HN.x,0,'blink should not teleport immediately');
-  env.runtime.hooks.update({dt:.34});
   assert.equal(env.HN.x,300);
   assert.equal(env.api.getState().blinkCharges,1);
   env.HN.stun=0;
   survivor.x=400;
   assert.equal(env.api.blinkTo(1,0,1),true);
+  env.runtime.hooks.update({dt:.34});
   assert.equal(survivor.hp,1);
   assert.equal(env.api.getState().blinkCharges,0);
   assert.equal(env.api.getState().blinkCd,7);
@@ -126,6 +128,8 @@ test('AI charges and uses blink when the target is outside ampule range',()=>{
   env.runtime.hooks.update({dt:1.2});
   assert.equal(env.api.getState().aiBlinkCharging,false);
   assert.equal(env.api.getState().blinkCharges,1);
+  assert.equal(survivor.hp,2,'AI blink damage occurs during dash travel');
+  env.runtime.hooks.update({dt:.34});
   assert.equal(survivor.hp,1.5);
 });
 
@@ -135,6 +139,10 @@ test('blink damages every survivor crossed by exactly 0.5 HP and ignores survivo
   const missed={id:'sC',x:140,y:70,hp:2,alive:true};
   const env=setup({survivors:[crossedA,crossedB,missed]});
   assert.equal(env.api.blinkTo(1,0,1),true);
+  assert.equal(crossedA.hp,2);
+  assert.equal(crossedB.hp,2);
+  assert.equal(missed.hp,2);
+  env.runtime.hooks.update({dt:.34});
   assert.equal(crossedA.hp,1.5);
   assert.equal(crossedB.hp,1.5);
   assert.equal(missed.hp,2);
@@ -154,6 +162,7 @@ test('AI chooses blink during chase range before spending ampules',()=>{
   env.runtime.hooks.update({dt:1.2});
   assert.equal(env.api.getState().aiBlinkCharging,false);
   assert.equal(env.api.getState().blinkCharges,1);
+  env.runtime.hooks.update({dt:.34});
   assert.equal(survivor.hp,1.5);
 });
 
