@@ -133,3 +133,18 @@ test('AI uses the ampule through the same damage path',()=>{
   assert.equal(env.api.getState().ampules,2);
   assert.equal(env.api.getState().projectiles.length,1);
 });
+
+
+test('ampule stock recovery countdown is tracked per consumed charge',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  assert.equal(env.api.fireAmpule(1,0),true);
+  assert.equal(n.ampules,2);
+  assert.equal(n.ampuleRecoveries[0],12);
+  env.runtime.hooks.update({dt:3.5});
+  assert.equal(n.ampuleRecoveries[0],8.5);
+  assert.equal(n.ampules,2);
+  env.runtime.hooks.update({dt:8.5});
+  assert.equal(n.ampules,3);
+  assert.equal(n.ampuleRecoveries.length,0);
+});
