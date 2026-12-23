@@ -35,7 +35,7 @@ test('registers an isolated hunter runtime without replacing shared input or mov
   assert.equal(env.api.CONFIG.testServerPrice,0);
   assert.equal(env.api.CONFIG.blinkChargeSeconds,2.8);
   assert.equal(env.api.CONFIG.blinkChainWindow,3);
-  assert.deepEqual(env.api.CONFIG.blinkChainStuns,[1.4,1.9,2.3]);
+  assert.deepEqual(Array.from(env.api.CONFIG.blinkChainStuns),[1.4,1.9,2.3]);
   assert.equal(env.api.CONFIG.ampuleRange,456);
   assert.equal(env.api.CONFIG.adrenalineDuration,12);
   assert.equal(typeof env.runtime.hooks.update,'function');
@@ -208,7 +208,7 @@ test('blink starts only when ready and travels a distance proportional to held c
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0);
   env.runtime.hooks.update({dt:.23});
-  assert.ok(Math.abs(env.HN.x-(300*.6/2.8))<.001);
+  assert.ok(Math.abs(env.HN.x-(300*(.35+.65*.6/2.8)))<.001);
   assert.equal(n.blinkCharging,false);
   env.HN.stun=1;
   assert.equal(env.api.startBlink(),false);
@@ -222,7 +222,7 @@ test('held time is measured even if the game update loop misses a frame',()=>{
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0);
   env.runtime.hooks.update({dt:.23});
-  assert.ok(Math.abs(env.HN.x-(300*.6/2.8))<.001);
+  assert.ok(Math.abs(env.HN.x-(300*(.35+.65*.6/2.8)))<.001);
   assert.equal(n.blinkCharges,1);
   assert.equal(n.blinkCharging,false);
 });
@@ -242,7 +242,7 @@ test('first and second blink both use the same long-press charge path',()=>{
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,300);
   env.runtime.hooks.update({dt:.23});
-  assert.ok(Math.abs(env.HN.x-(300+300*.6/2.8))<.001);
+  assert.ok(Math.abs(env.HN.x-(300+300*(.35+.65*.6/2.8)))<.001);
   assert.equal(n.blinkCharges,0);
 });
 
