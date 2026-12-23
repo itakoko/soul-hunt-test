@@ -18,7 +18,7 @@
  });
  const fresh=()=>({
   blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,
-  blinkCharge:0,blinkCharging:false,blinkChargeStartedAt:0,blinkSerial:0,blinkMaxApplied:false,
+  blinkCharge:0,blinkCharging:false,blinkChargeStartedAt:0,blinkSerial:0,blinkMaxApplied:false,blinkDash:null,
   ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],
   adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],
   silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,
@@ -73,7 +73,7 @@
  }
  function blinkRange(){const b=bridge();return CONFIG.blinkRange*(b&&b.presence()>=2?1.3:1);}
  function blinkTo(dx,dy,charge=1){
-  const b=bridge(),n=state();if(!b||!n||!active())return false;
+  const b=bridge(),n=state();if(!b||!n||!active()||n.blinkDash)return false;
   const h=b.hunter(),map=b.map();
   if(h.stun>0||n.blinkCharges<=0||n.blinkCd>0||h.soul||h.fourControl)return false;
   let length=Math.hypot(dx,dy);
@@ -82,26 +82,39 @@
   const start={x:h.x,y:h.y};
   const travel=blinkRange()*(.35+.65*clamp(charge,0,1));
   const end={x:clamp(start.x+dx*travel,22,map.w-22),y:clamp(start.y+dy*travel,22,map.h-22)};
+  const total=Math.hypot(end.x-start.x,end.y-start.y);
+  if(total<1)return false;
   const serial=++n.blinkSerial;
-  let soulCross=null;
-  for(const v of targets()){
-   if(!alive(v))continue;
-   if(v.soul&&Number.isFinite(v.sx)&&inSegment({x:v.sx,y:v.sy},start,end,22))soulCross=v;
-   if(!v.soul&&inSegment({x:v.x,y:v.y},start,end,22)){
-    const key=String(v.id||targets().indexOf(v));
-    if(n.hitMarks[key]!==serial){damage(v,1.2);n.hitMarks[key]=serial;}
-   }
-  }
-  h.x=end.x;h.y=end.y;h.dirX=dx;h.dirY=dy;
+  n.blinkDash={start,end,dx,dy,total,travelled:0,serial,hitMarks:Object.create(null),soulHit:false};
+  h.dirX=dx;h.dirY=dy;h._shNurseBlinkDashing=true;
   n.blinkCharges--;n.blinkChainCount++;n.blinkChainUntil=now()+CONFIG.blinkChainWindow*1000;
   const fatigue=n.blinkChainCount>=3&&b.presence()>=2?2:(n.blinkChainCount>=2?1.5:1);
-  h.stun=Math.max(Number(h.stun)||0,fatigue);
+  h.stun=Math.max(Number(h.stun)||0,total/900+fatigue);
   if(n.blinkCharges<=0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
-  if(soulCross){
-   b.returnSoul(soulCross);soulCross._shNurseBodyRevealUntil=now()+2500;
-   say('鎮静剤の反応：魂を本体へ引き戻しました');
-  }
   return true;
+ }
+ function advanceBlinkDash(dt,b,n,h){
+  const dash=n.blinkDash;if(!dash)return;
+  const distance=Math.min(dash.total-dash.travelled,900*Math.max(0,dt));
+  if(distance>0){
+   const from={x:h.x,y:h.y},travelled=dash.travelled+distance,ratio=travelled/dash.total;
+   const to={x:dash.start.x+(dash.end.x-dash.start.x)*ratio,y:dash.start.y+(dash.end.y-dash.start.y)*ratio};
+   // Blink movement intentionally ignores map collision so walls and obstacles are passed through.
+   for(const v of targets()){
+    if(!alive(v))continue;
+    const key=String(v.id||targets().indexOf(v));
+    const point=v.soul?{x:v.sx,y:v.sy}:{x:v.x,y:v.y};
+    if(!inSegment(point,from,to,22)||dash.hitMarks[key]===dash.serial)continue;
+    dash.hitMarks[key]=dash.serial;
+    if(v.soul){
+     if(!dash.soulHit){b.returnSoul(v);v._shNurseBodyRevealUntil=now()+2500;dash.soulHit=true;}
+    }else damage(v,1.2);
+   }
+   h.x=to.x;h.y=to.y;h.dirX=dash.dx;h.dirY=dash.dy;dash.travelled=travelled;
+  }
+  if(dash.travelled>=dash.total-.01){
+   h.x=dash.end.x;h.y=dash.end.y;h._shNurseBlinkDashing=false;n.blinkDash=null;
+  }
  }
  function startBlink(){
   const n=state(),b=bridge(),h=b&&b.hunter();
