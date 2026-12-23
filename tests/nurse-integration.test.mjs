@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source = fs.readFileSync(new URL('../nurse.js', import.meta.url), 'utf8');
+
+function setup({survivors=[],presence=0}={}){
+  let clock=1000;
+  const HN={x:0,y:0,dirX:1,dirY:0,stun:0,hitCount:0,attackState:{phase:'idle',recovery:0}};
+  const runtime={hooks:{},controls:{},
+    register(side,id,kind,fn){this.hooks[kind]=fn;},
+    registerControl(side,id,name,fn){this.controls[name]=fn;}
+  };
+  const events=[];
+  let currentPresence=presence;
+  const bridge={
+    state:()=> 'play',playerRole:()=> 'hunter',hunterId:()=> 'nurse',hunter:()=>HN,
+    survivors:()=>survivors,presence:()=>currentPresence,setPresence:v=>{currentPresence=v;},
+    map:()=>({w:1000,h:800}),wallBlocked:()=>false,
+    damage:(v,amount)=>{events.push({type:'damage',id:v.id,amount});v.hp=Math.max(0,v.hp-amount);return true;},
+    returnSoul:v=>{v.soul=false;v.sx=v.x;v.sy=v.y;events.push({type:'returnSoul',id:v.id});},
+    say:message=>events.push({type:'say',message}),attack:()=>true
+  };
+  const root={__SH_NURSE_BRIDGE__:bridge,SoulHuntCharacterRuntime:runtime,devicePixelRatio:1};
+  const context={window:root,performance:{now:()=>clock},Math,Number,String,Object,Array,Boolean,Map,Set};
+  vm.runInNewContext(source,context,{filename:'nurse.js'});
+  return {api:root.SoulHuntNurse,root,runtime,HN,events,survivors,
+    advance(ms){clock+=ms;},setPresence(v){currentPresence=v;}};
+}
+
+test('registers an isolated hunter runtime without replacing shared input or movement',()=>{
+  const env=setup();
+  assert.equal(env.api.CONFIG.price,4508);
+  assert.equal(env.api.CONFIG.testServerPrice,0);
+  assert.equal(typeof env.runtime.hooks.update,'function');
+  assert.equal(typeof env.runtime.hooks.render,'function');
+  assert.equal(typeof env.runtime.hooks.aiDecision,'function');
+  assert.equal(typeof env.runtime.hooks.aiCombat,'function');
+  assert.deepEqual(Object.keys(env.runtime.controls).sort(),
+    ['hAttack','nurseAdrenaline','nurseAmpule','nurseBlinkRelease','nurseBlinkStart','nurseMist','nurseSilence'].sort());
+});
+
+test('blink damages each survivor it crosses by exactly 0.5 HP per blink',()=>{
+  const survivor={id:'s1',x:120,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  assert.equal(survivor.hp,1.5);
+  assert.equal(env.events.filter(e=>e.type==='damage').length,1);
+  assert.equal(env.events[0].amount,.5);
+  assert.equal(env.HN.x,300);
+  assert.equal(env.api.getState().blinkCharges,1);
+  env.HN.stun=0;
+  survivor.x=400;
+  assert.equal(env.api.blinkTo(1,0,1),true);
+  assert.equal(survivor.hp,1);
+  assert.equal(env.api.getState().blinkCharges,0);
+  assert.equal(env.api.getState().blinkCd,7);
+});
+
+test('blink charge is 1.2 seconds and release uses the charged distance',()=>{
+  const env=setup();
+  const n=env.api.getState();
+  n.blinkCharging=true;
+  env.runtime.hooks.update({dt:1.2});
+  assert.equal(n.blinkCharge,1.2);
+  assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,300);
+  assert.equal(n.blinkCharging,false);
+  assert.equal(n.blinkCharge,0);
+});
+
+test('signal ampule deals 0.5 damage, slows, and consumes one of three charges',()=>{
+  const survivor={id:'s2',x:95,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  assert.equal(env.api.fireAmpule(1,0),true);
+  assert.equal(env.api.getState().ampules,2);
+  assert.equal(env.api.getState().ampuleCd,4);
+  env.advance(250);
+  env.runtime.hooks.update({dt:.25});
+  assert.equal(survivor.hp,1.5);
+  assert.ok(survivor._shNurseSlowUntil>0);
+  assert.equal(env.events.filter(e=>e.type==='damage').length,1);
+  assert.equal(env.events.find(e=>e.type==='damage').amount,.5);
+});
+
+test('signal ampule returns a soul and reveals the body without applying body damage',()=>{
+  const survivor={id:'s3',x:90,y:0,sx:90,sy:0,soul:true,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.api.fireAmpule(1,0);
+  env.advance(250);
+  env.runtime.hooks.update({dt:.25});
+  assert.equal(survivor.soul,false);
+  assert.equal(survivor.hp,2);
+  assert.ok(survivor._shNurseBodyRevealUntil>0);
+  assert.equal(env.events.filter(e=>e.type==='returnSoul').length,1);
+});
+
+test('presence unlocks adrenaline, mist, and silence with their own cooldown state',()=>{
+  const survivor={id:'s4',x:100,y:0,hp:1,alive:true};
+  const env=setup({survivors:[survivor],presence:2});
+  assert.equal(env.api.useAdrenaline(),true);
+  assert.equal(env.api.castMist(),true);
+  assert.equal(env.api.silence(),true);
+  assert.ok(survivor._shNurseSkillSealedUntil>0);
+  assert.equal(env.api.getState().adrenalineCd,22);
+  assert.equal(env.api.getState().mistCd,20);
+  assert.equal(env.api.getState().silenceCd,24);
+});
+
+
+test('AI charges and uses blink when the target is outside ampule range',()=>{
+  const survivor={id:'s6',x:280,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const context={target:survivor,near:280,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().aiBlinkCharging,true);
+  env.runtime.hooks.update({dt:1.2});
+  assert.equal(env.api.getState().aiBlinkCharging,false);
+  assert.equal(env.api.getState().blinkCharges,1);
+  assert.equal(survivor.hp,1.5);
+});
+
+test('AI uses the ampule through the same damage path',()=>{
+  const survivor={id:'s5',x:120,y:0,hp:2,alive:true};
+  const env=setup({survivors:[survivor]});
+  env.root.__SH_NURSE_BRIDGE__.playerRole=()=> 'survivor';
+  const context={target:survivor,near:120,a:{skillCD:0},handled:false};
+  env.runtime.hooks.aiDecision({context});
+  assert.equal(context.handled,true);
+  assert.equal(env.api.getState().ampules,2);
+  assert.equal(env.api.getState().projectiles.length,1);
+});

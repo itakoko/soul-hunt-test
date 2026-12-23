@@ -58,7 +58,7 @@ test('Hunter runtime state is bound before match initialization', () => {
 });
 
 test('Trial persona wrapper preserves every implemented hunter id', () => {
-  assert.match(index, /const chosen=\['flab','ivy','marie','idora'\]\.includes\(h\)\?h:'flab';/);
+  assert.match(index, /const chosen=\['flab','ivy','marie','idora','nurse'\]\.includes\(h\)\?h:'flab';/);
 });
 
 test('Hunter launch survives touch pointerup and native click sequencing', () => {
@@ -70,8 +70,9 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 
 test('Hunter runtime modules use explicit cache versions', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261220-faceless-1/);
-  assert.match(index, /ai-accounts\.js\?v=20261219-3/);
-  assert.match(index, /hunter-characters-v1\.js\?v=20261220-test-start-fix-1/);
+  assert.match(index, /ai-accounts\.js\?v=20261222-nurse-clean-3/);
+  assert.match(index, /hunter-characters-v1\.js\?v=20261222-nurse-clean-2/);
+  assert.match(index, /nurse\.js\?v=20261222-clean-rebuild-3/);
 });
 
 test('Marie soldiers show a fixed 280-degree attack fan and never auto-turn toward survivors', () => {

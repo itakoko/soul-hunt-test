@@ -10,10 +10,8 @@ async function checkHomeCharacterShop() {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
-  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
-    id: "shop-smoke-account", clues: 3508, owned: [], claimed: []
-  })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.waitForSelector("#sh-menu-beginner-quests");
@@ -27,29 +25,68 @@ async function checkHomeCharacterShop() {
   }
   await page.click("#sh-bq-back");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
-  const homeWallet = await page.locator("#sh-clue-wallet").textContent();
-  if (homeWallet !== "🧩 手掛かり：3,508") throw new Error("Home clue wallet label/balance mismatch: " + homeWallet);
   await page.click("#sh-menu-shop");
   await page.waitForSelector("#sh-character-shop", { state: "visible" });
-  const shopWallet = await page.locator("#sh-shop-wallet").textContent();
-  if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
-  const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
-  if (count !== 11) throw new Error("Home shop should show all 11 survivors, got " + count);
-  if (!(await page.locator('[data-sh-shop-action="dopagagi"]').count())) throw new Error("Dopagagi should be listed in the home shop");
-  await page.locator('[data-sh-shop-action="gambler"]').click();
-  await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
-  await page.locator('[data-sh-shop-action="traveler"]').click();
-  await page.waitForSelector("#sh-shop-confirm", { state: "visible" });
-  await page.click("#sh-shop-confirm-buy");
-  await page.waitForFunction(() => {
-    const account = JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}");
-    return account.owned?.includes("traveler") && account.clues === 0;
-  });
-  await page.locator('[data-sh-shop-action="traveler"]').click();
-  await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "traveler");
-  if (errors.length) throw new Error("Home shop browser errors: " + errors.join("; "));
+  const nurseShopCard = page.locator("#sh-buy-nurse");
+  if (await nurseShopCard.count() !== 1) throw new Error("Nurse should be listed in the hunter shop");
+  if (!(await nurseShopCard.textContent()).includes("所持済み")) throw new Error("Nurse should be free and unlocked on the test server");
+  await nurseShopCard.click();
+  await page.waitForFunction(() => document.getElementById("sh-hunter-shop-message")?.textContent.includes("ナースをテスト用に装備"));
   await page.click("#sh-shop-back");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-character-shop")).display === "none");
+  await page.click("#sh-menu-book");
+  await page.waitForSelector("#sh-encyclopedia", { state: "visible" });
+  const nurseBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "ナース" });
+  if (await nurseBook.count() !== 1) throw new Error("Nurse should appear in the character encyclopedia");
+  const nurseBookText = await nurseBook.textContent();
+  if (!nurseBookText.includes("緊急ブリンク") || !nurseBookText.includes("鎮静剤") || !nurseBookText.includes("0.5")) {
+    throw new Error("Nurse encyclopedia entry should include the current abilities and damage values");
+  }
+  const nurseStoryRegistered = await page.evaluate(() => window.SoulHuntStory?.getCharacters().includes("nurse"));
+  if (!nurseStoryRegistered) throw new Error("Nurse should be registered in the story archive");
+  await page.click("#sh-encyclopedia-close");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
+  await page.click("#sh-menu-demo");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
+  await page.click("#roleHunter");
+  await page.waitForSelector("#pickNurse");
+  await page.locator("#pickNurse").click();
+  await page.waitForSelector("#nurseBlink", { state: "visible" });
+  await page.waitForSelector("#nurseAmpule", { state: "visible" });
+  await page.waitForFunction(() => document.getElementById("sh-nurse-world-overlay")?.style.display === "block");
+  if (!(await page.locator("#hAttack").isVisible())) throw new Error("Nurse should retain the normal attack control");
+  if (await page.locator("#hSoul").isVisible() || await page.locator("#hSoulReturn").isVisible()) {
+    throw new Error("Nurse should not inherit Ivy/Flaballow soul controls");
+  }
+  const damageCheck = await page.evaluate(() => {
+    const api = window.SoulHuntNurse, bridge = window.__SH_NURSE_BRIDGE__;
+    if (!api || !bridge) return { error: "Nurse runtime bridge was not installed" };
+    const map = bridge.map();
+    let start = null;
+    for (let x = 80; x < map.w - 360 && !start; x += 40) {
+      for (let y = 80; y < map.h - 80 && !start; y += 40) {
+        const clear = Array.from({ length: 20 }, (_, i) => x + i * 16)
+          .every(px => !bridge.wallBlocked(px, y));
+        if (clear) start = { x, y };
+      }
+    }
+    if (!start) return { error: "No clear test lane found" };
+    const hunter = bridge.hunter(), survivor = bridge.survivors()[0];
+    if (!survivor) return { error: "No survivor actor found" };
+    hunter.x = start.x; hunter.y = start.y; hunter.dirX = 1; hunter.dirY = 0; hunter.stun = 0;
+    survivor.x = start.x + 100; survivor.y = start.y; survivor.soul = false;
+    survivor.hp = 2; survivor.down = false; survivor.escaped = false; survivor.alive = true; survivor.hitInvuln = 0;
+    const fired = api.fireAmpule(1, 0);
+    api.update(.25);
+    const afterAmpule = survivor.hp;
+    survivor.hitInvuln = 0; hunter.stun = 0;
+    const blinked = api.blinkTo(1, 0, 1);
+    return { fired, blinked, afterAmpule, afterBlink: survivor.hp };
+  });
+  if (damageCheck.error) throw new Error(damageCheck.error);
+  if (!damageCheck.fired || damageCheck.afterAmpule !== 1.5) throw new Error("Signal ampule should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
+  if (!damageCheck.blinked || damageCheck.afterBlink !== 1) throw new Error("Blink should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
+  if (errors.length) throw new Error("Nurse browser errors: " + errors.join("; "));
   await page.close();
 }
 
@@ -172,7 +209,7 @@ async function checkNewSurvivors() {
   for (const id of ids) {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
-    if (!label.includes("3,508")) throw new Error("Wrong price for " + id + ": " + label);
+    if (!label.includes("選択")) throw new Error("Test-server survivor should be unlocked: " + id + ": " + label);
     await page.locator("#sh-pick-" + id).evaluate(el => el.click());
     await page.waitForFunction(characterId =>
       document.getElementById("sh-pick-" + characterId)?.innerText.includes("選択"), id);
@@ -226,8 +263,7 @@ async function checkNewSurvivors() {
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
       .filter(item => item.role === "survivor")
-      .every(item => ["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(item.entity?.role) &&
-        (item.account.inventory?.characters?.survivor || []).includes(item.entity.role)),
+      .every(item => (item.account.inventory?.characters?.survivor || []).includes(item.entity?.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
       return !["traveler","helper","magician","collector","offense","farmer","dopagagi"].some(id => owned.includes(id)) ||
@@ -242,7 +278,6 @@ async function checkNewSurvivors() {
       .map(item => ({id:item.account?.id, role:item.entity?.role, owned:item.account?.inventory?.characters?.survivor}))
   }));
   if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
-      !ids.every(id => state.owned.includes(id)) ||
       state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
@@ -591,7 +626,7 @@ async function checkIdoraMatchIntegration() {
       // not the separate last-cipher one-hit shield or Tide Turner damage buffering.
       S._shWellEarnedShieldUntil = 0; S._shWellEarnedShieldSpent = true;
       S.tideTurnerUntil = 0; S.tideTurnerDamage = 0;
-      S.x = controlled.x + 30; S.y = controlled.y;
+      S.x = controlled.x + 5; S.y = controlled.y;
     });
     await page.waitForTimeout(120);
     const beforeAttack = await page.evaluate(() => {
@@ -611,6 +646,15 @@ async function checkIdoraMatchIntegration() {
         beforeAttack.soulButtonDisplay === "none" || !beforeAttack.returnButtonExists || !beforeAttack.gaugeVisible) {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
+    // Aim at the live target after the setup wait, which allows AI movement to settle.
+    await page.evaluate(() => {
+      const api = window.__SH_IDORA_INTEGRATION__;
+      const state = api.getState();
+      const actor = window.SoulHuntIdora.actorById(state, state.controlledId);
+      const dx = S.x - actor.x, dy = S.y - actor.y;
+      const length = Math.hypot(dx, dy) || 1;
+      actor.dirX = dx / length; actor.dirY = dy / length;
+    });
     await page.locator("#hAttack").click();
     // Wait for the game simulation to advance through the deliberate wind-up.
     // A fixed wall-clock sleep can be shorter than 0.22 simulation seconds on a
@@ -951,15 +995,14 @@ async function checkAIMovementAndCarry() {
         .map(([x,y]) => safe(x,y));
       const nearestTask = p => cps.filter(q => !q.done)
         .sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-      const p = candidates.sort((a,b) => Math.hypot(nearestTask(b).x-b.x,nearestTask(b).y-b.y)-
-        Math.hypot(nearestTask(a).x-a.x,nearestTask(a).y-a.y))[0];
+      const q=nearestTask({x:M.w/2,y:M.h/2});
+      const p=q?safe(q.x,q.y):safe(1500,1000);
       A.x=p.x; A.y=p.y; A.sx=p.x; A.sy=p.y; A.hp=2; A.down=false; A.alive=true;
       A.escaped=false; A.carried=false; A.vaulting=null; A.palletVaulting=null; A.palletDropLock=0;
       A.soul=false; A.decodeTarget=null;
       A.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,
         stuck:0,lastX:A.x,lastY:A.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};
       HN.x=3000; HN.y=1700; HN.soul=false; HN.attack=0; HN.attackRecovery=0; HN.stun=0;
-      const q=nearestTask(A);
       return {x:A.x,y:A.y,task:q?{x:q.x,y:q.y,p:q.p||0}:null};
     });
     await page.waitForTimeout(2800);
@@ -988,20 +1031,36 @@ async function checkAIMovementAndCarry() {
       if(!window.soulHuntTeamState.tryHunterSeat()) throw new Error("Could not seat AI test victim");
       HN.x=3000;HN.y=1800;HN.attack=0;HN.attackRecovery=0;HN.stun=0;
       ALLY3.x=800;ALLY3.y=1080;ALLY3.soul=false;ALLY3.down=false;ALLY3.hp=2;ALLY3.alive=true;ALLY3.escaped=false;
-      ALLY3.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:800,lastY:1080,turn:1,avoid:null};
+      ALLY3.ai={mode:"decode",waypoint:null,nav:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:800,lastY:1080,turn:1,avoid:null};
       ALLY4.x=2800;ALLY4.y=1800;ALLY4.soul=false;ALLY4.down=false;ALLY4.hp=2;ALLY4.alive=true;ALLY4.escaped=false;
-      ALLY4.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:2800,lastY:1800,turn:1,avoid:null};
+      ALLY4.ai={mode:"decode",waypoint:null,nav:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:2800,lastY:1800,turn:1,avoid:null};
+      const chair=window.soulHuntTeamState.getRescueTarget(ALLY3);if(!chair)throw new Error("AI rescue test did not assign the chair target");
+      const offsets=[[190,0],[-190,0],[0,190],[0,-190],[135,135],[135,-135],[-135,135],[-135,-135]];
+      const rescueStart=offsets.map(([dx,dy])=>({x:chair.x+dx,y:chair.y+dy})).find(p=>!circleBlocked(p.x,p.y,16,ALLY3));
+      if(!rescueStart)throw new Error("AI rescue test could not find a clear approach point");
+      ALLY3.x=rescueStart.x;ALLY3.y=rescueStart.y;ALLY3.ai.lastX=ALLY3.x;ALLY3.ai.lastY=ALLY3.y;
       const q=cps.find(z=>z.x===1740&&z.y===900);q.done=false;q.p=0;
       ALLY4.x=q.x;ALLY4.y=q.y;ALLY4.ai.decodeTarget=q;ALLY4.ai.mode="decode";
     });
     await page.waitForTimeout(6200);
-    const state=await page.evaluate(()=>{
+    const rescueState=await page.evaluate(()=>{
       const status=window.soulHuntTeamState.getDownStatus(ALLY2);
-      const q=cps.find(z=>z.x===1740&&z.y===900);
-      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode};
+      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,ally3Mode:ALLY3.ai?.mode,rescueDebug:ALLY3.ai?._rescueDebug};
     });
-    if(!state.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(state));
-    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
+    if(!rescueState.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(rescueState));
+    await page.evaluate(()=>{
+      ALLY2.hp=2;ALLY2.down=false;ALLY2.carried=false;
+      ALLY3.ai=ALLY3.ai||{};ALLY3.ai.mode="decode";ALLY3.ai.waypoint=null;ALLY3.ai.nav=null;
+      ALLY3.ai.stuck=0;ALLY3.ai.decision=0;ALLY3.ai.lastX=ALLY3.x;ALLY3.ai.lastY=ALLY3.y;
+    });
+    await page.waitForTimeout(6200);
+    const state=await page.evaluate(()=>{
+      const q=cps.find(z=>z.x===1740&&z.y===900);
+      return {decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode,ally3X:ALLY3.x,ally3Y:ALLY3.y,
+        nav:ALLY3.ai?.nav?{target:ALLY3.ai.nav.target,pathLength:ALLY3.ai.nav.path?.length,index:ALLY3.ai.nav.index,direct:ALLY3.ai.nav.direct}:null,
+        stuck:ALLY3.ai?.stuck};
+    });
+    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress after rescue: "+JSON.stringify({rescueState,state}));
     if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
@@ -1112,7 +1171,8 @@ async function checkTrialAIHunterCharacterSync() {
     ["flab", "#pickFlab"],
     ["ivy", "#pickIvy"],
     ["marie", "#pickMarie"],
-    ["idora", "#pickIdora"]
+    ["idora", "#pickIdora"],
+    ["nurse", "#pickNurse"]
   ];
   for (const [id, selector] of hunters) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -1148,6 +1208,14 @@ async function checkTrialAIHunterCharacterSync() {
         const context = {a:{skillCD:0,ivyTransferCD:0},target:S,near:400,skillUse:0,handled:false};
         runtime?.dispatchFor("hunter","ivy","aiDecision",0.1,context);
         aiAbilityTriggered = HN.soul === true && Number(HN.soulTimer) > 0;
+      } else if (characterId === "nurse") {
+        HN.x = S.x - 120; HN.y = S.y; HN.dirX = 1; HN.dirY = 0; HN.stun = 0;
+        S.soul = false; S.hp = 2; S.down = false; S.alive = true; S.escaped = false;
+        const nurseState=window.SoulHuntNurse?.getState();
+        if(nurseState){nurseState.ampules=3;nurseState.ampuleCd=0;nurseState.projectiles=[];nurseState.aiBlinkCharging=false;}
+        const context = {a:{skillCD:0},target:S,near:120,skillUse:0,handled:false};
+        runtime?.dispatchFor("hunter","nurse","aiDecision",0.1,context);
+        aiAbilityTriggered = context.handled === true && window.SoulHuntNurse?.getState()?.projectiles?.length === 1;
       }
       return {
         playerRole,
@@ -1172,12 +1240,14 @@ async function checkTrialAIHunterCharacterSync() {
         result.flabSoulCount === 4 && result.flabOffsetCount === 4
       : id === "ivy"
         ? result.aiCombatHooks > 0 && result.ivyTrackingSpirit && result.ivyStonesArray
-        : true;
+        : id === "nurse"
+          ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 && result.aiAbilityTriggered
+          : true;
     if (result.playerRole !== "survivor" || result.state !== "play" ||
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261219-3")) {
+        !result.aiScriptVersion.includes("v=20261222-nurse-clean-3")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));

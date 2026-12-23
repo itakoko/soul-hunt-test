@@ -280,14 +280,14 @@ test('Flaballow and Ivy AI skill decisions are registered in their own runtime s
  assert.doesNotMatch(decision,/if\(hunterVisual==='ivy'\)/);
 });
 
-test('Flaballow, Ivy, and Idora bind every mutable hunter engine field to separate scopes',()=>{
+test('Flaballow, Ivy, Idora, Marie, and Nurse bind mutable hunter fields to separate scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze\(\[\.\.\.new Set\(\[\.\.\.Object\.keys\(HUNTER_RUNTIME_DEFAULTS\),\.\.\.Object\.keys\(HUNTER_RUNTIME_DYNAMIC_DEFAULTS\)/);
  assert.match(source,/HUNTER_RUNTIME_POSITION_FIELDS=Object\.freeze/);
  assert.match(source,/HUNTER_RUNTIME_INITIAL_STATE=Object\.fromEntries/);
  assert.match(source,/const initialState=\{\.\.\.HUNTER_RUNTIME_INITIAL_STATE,x:HN\.x,y:HN\.y,sx:HN\.sx,sy:HN\.sy,dirX:HN\.dirX,dirY:HN\.dirY/);
  assert.match(source,/bindActorState\('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',initialState\)/);
- assert.match(source,/\['flab','ivy','idora','marie'\]\.includes\(id\)/);
+ assert.match(source,/\['flab','ivy','idora','marie','nurse'\]\.includes\(id\)/);
  assert.match(source,/HUNTER_RUNTIME_POSITION_FIELDS\.includes\(key\)/);
 });
 
@@ -518,7 +518,8 @@ test('Itako and Gambler AI timers plus Mercenary dash gating are character-owned
  assert.match(source,/registerControl\('survivor',id,'aiTimers'/);
  assert.match(source,/mercenary:\(v,ctx\)=>\{[^}]*ctx\.skipMovement=/);
  assert.match(index,/invokeFor\('survivor',characterId,'aiTimers',A,\{dt\}\)/);
- assert.match(index,/if\(aiMovement\.skipMovement\)/);
+ assert.match(index,/if\(aiMovement\.skipMovement&&!rescueTarget\)/);
+ assert.match(index,/const rescueTarget=window\.soulHuntTeamState\?\.getRescueTarget\?\.\(A\)\|\|null/);
  assert.doesNotMatch(index,/A\.gamblerCD=Math\.max/);
  assert.doesNotMatch(index,/if\(A\.elbowDash>0\)/);
 });
@@ -605,7 +606,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261220-test-unlock-1/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261220-test-start-fix-1/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261222-nurse-clean-2/);
  assert.match(index,/idora-integration\.js\?v=20261220-idora-one-column-2/);
 });
 

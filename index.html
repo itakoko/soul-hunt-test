@@ -771,7 +771,7 @@ function updateDoctorSpecial(v,dt,player=false){
  if(v.doctorProgress>=7){v.hp=Math.min(2,v.hp+0.5);v.doctorCharges++;v.doctorProgress=0;v.doctorActive=false;if(player)say('鎮静剤で0.5 HP回復！ '+v.doctorCharges+'/4回'+(v.doctorCharges>=4?'・鎮静剤が壊れました':''));}
 }
 function updateSurvivorSpecial(v,dt,player=false){
- if(!v)return;
+ if(!v||Number(v._shNurseSkillSealedUntil)>performance.now())return;
  const id=typeof survivorCharacterId==='function'?survivorCharacterId(v):(v===S?survivorVisual:v.role);
  const runtime=window.SoulHuntCharacterRuntime;
  if(runtime&&(id==='doctor'||id==='mercenary')){
@@ -1409,8 +1409,10 @@ const HUNTER_SOUL_RADIUS=18;
 function findSoulSpawn(px,py){return{x:clamp(px,18,M.w-18),y:clamp(py,18,M.h-18)}}
 function moveHunterSoul(dx,dy,speed,dt){let len=Math.hypot(dx,dy);if(len<.0001)return;dx/=len;dy/=len;const total=speed*dt;HN.sx=clamp(HN.sx+dx*total,18,M.w-18);HN.sy=clamp(HN.sy+dy*total,18,M.h-18);}
 function circleBlocked(nx,ny,r=16,actor=null){return block(nx,ny,actor)}
-function moveSolid(o,dx,dy,speed,dt){if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
+function nurseMoveSpeed(o,speed){if(state!=='play'||hunterVisual!=='nurse'||!o)return speed;const t=performance.now();if(o===HN){const n=HN.nurse;if(n&&Number(n.adrenalineUntil)>t)speed*=1.15;}else if(Number(o._shNurseSlowUntil)>t||Number(o._shNurseMistSlowUntil)>t){speed*=.85;}return speed;}
+function moveSolid(o,dx,dy,speed,dt){speed=nurseMoveSpeed(o,speed);if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
 function moveSmart(o,dx,dy,speed,dt){
+speed=nurseMoveSpeed(o,speed);
 if(o&&(o.palletDropLock>0||o.palletVaulting))return;
 let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let nx=o.x+dx*speed*dt,ny=o.y+dy*speed*dt;
 if(!circleBlocked(nx,o.y,16,o)){o.x=clamp(nx,20,M.w-20);}else{
@@ -1973,7 +1975,7 @@ function ally2GamblerGiveUp(){
   ALLY2.gamblerPending=false; ALLY2.gamblerNextCost=55;
 }
 function allyUseSpiritSkillFor(target=ALLY2,options={}){
-  
+  if(target&&Number(target._shNurseSkillSealedUntil)>performance.now())return false;
   const runtime=window.SoulHuntCharacterRuntime;
   const id=typeof survivorCharacterId==='function'?survivorCharacterId(target):target&&target.role;
   if(!runtime||!id)return false;
@@ -2097,20 +2099,22 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
 if(Number(A.borrowedTimeUntil)>performance.now())speed*=1.5;
 if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultiplier)||1.5;
 else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
+    const rescueTarget=window.soulHuntTeamState?.getRescueTarget?.(A)||null;
     const aiMovement={speed,dt,now:performance.now(),threat,threatDistance,soul:!!A.soul,skip:false};
     if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiMovement',A,aiMovement);
     speed=aiMovement.speed;
     if(Number(A.shSupportSpeedUntil)>aiMovement.now)speed*=1.10;
-    if(aiMovement.skip){A.prevX=A.x;A.prevY=A.y;return;}
+    // Character-specific movement locks must not cancel an already committed chair rescue.
+    if(aiMovement.skip&&!rescueTarget){A.prevX=A.x;A.prevY=A.y;return;}
     if(hunterVisual==='flab'&&flabColorAt(A)==='red')speed*=.75;
     if(HN.possession>0||A.possessedByIvy)speed*=.8;
 
     let target;
-    const rescueTarget=window.soulHuntTeamState?.getRescueTarget?.(A)||null;
     const healTarget=window.soulHuntTeamState?.getHealTarget?.(A)||null;
     const teamwork=Number(traits.teamwork)||.5;
     // 救助対象を見つけたAIはキャンプ中も救助任務を維持する。攻撃硬直がない間は射程外で待機。
-    const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && !hitFlee && (bodyDist>310 || HN.attackRecovery>0 || (teamwork>=.82 && bodyDist>260 && Number(A.hp)>=1)) && HN.attack<=0;
+    const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && (bodyDist>310 || HN.attackRecovery>0 || (teamwork>=.82 && bodyDist>260 && Number(A.hp)>=1)) && HN.attack<=0;
+    a._rescueDebug={hasTarget:!!rescueTarget,distance:rescueTarget?d(A,rescueTarget):null,bodyDist,hitFlee,hunterAttack:HN.attack,rescueCommit};
     const rescueWait=false;
     if(threat&&(threatDistance<260||(HN.attack>0&&threatDistance<420))&&!rescueCommit){
       a.mode='flee';
@@ -2118,6 +2122,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       if(l<1){const seed=String(A.id??'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);l=1;}
       target={x:A.x+dx/l*300-dy/l*110*side,y:A.y+dy/l*300+dx/l*110*side};
     }else if(rescueTarget){
+      if(a.mode!=='rescue'){a.waypoint=null;a.nav=null;a.stuck=0;a._rescueNoProgress=0;}
       a.mode='rescue';target=rescueTarget;
     }else if(healTarget){
       a.mode='heal';target=healTarget;
@@ -2152,7 +2157,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       const stationaryForHeal=a.mode==='heal'&&d(A,target)<88;
       if(stationaryForHeal&&healTarget?.target)window.soulHuntTeamState?.tryHeal?.(A,healTarget.target);
       const stationaryForGate=a.mode==='gate'&&d(A,target)<120;
-      if(aiMovement.skipMovement){/* Mercenary dash is advanced by its character-owned special update. */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate){const moveAI=window.aiMoveSmart;if(typeof moveAI==='function')moveAI(A,target,speed,dt,a);else aiMoveSmart(A,target,speed,dt,a);}
+      if(aiMovement.skipMovement&&!rescueTarget){/* Mercenary dash is advanced by its character-owned special update unless a chair rescue is pending. */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate){const moveAI=window.aiMoveSmart;if(typeof moveAI==='function')moveAI(A,target,speed,dt,a);else aiMoveSmart(A,target,speed,dt,a);}
       // chairs/rescue are private to the team-systems IIFE. Use its public API
       // instead of referencing those out-of-scope bindings from the AI script.
       if(a.mode==='rescue'&&d(A,target)<125&&!A.rescueProgress){
@@ -2505,7 +2510,7 @@ SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||
 // Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
 
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
-if(hunterVisual!=='marie'){(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(HN.aiAccountName||'ハンター',HN.x,HN.y-39);}
+if(hunterVisual!=='marie'&&hunterVisual!=='nurse'){(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(HN.aiAccountName||'ハンター',HN.x,HN.y-39);}
 if(hunterVisual==='flab'){
  const fs=HN.fourSouls;
  flabTriangles().forEach(t=>{
@@ -2575,6 +2580,15 @@ function drawSoulVision(){
 hud.innerHTML="";}
 
 function updateHunterSkillLabels(){
+ const nurseMatch=state==='play'&&hunterVisual==='nurse';
+ const nurseOverlay=document.getElementById('sh-nurse-world-overlay');if(nurseOverlay&&!nurseMatch)nurseOverlay.style.display='none';
+ ['nurseBlink','nurseAmpule','nurseAdrenaline','nurseMist','nurseSilence','nurseBlinkGauge'].forEach(id=>{const b=document.getElementById(id);if(b&&!nurseMatch){b.style.setProperty('display','none','important');b.hidden=true;}});
+ if(nurseMatch){
+  const panel=document.getElementById('hunterSkills');if(panel)panel.style.setProperty('display',playerRole==='hunter'?'grid':'none','important');
+  ['hSoul','hSoulReturn','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect','maPlace','maMarch','maRook'].forEach(id=>{const b=document.getElementById(id);if(b){b.style.setProperty('display','none','important');b.style.setProperty('visibility','hidden','important');b.hidden=true;}});
+  const attack=document.getElementById('hAttack');if(attack){attack.style.setProperty('display',playerRole==='hunter'?'block':'none','important');attack.style.setProperty('visibility',playerRole==='hunter'?'visible':'hidden','important');attack.hidden=playerRole!=='hunter';}
+  return;
+ }
  const marieMatch=state==='play'&&hunterVisual==='marie';
  const marieControls=['maPlace','maMarch','maRook'];
  marieControls.forEach(id=>{const b=document.getElementById(id);if(b){const visible=marieMatch&&playerRole==='hunter';b.style.setProperty('display',visible?'block':'none','important');b.style.setProperty('visibility',visible?'visible':'hidden','important');b.hidden=!visible;}});
@@ -2630,8 +2644,8 @@ function updateHunterSkillLabels(){
  const sm=document.getElementById('hSoulMove');if(sm){sm.textContent=HN.fourMoveArmed?'四魂の移動をキャンセル':(HN.fourActive?'配置をキャンセル':(HN.fourMoveCD>0?'四魂の移動 ['+HN.fourMoveCD.toFixed(1)+'s]':'四魂の移動'));sm.disabled=(!HN.fourMoveArmed&&!HN.fourActive&&HN.fourMoveCD>0);}
  const fo=document.getElementById('hFormation');if(fo){fo.textContent='フォーメーション（CDなし）';fo.disabled=false;}
 }
-window.__shApplyAIHunterCharacter=function(id){const valid=['flab','ivy','idora','marie'];if(playerRole!=='survivor'||state!=='play'||!valid.includes(id))return false;hunterVisual=id;HN.type=id;const runtime=window.SoulHuntCharacterRuntime;if(runtime)runtime.activate('hunter',id);return true;};
-function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntCharacterRuntime;if(characterRuntime){const playerSide=playerRole==='hunter'?'hunter':'survivor',playerCharacter=playerRole==='hunter'?h:survivorVisual,aiSide=playerRole==='hunter'?'survivor':'hunter',aiCharacter=playerRole==='hunter'?survivorVisual:h;characterRuntime.activate(playerSide,playerCharacter);characterRuntime.activate(aiSide,aiCharacter);}state='play';['sh-home-menu','sh-character-shop','sh-encyclopedia','sh-persona-overlay','sh-layout-screen','sh-story-overlay','sh-balance-overlay'].forEach(id=>{const panel=document.getElementById(id);if(panel)panel.style.setProperty('display','none','important');});document.body.classList.add('soul-hunt-in-match');S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S._shWellEarnedTriggered=false;S._shPalletDropSpeed=1;S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;Object.assign(survivorAIState(),{mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:0,avoid:0,soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0});S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';Object.assign(hunterAIState(),{mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,turn:0,avoid:0,carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null});document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':h==='marie'?'王妃 マリー・アントワネット':h==='idora'?'原初の母 イドーラ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':h==='marie'?'♛ 王妃 マリー・アントワネット':h==='idora'?'🌑 原初の母 イドーラ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:h==='flab'?flabOnly:[]))document.getElementById(id).style.display='block';const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':h==='idora'?'原初の母 イドーラ':h==='marie'?'王妃 マリー・アントワネット':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
+window.__shApplyAIHunterCharacter=function(id){const valid=['flab','ivy','idora','marie','nurse'];if(playerRole!=='survivor'||state!=='play'||!valid.includes(id))return false;hunterVisual=id;HN.type=id;const runtime=window.SoulHuntCharacterRuntime;if(runtime)runtime.activate('hunter',id);return true;};
+function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntCharacterRuntime;if(characterRuntime){const playerSide=playerRole==='hunter'?'hunter':'survivor',playerCharacter=playerRole==='hunter'?h:survivorVisual,aiSide=playerRole==='hunter'?'survivor':'hunter',aiCharacter=playerRole==='hunter'?survivorVisual:h;characterRuntime.activate(playerSide,playerCharacter);characterRuntime.activate(aiSide,aiCharacter);}state='play';['sh-home-menu','sh-character-shop','sh-encyclopedia','sh-persona-overlay','sh-layout-screen','sh-story-overlay','sh-balance-overlay'].forEach(id=>{const panel=document.getElementById(id);if(panel)panel.style.setProperty('display','none','important');});document.body.classList.add('soul-hunt-in-match');S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S._shWellEarnedTriggered=false;S._shPalletDropSpeed=1;S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;Object.assign(survivorAIState(),{mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:0,avoid:0,soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0});S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';Object.assign(hunterAIState(),{mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,turn:0,avoid:0,carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null});document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':h==='marie'?'王妃 マリー・アントワネット':h==='idora'?'原初の母 イドーラ':h==='nurse'?'ナース':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':h==='marie'?'♛ 王妃 マリー・アントワネット':h==='idora'?'🌑 原初の母 イドーラ':h==='nurse'?'✚ ナース':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:h==='flab'?flabOnly:[]))document.getElementById(id).style.display='block';if(h==='nurse'){document.getElementById('hSoul').style.display='none';document.getElementById('hSoulReturn').style.display='none';}const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':h==='idora'?'原初の母 イドーラ':h==='marie'?'王妃 マリー・アントワネット':h==='nurse'?'ナース':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 // Keep hunter launch independent from the large UI initializer below. On touch
 // devices, pointerup starts the match immediately; the follow-up click is consumed.
 (function installReliableHunterLaunch(){
@@ -2639,7 +2653,7 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
  const launch=card=>{
   if(!card||card.dataset.shHunterLaunchStarted==='1')return;
   const id=card.dataset.hunterId;
-  if(!['flab','ivy','marie','idora'].includes(id))return;
+  if(!['flab','ivy','marie','idora','nurse'].includes(id))return;
   card.dataset.shHunterLaunchStarted='1';
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
@@ -2673,7 +2687,8 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 function pickSurvivor(role){survivorVisual=role;window.SoulHuntCharacterRuntime?.activate('survivor',role);syncSurvivorPair();updateSurvivorSelection();}
 function invokeCharacterControl(side,id,fallback,...args){const runtime=window.SoulHuntCharacterRuntime;const active=runtime?.getActive();if(active)return runtime.invokeActiveControl(side,id,...args);if(typeof state==='string'&&state==='play')return false;if(typeof fallback==='function'){fallback(...args);return true;}return false;}
-function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=survivorVisual;if(playerRole==='survivor'&&['traveler','helper','magician','collector','offense','farmer','dopagagi'].includes(id)&&runtime)return runtime.invokeActiveCharacterControl('survivor',id,'newSkill');return invokeCharacterControl('survivor','skill',ability);}
+function invokeSurvivorSkill(){
+ if(playerRole==='survivor'&&Number(S._shNurseSkillSealedUntil)>performance.now()){say('静脈の鎖：スキル封印中');return false;}const runtime=window.SoulHuntCharacterRuntime,id=survivorVisual;if(playerRole==='survivor'&&['traveler','helper','magician','collector','offense','farmer','dopagagi'].includes(id)&&runtime)return runtime.invokeActiveCharacterControl('survivor',id,'newSkill');return invokeCharacterControl('survivor','skill',ability);}
 (function registerCharacterControls(){
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
  // Materialize a distinct runtime scope for every playable character, including Idora.
@@ -3896,7 +3911,7 @@ setInterval(monitor,120);
  const original=window.startMatch;
  if(typeof original==='function'&&!original.__shTrialPersonaBound){
   const wrapped=function(h){
-   const chosen=['flab','ivy','marie','idora'].includes(h)?h:'flab';
+   const chosen=['flab','ivy','marie','idora','nurse'].includes(h)?h:'flab';
    window.__shSelectedHunter=chosen;
    // 既存の startMatch ラッパーが playerRole を参照して、操作陣営に合う人格を適用する。
    return original.call(this,chosen);
@@ -4067,9 +4082,19 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 })();
 </script>
 <script src="./survivor-characters-v1.js?v=20261220-test-unlock-1"></script>
-<script src="./hunter-characters-v1.js?v=20261220-test-start-fix-1"></script>
+<script src="./hunter-characters-v1.js?v=20261222-nurse-clean-2"></script>
 <script src="./idora.js?v=20261213-1"></script>
 <script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
+<script>
+window.__SH_NURSE_BRIDGE__=Object.freeze({
+ state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,
+ survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},
+ map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),attack:()=>hunterAttack(),
+ wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),
+ returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}}
+});
+</script>
+<script src="./nurse.js?v=20261222-clean-rebuild-3"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
@@ -5048,6 +5073,8 @@ window.soulHuntTeamState={
  {type:'hunter',name:'🌑 原初の母 イドーラ',subtitle:'本体を隠し、信者を通じて戦場を創造するハンター',story:'イドーラは、霧の奥に自らの世界を築いた存在である。その真の姿はサバイバーの目には映らず、彼女の意志は同行する信者と、サバイバーへ寄生させた信者を通じて現れる。信者たちは宿主のそばに留まり、互いの位置と向きを保ちながら、イドーラの命令を待つ。彼女は信者の視点を借りて戦場を見渡し、創造の力で壁を生み出す。壁は逃げ道を塞ぐだけでなく、サバイバーにもハンターにも等しく立ちはだかる。信者が攻撃を成功させるたび創造の力は増し、イドーラはその力を別の信者へ分け与えることもできる。彼女の目的は、世界を支配することではなく、自らが作り上げた世界のすべてを見届けることである。',profile:['役割：信者操作・寄生・地形創造','得意：複数視点の切り替え／通路封鎖／長期的なゲージ管理','購入価格：🧩 手掛かり4,508個','通常攻撃：信者のみ・射程60 units／方向角度制限なし（距離判定）','攻撃準備：即時（独立した予備動作なし）','命中時硬直：2.2秒／再攻撃クールタイム：1.0秒'],passive:'本体は高速移動できるが、攻撃・マップオブジェクト操作はできない。同行信者と寄生信者を切り替えて操作し、創造ゲージを共有または個別に管理する。信者は宿主の近くから離れすぎない。',skills:[['正体','イドーラ本体は隠された世界に存在し、サバイバーから真の姿を視認されない。本体は攻撃やマップオブジェクト操作を行えない。','本体移動速度：230 units/s（現行設定）。同行信者は本体の近くに追従する。'],['信者','サバイバーを選択して、その近くに信者を生成する。宿主の近くに留まり、操作対象を切り替えることで信者の視点から行動する。','寄生クールタイム：45秒。信者の攻撃射程：60 units。攻撃後硬直：2.2秒。'],['原初の記号','信者を生成した場所に記号を残す。サバイバーは記号を拾い、自分または味方に付いた信者の解除に使える。','味方の解除：7秒。自身の解除：脱落人数に応じ35/25/20/15秒を基準とし、寄生人数に応じ最大15秒短縮。'],['創造','イドーラ本体と同行信者は創造ゲージを共有する。寄生信者は個別のゲージを持つ。ゲージを選択した信者へ移譲でき、信者の攻撃成功でもゲージを獲得する。','試合開始時：50%。移譲：25%。信者の攻撃成功：+25%。'],['全ての母','一定時間ごとに創造ゲージが自動で回復する。宿主への攻撃で信者が消えた場合、その信者のゲージは再召喚時に保持される。','25秒ごと：本体+30%、各寄生信者+15%。'],['伝道','能力を押して操作対象を選び、イドーラ本体・同行信者・寄生信者の視点を切り替える。信者が攻撃またはスキルを使用中は切り替えられない。','操作対象ごとの切り替え待ち時間は現行実装設定に従う。'],['寄生','能力を押し続けて対象のサバイバーを選択し、その近くへ信者を生成する。すでに寄生されているサバイバーは対象にできない。','クールタイム：45秒。生成時の創造ゲージ：25%。'],['創造の壁','イドーラ本体または選択中の信者の位置に、向きを選んで壁を生成する。壁はサバイバーとハンターの両方を通さない。信者が攻撃を成功させると、生成済みの壁は1秒後に消える。','本体：ゲージ25%・持続15秒（存在感2で22秒）。信者：ゲージ40%・持続8秒（存在感1で25%消費・12秒）。'],['母の教え（存在感1）','信者が作る壁の創造コストを下げ、持続時間を延長する。','信者の壁：ゲージ消費25%・持続12秒。'],['神の創造（存在感2）','本体の壁の持続時間を延長し、信者の追従範囲と移動速度を強化する。','本体の壁：22秒。信者の移動速度：+7%。信者の板破壊速度：+7%。']]},
 
  {type:'hunter',name:'♛ 王妃 マリー・アントワネット',subtitle:'くるみ割り人形を配置し、突撃と転位で陣形を制圧するハンター',story:'王妃は退屈な宮廷で、人間そっくりの機械仕掛けの兵隊を集めていた。気まぐれで裏切る生きた従者とは違い、ゼンマイ仕掛けの兵隊は決して彼女を裏切らない。処刑の夜、彼女が握りしめていたのは宝石ではなく、小さな木の兵隊の鍵だった。暗闇の中で目覚めた彼女の首には赤いリボンが結ばれ、手には兵隊を呼び出す真鍮の指揮棒があった。',profile:['役割：召喚・陣形制圧・挟み撃ち','難易度：中〜上級者向け','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形 約65.5°／1ダメージ','攻撃準備：0.05秒／通常硬直1.00秒（命中時も同じ）'],passive:'くるみ割り人形はマップ上に最大5体まで配置できる。各人形は正面の索敵範囲に入った通常状態のサバイバーへ予備動作0.4秒の後に0.5ダメージを与える。攻撃後は3秒間再攻撃できない。魂化したサバイバーの魂を検知した場合は魂を本体へ戻し、本体位置を2.5秒間ハンターに知らせる。',skills:[['兵隊の配置','足元または少し前方にくるみ割り人形を配置する。人形は障害物として当たり判定を持ち、サバイバーは背後または側面からゼンマイの鍵を外して解除できる。','ストック最大2。補充クールタイム14秒。マップ最大5体。解除操作1.2秒で即消滅。'],['一斉行進','存在感1で解放。配置済みの全人形が最も近いサバイバーまたは追跡対象へ向けて直線突撃する。','クールタイム18秒。突撃距離約5〜6キャラクター単位。最初に接触したサバイバーに0.5ダメージと短いノックバック。壁に当たると停止。'],['王妃の転位','存在感2で解放。選択した人形と王妃自身の位置を完全に交換する。人形は王妃がいた場所へ移動し、王妃は人形がいた場所へ移動する。','クールタイム22秒。演出0.5秒。転位後2秒間、王妃の移動速度+15%・通常攻撃リーチ延長。']]},
+
+ {type:'hunter',name:'✚ ナース',subtitle:'瞬間移動と鎮静剤で追跡を続けるハンター',story:'療養棟の夜勤を続けていたナースは、患者の記録に存在しない処置時刻が増えていることに気づいた。霧の研究施設で起きた事故の夜、彼女は誰もいない廊下の先に、ほんの一瞬だけ別の場所へ続く扉を見た。その扉を越えるたび、彼女の姿は霧に溶け、目の前にいたはずの患者の魂だけが取り残されていた。彼女はその力を恐れながらも、失われた記録の続きを探すため、ブリンクと鎮静剤を手に取り、霧の中へ戻っていく。',profile:['役割：高速接近・追跡・能力封じ','得意：連続ブリンク／遠距離の鎮静剤／魂への干渉','購入価格：🧩 手掛かり4,508個','ブリンク：チャージ1.2秒／初期2回・存在感2で3回','ブリンク命中：0.5ダメージ／連続使用猶予2.5秒','鎮静剤：最大3発／0.5ダメージ／射程256 units'],passive:'ブリンクで障害物を越えて距離を詰め、通過したサバイバーに0.5ダメージを与える。鎮静剤は直線上の対象に命中し、負傷を与えて移動を鈍らせる。魂に命中した場合は魂を本体へ戻す。',skills:[['緊急ブリンク','1.2秒チャージして向いている方向へ瞬間移動する。移動経路上のサバイバーに0.5ダメージを与える。同じ対象への命中判定は1回のブリンクにつき1回。','初期2回／存在感2で3回。連続使用猶予2.5秒。全使用後クールタイム7秒。連続使用回数に応じ硬直1.0／1.5／2.0秒。'],['鎮静剤','向いている方向へシグナル弾を発射する。通常状態のサバイバーに命中すると0.5ダメージと1.5秒の減速を与える。魂に命中すると魂を本体へ戻し、本体位置を2.5秒間表示する。','最大3発。射程256 units。発射間隔4秒。1発ごとに12秒で補充。'],['強心剤（存在感1）','短時間、自身の移動速度と攻撃後の復帰を強化する。','移動速度+15%／持続6秒／クールタイム22秒。攻撃後硬直を8%短縮。'],['麻酔の霧（存在感1）','前方に霧を発生させ、範囲内のサバイバーの移動を鈍らせる。','範囲半径128 units／持続8秒／移動速度-15%／クールタイム20秒。'],['静脈の鎖（存在感2）','負傷または鎮静剤の痕跡があるサバイバーを対象に、短時間スキルを封じる。','対象範囲320 units／封印1.8秒／クールタイム24秒。']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
@@ -5084,6 +5111,10 @@ window.soulHuntTeamState={
    if(c.name==='🌑 原初の母 イドーラ'){
     const q=window.SoulHuntIdora?.CONFIG;
     if(q)stats.push('購入価格：🧩 '+q.clueCost.toLocaleString()+'個','本体移動：'+q.bodySpeed+' units/s','信者移動：'+q.followerSpeed+' units/s','通常攻撃：信者のみ／射程'+q.attackRange+' units／方向角度制限なし（距離判定）','攻撃準備：即時（独立した予備動作なし）','命中時硬直：'+q.attackHitStun+'秒／再攻撃クールタイム：'+q.attackCooldown+'秒','寄生クールタイム：'+q.parasiteCooldown+'秒','創造ゲージ：本体+30%・寄生信者+15%／'+q.idoraGaugeInterval+'秒');
+   }
+   if(c.name==='✚ ナース'){
+    const q=window.SoulHuntNurse?.CONFIG;
+    if(q)stats.push('購入価格：🧩 '+q.price.toLocaleString()+'個','通常攻撃：共通ハンター攻撃ボタンを使用','ブリンク：'+q.blinkChargeSeconds+'秒チャージ／'+q.blinkCharges+'回（存在感2で'+q.blinkPresence2Charges+'回）／クールタイム'+q.blinkCooldown+'秒','ブリンク命中：'+q.blinkDamage+'ダメージ／連続使用猶予'+q.blinkChainWindow+'秒','鎮静剤：'+q.ampules+'発／射程'+q.ampuleRange+'／'+q.ampuleDamage+'ダメージ／発射間隔'+q.ampuleInterval+'秒／補充'+q.ampuleRecharge+'秒','麻酔の霧：半径'+q.mistRadius+'／持続'+q.mistDuration+'秒／クールタイム'+q.mistCooldown+'秒','強心剤：'+q.adrenalineDuration+'秒／クールタイム'+q.adrenalineCooldown+'秒','静脈の鎖：'+q.silenceDuration+'秒／クールタイム'+q.silenceCooldown+'秒');
    }
    if(c.type==='survivor'&&!stats.some(t=>t.startsWith('通常移動：')))stats.unshift('通常移動：'+sb.baseMove+' units/s（移動速度補正なし）');
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
@@ -6189,7 +6220,7 @@ if(typeof oldStart==='function')window.startMatch=function(){
 };
 })();
 </script>
-<script src="ai-accounts.js?v=20261219-3"></script>
+<script src="ai-accounts.js?v=20261222-nurse-clean-3"></script>
 <script src="ai-cloud-sync.js?v=20261219-1"></script>
 <script src="./beginner-quests.js?v=20261219-1"></script>
 <script id="soul-hunt-personality-v2">
