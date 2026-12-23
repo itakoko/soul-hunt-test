@@ -221,6 +221,7 @@
    const elapsed=n.blinkChargeStartedAt?Math.max(0,(now()-n.blinkChargeStartedAt)/1000):0;
    n.blinkCharge=Math.min(CONFIG.blinkChargeSeconds,Math.max(n.blinkCharge+step,elapsed));
   }
+  advanceBlinkDash(step,b,n,h);
   if(n.aiBlinkCharging){
    n.aiBlinkCharge=Math.min(CONFIG.blinkChargeSeconds,n.aiBlinkCharge+step);
    if(n.aiBlinkCharge>=CONFIG.blinkChargeSeconds){
@@ -229,7 +230,6 @@
     blinkTo(dx,dy,1);
    }
   }
-  advanceBlinkDash(step,b,n,h);
   n.ampuleRecoveries=n.ampuleRecoveries.map(v=>v-step);
   while(n.ampuleRecoveries.length&&n.ampuleRecoveries[0]<=0){
    n.ampuleRecoveries.shift();n.ampules=Math.min(CONFIG.ampules,n.ampules+1);
