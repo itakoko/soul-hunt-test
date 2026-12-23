@@ -18,7 +18,7 @@
  });
  const fresh=()=>({
   blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,
-  blinkCharge:0,blinkCharging:false,blinkSerial:0,blinkMaxApplied:false,
+  blinkCharge:0,blinkCharging:false,blinkChargeStartedAt:0,blinkSerial:0,blinkMaxApplied:false,
   ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],
   adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],
   silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,
@@ -108,17 +108,19 @@
   if(!n||!b||!h||!human()||!active()||n.blinkCharges<=0||n.blinkCd>0||h.stun>0)return false;
   n.blinkCharging=true;
   n.blinkCharge=0;
+  n.blinkChargeStartedAt=now();
   return true;
  }
  function cancelBlink(){
   const n=state();if(!n)return false;
-  n.blinkCharging=false;n.blinkCharge=0;return true;
+  n.blinkCharging=false;n.blinkCharge=0;n.blinkChargeStartedAt=0;return true;
  }
  function releaseBlink(){
   const n=state(),b=bridge(),h=b&&b.hunter();
   if(!n||!b||!h||!n.blinkCharging)return false;
-  const charged=clamp(n.blinkCharge/CONFIG.blinkChargeSeconds,0,1);
-  n.blinkCharging=false;n.blinkCharge=0;
+  const elapsed=n.blinkChargeStartedAt?Math.max(0,(now()-n.blinkChargeStartedAt)/1000):0;
+  const charged=clamp(Math.max(n.blinkCharge,elapsed)/CONFIG.blinkChargeSeconds,0,1);
+  n.blinkCharging=false;n.blinkCharge=0;n.blinkChargeStartedAt=0;
   if(charged<.04)return false;
   const f=facing();
   return blinkTo(f.x,f.y,charged);
@@ -202,7 +204,10 @@
    if(n.blinkCharges>0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
    n.blinkChainCount=0;n.blinkChainUntil=0;
   }
-  if(n.blinkCharging)n.blinkCharge=Math.min(CONFIG.blinkChargeSeconds,n.blinkCharge+step);
+  if(n.blinkCharging){
+   const elapsed=n.blinkChargeStartedAt?Math.max(0,(now()-n.blinkChargeStartedAt)/1000):0;
+   n.blinkCharge=Math.min(CONFIG.blinkChargeSeconds,Math.max(n.blinkCharge+step,elapsed));
+  }
   if(n.aiBlinkCharging){
    n.aiBlinkCharge=Math.min(CONFIG.blinkChargeSeconds,n.aiBlinkCharge+step);
    if(n.aiBlinkCharge>=CONFIG.blinkChargeSeconds){
@@ -347,7 +352,7 @@
    if(!btn.dataset.shNurseBound){
     btn.dataset.shNurseBound='1';
     if(id==='nurseBlink'){
-     let activePointer=null,suppressClickUntil=0;
+     let activePointer=null,keyboardActive=false;
      const prevent=e=>{if(e&&e.cancelable)e.preventDefault();};
      const begin=e=>{
       prevent(e);
@@ -356,14 +361,12 @@
       if(e&&e.button!==undefined&&e.button!==0)return;
       if(!startBlink())return;
       activePointer=e&&e.pointerId!==undefined?e.pointerId:'touch';
-      if(e&&e.pointerId!==undefined){try{btn.setPointerCapture(e.pointerId);}catch(_){}}
      };
      const finish=e=>{
       prevent(e);
       if(activePointer===null)return;
       if(e&&e.pointerId!==undefined&&activePointer!==e.pointerId)return;
       activePointer=null;
-      suppressClickUntil=Date.now()+900;
       releaseBlink();
      };
      const cancel=e=>{
@@ -371,27 +374,31 @@
       if(activePointer===null)return;
       if(e&&e.pointerId!==undefined&&activePointer!==e.pointerId)return;
       activePointer=null;
-      suppressClickUntil=Date.now()+900;
       cancelBlink();
      };
      if(root.PointerEvent){
       btn.addEventListener('pointerdown',begin,{passive:false});
-      btn.addEventListener('pointerup',finish,{passive:false});
-      btn.addEventListener('pointercancel',cancel,{passive:false});
-      btn.addEventListener('lostpointercapture',cancel,{passive:false});
+      root.document.addEventListener('pointerup',finish,{capture:true,passive:false});
+      root.document.addEventListener('pointercancel',cancel,{capture:true,passive:false});
      }else{
-      btn.addEventListener('touchstart',e=>begin(e),{passive:false});
-      btn.addEventListener('touchend',e=>finish(e),{passive:false});
-      btn.addEventListener('touchcancel',e=>cancel(e),{passive:false});
+      btn.addEventListener('touchstart',begin,{passive:false});
+      root.document.addEventListener('touchend',finish,{capture:true,passive:false});
+      root.document.addEventListener('touchcancel',cancel,{capture:true,passive:false});
      }
-     btn.addEventListener('contextmenu',e=>e.preventDefault());
-     btn.addEventListener('click',e=>{
-      e.preventDefault();
-      // Pointer/touch gestures are handled only by their matching down/up pair.
-      // Keep a full-charge fallback for keyboard or click-only activation.
-      if(Date.now()<suppressClickUntil||e.detail!==0)return;
-      if(startBlink()){const q=state();q.blinkCharge=CONFIG.blinkChargeSeconds;releaseBlink();}
+     btn.addEventListener('keydown',e=>{
+      if(e.key!==' '&&e.key!=='Enter')return;
+      prevent(e);
+      if(keyboardActive)return;
+      if(startBlink())keyboardActive=true;
      });
+     btn.addEventListener('keyup',e=>{
+      if(e.key!==' '&&e.key!=='Enter')return;
+      prevent(e);
+      if(!keyboardActive)return;
+      keyboardActive=false;
+      releaseBlink();
+     });
+     btn.addEventListener('contextmenu',e=>e.preventDefault());
     }else btn.addEventListener('click',()=>{
      if(id==='nurseAmpule')fireAmpule();
      else if(id==='nurseAdrenaline')useAdrenaline();
