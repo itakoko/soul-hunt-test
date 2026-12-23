@@ -328,7 +328,7 @@
   let btn=root.document.getElementById(id);
   if(!btn){
    btn=root.document.createElement('button');btn.id=id;btn.type='button';
-   btn.style.cssText='position:relative;inset:auto;width:100%;min-width:0;min-height:42px;box-sizing:border-box;padding:5px 6px;border-radius:10px;background:linear-gradient(145deg,#304f67,#172d42);border:1px solid #8fc7e4;color:#fff;font-weight:800;font-size:10px;line-height:1.15;touch-action:none;white-space:normal;';
+   btn.style.cssText='position:relative;inset:auto;width:100%;min-width:0;min-height:42px;box-sizing:border-box;padding:5px 6px;border-radius:10px;background:linear-gradient(145deg,#304f67,#172d42);border:1px solid #8fc7e4;color:#fff;font-weight:800;font-size:10px;line-height:1.15;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:normal;';
    btn.textContent=label;panel.appendChild(btn);
   }
   return btn;
@@ -354,50 +354,51 @@
     if(id==='nurseBlink'){
      let activePointer=null,keyboardActive=false;
      const prevent=e=>{if(e&&e.cancelable)e.preventDefault();};
-     const begin=e=>{
+     const begin=(e,kind)=>{
       prevent(e);
       if(activePointer!==null)return;
       if(e&&e.isPrimary===false)return;
       if(e&&e.button!==undefined&&e.button!==0)return;
       if(!startBlink())return;
-      activePointer=e&&e.pointerId!==undefined?e.pointerId:'touch';
+      activePointer={kind,id:e&&e.pointerId!==undefined?e.pointerId:'active'};
+      btn.setAttribute('aria-pressed','true');
      };
-     const finish=e=>{
+     const finish=(e,kind)=>{
       prevent(e);
       if(activePointer===null)return;
-      if(e&&e.pointerId!==undefined&&activePointer!==e.pointerId)return;
-      activePointer=null;
-      releaseBlink();
+      if(kind&&activePointer.kind!==kind)return;
+      if(e&&e.pointerId!==undefined&&activePointer.id!==e.pointerId)return;
+      activePointer=null;btn.setAttribute('aria-pressed','false');releaseBlink();
      };
-     const cancel=e=>{
+     const cancel=(e,kind)=>{
       prevent(e);
       if(activePointer===null)return;
-      if(e&&e.pointerId!==undefined&&activePointer!==e.pointerId)return;
-      activePointer=null;
-      cancelBlink();
+      if(kind&&activePointer.kind!==kind)return;
+      if(e&&e.pointerId!==undefined&&activePointer.id!==e.pointerId)return;
+      activePointer=null;btn.setAttribute('aria-pressed','false');cancelBlink();
      };
-     if(root.PointerEvent){
-      btn.addEventListener('pointerdown',begin,{passive:false});
-      root.document.addEventListener('pointerup',finish,{capture:true,passive:false});
-      root.document.addEventListener('pointercancel',cancel,{capture:true,passive:false});
-     }else{
-      btn.addEventListener('touchstart',begin,{passive:false});
-      root.document.addEventListener('touchend',finish,{capture:true,passive:false});
-      root.document.addEventListener('touchcancel',cancel,{capture:true,passive:false});
-     }
+     // Support pointer, touch, and mouse input independently. The active-input
+     // guard prevents duplicate starts when a browser emits compatibility events.
+     btn.addEventListener('pointerdown',e=>begin(e,'pointer'),{capture:true,passive:false});
+     root.document.addEventListener('pointerup',e=>finish(e,'pointer'),{capture:true,passive:false});
+     root.document.addEventListener('pointercancel',e=>cancel(e,'pointer'),{capture:true,passive:false});
+     btn.addEventListener('touchstart',e=>begin(e,'touch'),{capture:true,passive:false});
+     root.document.addEventListener('touchend',e=>finish(e,'touch'),{capture:true,passive:false});
+     root.document.addEventListener('touchcancel',e=>cancel(e,'touch'),{capture:true,passive:false});
+     btn.addEventListener('mousedown',e=>begin(e,'mouse'),{capture:true,passive:false});
+     root.document.addEventListener('mouseup',e=>finish(e,'mouse'),{capture:true,passive:false});
      btn.addEventListener('keydown',e=>{
       if(e.key!==' '&&e.key!=='Enter')return;
-      prevent(e);
-      if(keyboardActive)return;
-      if(startBlink())keyboardActive=true;
+      prevent(e);if(keyboardActive)return;
+      if(startBlink()){keyboardActive=true;btn.setAttribute('aria-pressed','true');}
      });
      btn.addEventListener('keyup',e=>{
       if(e.key!==' '&&e.key!=='Enter')return;
-      prevent(e);
-      if(!keyboardActive)return;
-      keyboardActive=false;
-      releaseBlink();
+      prevent(e);if(!keyboardActive)return;
+      keyboardActive=false;btn.setAttribute('aria-pressed','false');releaseBlink();
      });
+     // A synthetic click must never trigger an instant/full-distance blink.
+     btn.addEventListener('click',e=>e.preventDefault());
      btn.addEventListener('contextmenu',e=>e.preventDefault());
     }else btn.addEventListener('click',()=>{
      if(id==='nurseAmpule')fireAmpule();
