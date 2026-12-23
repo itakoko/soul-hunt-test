@@ -258,10 +258,10 @@ test('blink dash moves continuously through walls and damages survivors along it
  env.root.__SH_NURSE_BRIDGE__.wallBlocked=()=>true;
  assert.equal(env.api.blinkTo(1,0,1),true);
  assert.equal(env.HN.x,0,'dash starts at its origin');
- env.runtime.hooks.update({dt:.08});
+ env.runtime.hooks.update({dt:.16});
  assert.ok(env.HN.x>0&&env.HN.x<300,'dash advances over time');
  assert.equal(survivor.hp,1.5,'survivor takes 0.5 damage while crossed');
- env.runtime.hooks.update({dt:.3});
+ env.runtime.hooks.update({dt:.2});
  assert.equal(env.HN.x,300,'dash passes through the wall and reaches destination');
  assert.equal(env.api.getState().blinkDash,null);
 });
