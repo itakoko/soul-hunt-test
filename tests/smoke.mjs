@@ -81,11 +81,13 @@ async function checkHomeCharacterShop() {
     const afterAmpule = survivor.hp;
     survivor.hitInvuln = 0; hunter.stun = 0;
     const blinked = api.blinkTo(1, 0, 1);
-    return { fired, blinked, afterAmpule, afterBlink: survivor.hp };
+    const atStart = hunter.x === start.x;
+    api.update(.4);
+    return { fired, blinked, atStart, afterAmpule, afterBlink: survivor.hp, reached: hunter.x > start.x + 250 };
   });
   if (damageCheck.error) throw new Error(damageCheck.error);
   if (!damageCheck.fired || damageCheck.afterAmpule !== 1.5) throw new Error("Signal ampule should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
-  if (!damageCheck.blinked || damageCheck.afterBlink !== 1) throw new Error("Blink should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
+  if (!damageCheck.blinked || !damageCheck.atStart || !damageCheck.reached || damageCheck.afterBlink !== 1) throw new Error("Blink should apply 0.5 in-game damage: " + JSON.stringify(damageCheck));
   const blinkInputCheck = await page.evaluate(async () => {
     const api = window.SoulHuntNurse, bridge = window.__SH_NURSE_BRIDGE__;
     const button = document.getElementById("nurseBlink");
