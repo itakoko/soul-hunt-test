@@ -48,6 +48,8 @@ test('blink damages each survivor it crosses by exactly 0.5 HP per blink',()=>{
   assert.equal(survivor.hp,1.5);
   assert.equal(env.events.filter(e=>e.type==='damage').length,1);
   assert.equal(env.events[0].amount,.5);
+  assert.equal(env.HN.x,0,'blink should not teleport immediately');
+  env.runtime.hooks.update({dt:.34});
   assert.equal(env.HN.x,300);
   assert.equal(env.api.getState().blinkCharges,1);
   env.HN.stun=0;
@@ -65,7 +67,11 @@ test('blink charge is 1.2 seconds and release uses the charged distance',()=>{
   env.runtime.hooks.update({dt:1.2});
   assert.equal(n.blinkCharge,1.2);
   assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,0,'release starts a dash');
+  assert.ok(n.blinkDash);
+  env.runtime.hooks.update({dt:.34});
   assert.equal(env.HN.x,300);
+  assert.equal(n.blinkDash,null);
   assert.equal(n.blinkCharging,false);
   assert.equal(n.blinkCharge,0);
 });
@@ -186,6 +192,10 @@ test('blink starts only when ready and travels a distance proportional to held c
   env.runtime.hooks.update({dt:.6});
   assert.equal(n.blinkCharge,.6);
   assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,0);
+  env.runtime.hooks.update({dt:.23});
+  assert.equal(env.HN.x,0);
+  env.runtime.hooks.update({dt:.23});
   assert.ok(Math.abs(env.HN.x-202.5)<.001);
   assert.equal(n.blinkCharging,false);
   env.HN.stun=1;
@@ -209,11 +219,15 @@ test('first and second blink both use the same long-press charge path',()=>{
   assert.equal(env.api.startBlink(),true);
   env.advance(1200);
   assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,0);
+  env.runtime.hooks.update({dt:.34});
   assert.equal(env.HN.x,300);
   env.HN.stun=0;
   assert.equal(env.api.startBlink(),true);
   env.advance(600);
   assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,300);
+  env.runtime.hooks.update({dt:.23});
   assert.ok(Math.abs(env.HN.x-502.5)<.001);
   assert.equal(n.blinkCharges,0);
 });
@@ -227,4 +241,18 @@ test('cancelled blink charge does not move the hunter or consume a charge',()=>{
   assert.equal(env.HN.x,0);
   assert.equal(n.blinkCharges,2);
   assert.equal(n.blinkCharging,false);
+});
+
+test('blink dash moves continuously through walls and damages survivors along its path',()=>{
+ const survivor={id:'wallTarget',x:140,y:0,hp:2,alive:true};
+ const env=setup({survivors:[survivor]});
+ env.root.__SH_NURSE_BRIDGE__.wallBlocked=()=>true;
+ assert.equal(env.api.blinkTo(1,0,1),true);
+ assert.equal(env.HN.x,0,'dash starts at its origin');
+ env.runtime.hooks.update({dt:.08});
+ assert.ok(env.HN.x>0&&env.HN.x<300,'dash advances over time');
+ assert.equal(survivor.hp,1.5,'survivor takes 0.5 damage while crossed');
+ env.runtime.hooks.update({dt:.3});
+ assert.equal(env.HN.x,300,'dash passes through the wall and reaches destination');
+ assert.equal(env.api.getState().blinkDash,null);
 });
