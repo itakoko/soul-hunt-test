@@ -7168,13 +7168,13 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   // テストサーバーは全キャラクター解放済みのため購入確認を行わない。
   if(window.__SH_TEST_SERVER__===true)return original.apply(this,arguments);
   let side,id,owned;
-  if(window.playerRole==='hunter'){
+  if(playerRole==='hunter'){
    side='hunter';
-   id=['flab','ivy','idora','marie','nurse'].includes(hunterId)?hunterId:window.hunterVisual;
+   id=['flab','ivy','idora','marie','nurse'].includes(hunterId)?hunterId:hunterVisual;
    owned=window.__shBeginnerOwnedHunters;
-  }else if(window.playerRole==='survivor'){
+  }else if(playerRole==='survivor'){
    side='survivor';
-   id=window.survivorVisual;
+   id=survivorVisual;
    owned=window.__shBeginnerOwnedSurvivors;
   }else{
    return original.apply(this,arguments);
