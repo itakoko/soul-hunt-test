@@ -8,7 +8,7 @@ assert.ok(match,'ownership guard script is installed');
 function setup({role='hunter',hunter='nurse',survivor='itako',ownedHunters=[],ownedSurvivors=['itako'],testServer=false}={}){
  const msg={textContent:'',style:{}};let starts=0;
  const window={playerRole:role,hunterVisual:hunter,survivorVisual:survivor,__shBeginnerOwnedHunters:ownedHunters,__shBeginnerOwnedSurvivors:ownedSurvivors,__SH_TEST_SERVER__:testServer,startMatch(){starts++;return 'started';}};
- vm.runInNewContext(match[1],{window,document:{getElementById:id=>id==='msg'?msg:null},console});
+ vm.runInNewContext(match[1],{playerRole:role,hunterVisual:hunter,survivorVisual:survivor,window,document:{getElementById:id=>id==='msg'?msg:null},console});
  return {window,msg,get starts(){return starts;}};
 }
 test('unowned hunter is blocked and purchase message is shown',()=>{const e=setup({ownedHunters:['flab','ivy']});assert.equal(e.window.startMatch('nurse'),false);assert.equal(e.starts,0);assert.match(e.msg.textContent,/所持していません/);assert.match(e.msg.textContent,/購入してください/);});
