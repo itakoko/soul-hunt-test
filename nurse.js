@@ -103,14 +103,25 @@
   }
   return true;
  }
+ function startBlink(){
+  const n=state(),b=bridge(),h=b&&b.hunter();
+  if(!n||!b||!h||!human()||!active()||n.blinkCharges<=0||n.blinkCd>0||h.stun>0)return false;
+  n.blinkCharging=true;
+  n.blinkCharge=0;
+  return true;
+ }
+ function cancelBlink(){
+  const n=state();if(!n)return false;
+  n.blinkCharging=false;n.blinkCharge=0;return true;
+ }
  function releaseBlink(){
   const n=state(),b=bridge(),h=b&&b.hunter();
   if(!n||!b||!h||!n.blinkCharging)return false;
-  n.blinkCharging=false;
-  const ratio=clamp(n.blinkCharge/CONFIG.blinkChargeSeconds,.1,1);
-  n.blinkCharge=0;
+  const charged=clamp(n.blinkCharge/CONFIG.blinkChargeSeconds,0,1);
+  n.blinkCharging=false;n.blinkCharge=0;
+  if(charged<.04)return false;
   const f=facing();
-  return blinkTo(f.x,f.y,ratio);
+  return blinkTo(f.x,f.y,charged);
  }
  function fireAmpule(dx,dy){
   const n=state(),b=bridge();if(!n||!b||!active()||n.ampules<=0||n.ampuleCd>0)return false;
@@ -336,19 +347,22 @@
    if(!btn.dataset.shNurseBound){
     btn.dataset.shNurseBound='1';
     if(id==='nurseBlink'){
-     const start=e=>{e.preventDefault();if(!human())return;const q=state();if(!q||q.blinkCharges<=0||q.blinkCd>0)return;q.blinkCharging=true;q.blinkCharge=0;try{btn.setPointerCapture(e.pointerId);}catch(_){}};
-     const end=e=>{if(e)e.preventDefault();releaseBlink();};
-     let pointerStarted=false,lastPointerEnd=0;
-     btn.addEventListener('pointerdown',e=>{pointerStarted=true;start(e);});
-     btn.addEventListener('pointerup',e=>{lastPointerEnd=Date.now();end(e);});
-     btn.addEventListener('pointercancel',e=>{lastPointerEnd=Date.now();end(e);});
+     let lastPointerEnd=0,touchStarted=false;
+     const start=e=>{if(e&&e.cancelable)e.preventDefault();if(startBlink()&&e&&e.pointerId!==undefined){try{btn.setPointerCapture(e.pointerId);}catch(_){}}};
+     const end=e=>{if(e&&e.cancelable)e.preventDefault();lastPointerEnd=Date.now();releaseBlink();};
+     btn.addEventListener('pointerdown',start);
+     btn.addEventListener('pointerup',end);
+     btn.addEventListener('pointercancel',()=>{lastPointerEnd=Date.now();cancelBlink();});
      btn.addEventListener('lostpointercapture',()=>{const q=state();if(q&&q.blinkCharging)releaseBlink();});
+     btn.addEventListener('touchstart',e=>{if(touchStarted)return;touchStarted=true;start(e);},{passive:false});
+     btn.addEventListener('touchend',e=>{touchStarted=false;end(e);},{passive:false});
+     btn.addEventListener('touchcancel',()=>{touchStarted=false;cancelBlink();});
      btn.addEventListener('contextmenu',e=>e.preventDefault());
      btn.addEventListener('click',e=>{
       e.preventDefault();
-      if(Date.now()-lastPointerEnd<650)return;
-      const q=state();if(!human()||!q||q.blinkCharges<=0||q.blinkCd>0)return;
-      q.blinkCharging=false;q.blinkCharge=0;blinkTo(facing().x,facing().y,1);
+      if(Date.now()-lastPointerEnd<700)return;
+      // Click-only input fallback: perform a full, clearly indicated charge.
+      if(startBlink()){const q=state();q.blinkCharge=CONFIG.blinkChargeSeconds;releaseBlink();}
      });
     }else btn.addEventListener('click',()=>{
      if(id==='nurseAmpule')fireAmpule();
@@ -398,7 +412,7 @@
   runtime.register('hunter',ID,'aiDecision',aiDecision);
   runtime.register('hunter',ID,'aiCombat',aiCombat);
   runtime.registerControl('hunter',ID,'hAttack',()=>{const b=bridge();return !!(b&&b.attack());});
-  runtime.registerControl('hunter',ID,'nurseBlinkStart',()=>{const n=state();if(n){n.blinkCharging=true;n.blinkCharge=0;}});
+  runtime.registerControl('hunter',ID,'nurseBlinkStart',startBlink);
   runtime.registerControl('hunter',ID,'nurseBlinkRelease',releaseBlink);
   runtime.registerControl('hunter',ID,'nurseAmpule',fireAmpule);
   runtime.registerControl('hunter',ID,'nurseAdrenaline',useAdrenaline);
@@ -425,5 +439,5 @@
   if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
  }else register();
- root.SoulHuntNurse=Object.freeze({CONFIG,getState:state,blinkTo,releaseBlink,fireAmpule,useAdrenaline,castMist,silence,update,aiDecision,aiCombat});
+ root.SoulHuntNurse=Object.freeze({CONFIG,getState:state,blinkTo,startBlink,cancelBlink,releaseBlink,fireAmpule,useAdrenaline,castMist,silence,update,aiDecision,aiCombat});
 })(window);
