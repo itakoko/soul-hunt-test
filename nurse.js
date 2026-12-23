@@ -488,7 +488,7 @@
  function register(){
   if(!runtime)return;
   runtime.register('hunter',ID,'enter',()=>{
-   const b=bridge(),h=b&&b.hunter();if(h)h.nurse=fresh();
+   const b=bridge(),h=b&&b.hunter();if(h){h.nurse=fresh();h._shNurseBlinkDashing=false;}
   });
   runtime.register('hunter',ID,'update',({dt})=>update(dt));
   runtime.register('hunter',ID,'render',()=>render());
