@@ -194,8 +194,6 @@ test('blink starts only when ready and travels a distance proportional to held c
   assert.equal(env.api.releaseBlink(),true);
   assert.equal(env.HN.x,0);
   env.runtime.hooks.update({dt:.23});
-  assert.equal(env.HN.x,0);
-  env.runtime.hooks.update({dt:.23});
   assert.ok(Math.abs(env.HN.x-202.5)<.001);
   assert.equal(n.blinkCharging,false);
   env.HN.stun=1;
@@ -208,6 +206,8 @@ test('held time is measured even if the game update loop misses a frame',()=>{
   assert.equal(env.api.startBlink(),true);
   env.advance(600);
   assert.equal(env.api.releaseBlink(),true);
+  assert.equal(env.HN.x,0);
+  env.runtime.hooks.update({dt:.23});
   assert.ok(Math.abs(env.HN.x-202.5)<.001);
   assert.equal(n.blinkCharges,1);
   assert.equal(n.blinkCharging,false);
