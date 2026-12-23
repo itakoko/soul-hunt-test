@@ -9,7 +9,7 @@
  const CONFIG=Object.freeze({
   id:ID,name:'ナース',price:4508,testServerPrice:0,
   blinkChargeSeconds:2.8,blinkCharges:2,blinkPresence2Charges:3,blinkChainStuns:[1.4,1.9,2.3],
-  blinkCooldown:7,blinkChainWindow:3,blinkRange:300,
+  blinkCooldown:7,blinkChainWindow:1.5,blinkRange:300,
   ampules:3,ampuleRange:456,ampuleInterval:4,ampuleRecharge:12,
   ampuleDamage:.5,blinkDamage:.5,slowSeconds:1.5,
   adrenalineDuration:12,adrenalineCooldown:22,
@@ -19,6 +19,7 @@
  const fresh=()=>({
   blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,
   blinkCharge:0,blinkCharging:false,blinkChargeStartedAt:0,blinkSerial:0,blinkMaxApplied:false,blinkDash:null,
+  blinkAttackUntil:0,blinkStunUntil:0,
   ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],
   adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],
   silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,
@@ -74,7 +75,7 @@
  function blinkRange(){const b=bridge();return CONFIG.blinkRange*(b&&b.presence()>=2?1.3:1);}
  function finishBlinkChain(h,n){
   const count=Math.min(3,Math.max(0,Number(n.blinkChainCount)||0));
-  if(count>0){const stun=CONFIG.blinkChainStuns[count-1];h.stun=Math.max(Number(h.stun)||0,stun);}
+  if(count>0){const stun=CONFIG.blinkChainStuns[count-1];h.stun=Math.max(Number(h.stun)||0,stun);n.blinkStunUntil=now()+stun*1000;}
   n.blinkChainCount=0;n.blinkChainUntil=0;
  }
  function blinkTo(dx,dy,charge=1){
@@ -117,6 +118,8 @@
   }
   if(dash.travelled>=dash.total-.01){
    h.x=dash.end.x;h.y=dash.end.y;h._shNurseBlinkDashing=false;n.blinkDash=null;
+   // A blink attack can be started for one second after the dash has fully ended.
+   n.blinkAttackUntil=now()+1000;
    // No stun between chained blinks. Apply one recovery stun only after the
    // chain has ended, based on the number of blinks used in that chain.
    if(n.blinkCharges<=0)finishBlinkChain(h,n);
@@ -220,6 +223,8 @@
   n.adrenalineCd=Math.max(0,n.adrenalineCd-step);
   n.mistCd=Math.max(0,n.mistCd-step);
   n.silenceCd=Math.max(0,n.silenceCd-step);
+  if(n.blinkAttackUntil&&now()>n.blinkAttackUntil)n.blinkAttackUntil=0;
+  if(n.blinkStunUntil&&now()>n.blinkStunUntil)n.blinkStunUntil=0;
   if(n.blinkChainUntil&&now()>n.blinkChainUntil&&!n.blinkCharging&&!n.blinkDash){
    if(n.blinkCharges>0){n.blinkCharges=0;n.blinkCd=CONFIG.blinkCooldown;}
    finishBlinkChain(h,n);
@@ -336,6 +341,21 @@
   const project=p=>({x:(p.x-cam.cx)*cam.zoom,y:(p.y-cam.cy)*cam.zoom});
   const h=b.hunter(),hp=project(h);
   drawNurse(overlayCtx,hp.x,hp.y,cam.zoom,0);
+  const effectTime=now(),pulse=.5+.5*Math.sin(effectTime/145);
+  if(n.blinkStunUntil>effectTime){
+   overlayCtx.save();overlayCtx.shadowColor='rgba(255,174,82,.95)';overlayCtx.shadowBlur=18;
+   overlayCtx.strokeStyle='rgba(255,190,105,'+(.72+.25*pulse)+')';overlayCtx.lineWidth=3;
+   overlayCtx.beginPath();overlayCtx.arc(hp.x,hp.y,27*cam.zoom+pulse*4,0,Math.PI*2);overlayCtx.stroke();
+   overlayCtx.strokeStyle='rgba(255,225,165,.8)';overlayCtx.lineWidth=1.5;overlayCtx.beginPath();overlayCtx.arc(hp.x,hp.y,34*cam.zoom+pulse*5,0,Math.PI*2);overlayCtx.stroke();
+   overlayCtx.fillStyle='#ffe0a6';overlayCtx.font='bold 12px sans-serif';overlayCtx.textAlign='center';overlayCtx.fillText('硬直',hp.x,hp.y-47*cam.zoom);overlayCtx.restore();
+  }
+  if(n.adrenalineUntil>effectTime){
+   overlayCtx.save();overlayCtx.shadowColor='rgba(91,210,255,.95)';overlayCtx.shadowBlur=20;
+   overlayCtx.strokeStyle='rgba(111,221,255,'+(.68+.3*pulse)+')';overlayCtx.lineWidth=2.5;
+   overlayCtx.beginPath();overlayCtx.arc(hp.x,hp.y,23*cam.zoom+pulse*7,0,Math.PI*2);overlayCtx.stroke();
+   overlayCtx.strokeStyle='rgba(255,220,130,.85)';overlayCtx.lineWidth=1.5;overlayCtx.beginPath();overlayCtx.arc(hp.x,hp.y,39*cam.zoom+pulse*5,0,Math.PI*2);overlayCtx.stroke();
+   overlayCtx.fillStyle='#b9efff';overlayCtx.font='bold 11px sans-serif';overlayCtx.textAlign='center';overlayCtx.fillText('強心剤 '+Math.max(0,(n.adrenalineUntil-effectTime)/1000).toFixed(1)+'秒',hp.x,hp.y-54*cam.zoom);overlayCtx.restore();
+  }
   overlayCtx.fillStyle='#fff';overlayCtx.font='bold 13px sans-serif';overlayCtx.textAlign='center';overlayCtx.fillText(h.aiAccountName||'ナース',hp.x,hp.y-39);
   if(human()&&n.blinkCharging){
    const f=facing(),length=blinkRange()*clamp(n.blinkCharge/CONFIG.blinkChargeSeconds,0,1);
