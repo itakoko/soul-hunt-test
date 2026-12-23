@@ -1261,7 +1261,7 @@ async function checkTrialAIHunterCharacterSync() {
         const blinkContext = {a:{skillCD:0},target:S,near:280,skillUse:0,handled:false};
         runtime?.dispatchFor("hunter","nurse","aiDecision",0.1,blinkContext);
         const charging = window.SoulHuntNurse?.getState()?.aiBlinkCharging === true;
-        window.SoulHuntNurse?.update(1.2);
+        window.SoulHuntNurse?.update(2.8);
         window.SoulHuntNurse?.update(0.4);
         const blinkState = window.SoulHuntNurse?.getState();
         window.__nurseAIBlinkTriggered = blinkContext.handled === true && charging &&
