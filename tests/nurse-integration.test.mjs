@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../nurse.js', import.meta.url), 'utf8');
+const indexSource = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 function setup({survivors=[],presence=0}={}){
   let clock=1000;
@@ -28,6 +29,14 @@ function setup({survivors=[],presence=0}={}){
   return {api:root.SoulHuntNurse,root,runtime,HN,events,survivors,
     advance(ms){clock+=ms;},setPresence(v){currentPresence=v;}};
 }
+
+
+test('Nurse blink attack uses 1.5 damage and 3.2 second hit recovery',()=>{
+  assert.match(indexSource,/resolveHunterAttack\(targetId,originX,originY,dirX,dirY,isNurseBlinkAttack=false\)/);
+  assert.match(indexSource,/applyHunterDamage\(target,1\.5\)/);
+  assert.match(indexSource,/a\.nurseBlinkAttack&&a\.hitConfirmed\)a\.recovery=3\.2/);
+  assert.match(indexSource,/HN\._shNurseBlinkDashing\)return false/);
+});
 
 test('registers an isolated hunter runtime without replacing shared input or movement',()=>{
   const env=setup();
