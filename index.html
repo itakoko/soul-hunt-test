@@ -2312,8 +2312,10 @@ if(HN.skillTimer<=0 && !HN.soul){
        if(near<=90){
          hunterAIState().waypoint=null;hunterAIState().stuck=0;
          window.soulHuntTeamState?.tryHunterSeat?.();
-       }else if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,hunterAIState());
-       else aiMoveSmart(HN,target,speed,dt,hunterAIState());
+       }else if(!(hunterVisual==='nurse'&&HN.nurse?.blinkDash)){
+         if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,hunterAIState());
+         else aiMoveSmart(HN,target,speed,dt,hunterAIState());
+       }
      }else if(near<=closeRadius*.8){
        // 座標が重なると接近方向がゼロになる。サバイバーの移動方向を優先し、
        // 不明なら現在の向きを使って、予測地点の少し手前へ回り込む。
@@ -4108,6 +4110,9 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 window.__SH_NURSE_BRIDGE__=Object.freeze({
  state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,
  survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},
+ carrying:()=>!!window.soulHuntTeamState?.isHunterCarrying?.(),
+ chairTarget:()=>window.soulHuntTeamState?.getHunterChairTarget?.()||null,
+ isRescueThreat:v=>!!v&&chairs.some(ch=>!!ch.occupant&&d(v,ch)<320),
  map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),attack:()=>hunterAttack(),
  wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),
  returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}}
@@ -5946,7 +5951,21 @@ if(typeof oldHunterDecision==='function'){
  window.aiHunterDecision=function(dt){
   const t=TEAM();
   if(state==='play'&&playerRole==='survivor'&&t){
-   if(t.isHunterCarrying()){if(hunterAIState()&&!hunterAIState().carryingRoute){hunterAIState().waypoint=null;hunterAIState().sideUntil=0;hunterAIState().stuck=0;hunterAIState().carryingRoute=true;}t.tryHunterSeat();return;}if(hunterAIState())hunterAIState().carryingRoute=false;
+   if(t.isHunterCarrying()){
+    const ai=hunterAIState();
+    if(ai&&!ai.carryingRoute){ai.waypoint=null;ai.sideUntil=0;ai.stuck=0;ai.carryingRoute=true;}
+    if(hunterVisual==='nurse'&&ai){
+     ai.nurseCarryDecision=Math.max(0,(Number(ai.nurseCarryDecision)||0)-Math.max(0,Number(dt)||0));
+     if(ai.nurseCarryDecision<=0){
+      ai.nurseCarryDecision=.2;
+      const chair=t.getHunterChairTarget();
+      if(chair)window.SoulHuntCharacterRuntime?.dispatchFor?.('hunter','nurse','aiDecision',dt,{a:ai,target:chair,near:d(HN,chair),skillUse:Number(ai.profile?.traits?.skillUse)||.5,carrying:true,handled:false});
+     }
+    }
+    if(!(hunterVisual==='nurse'&&HN.nurse?.blinkDash))t.tryHunterSeat();
+    return;
+   }
+   if(hunterAIState())hunterAIState().carryingRoute=false;
    const objective=t.getHunterObjective();
    if(objective&&objective.target){t.tryHunterPickup();return;}
    const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
