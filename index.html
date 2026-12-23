@@ -5121,13 +5121,14 @@ window.soulHuntTeamState={
     '👻 いたこ':['通常移動：'+sb.baseMove+' units/s','魂移動：'+sb.soulMove+' units/s','解読：通常速度（100%まで約'+sec(sb.decodeRate.itako)+'秒）','魂力：移動中 毎秒'+sb.soulDrainPerSecond+'消費'],
     '🎲 ギャンブラー':['通常移動：'+sb.baseMove+' units/s','成功強化：1段階ごと+'+(sb.gamblerStackMove*100)+'%（最大'+sb.gamblerMaxStacks+'段階・最大+'+(sb.gamblerStackMove*sb.gamblerMaxStacks*100)+'%）','失敗中：移動速度-'+((1-sb.gamblerFailureMove)*100)+'%','解読：通常速度（約'+sec(sb.decodeRate.gambler)+'秒）'],
     '🩺 医師':['通常移動：'+(sb.baseMove*sb.doctorMove)+' units/s（-'+((1-sb.doctorMove)*100)+'%）','解読：+'+((sb.decodeRate.doctor-1)*100)+'%（100%まで約'+sec(sb.decodeRate.doctor)+'秒）','鎮静剤：最大4回・各0.5 HP回復'],
-    '傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回'],
+    '🛡️ 傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回'],
     '🧭 旅人':['通常移動：'+sb.baseMove+' units/s','ハンター接近時：移動速度+5%','被弾後：移動速度+17%（2秒）','チェイス強化：15秒ごと+3%、最大+15%','解読：チェイス強化に応じ最大+15%'],
     '🕯️ 灯守（ともり）':['通常移動：'+sb.baseMove+' units/s','味方移動速度：+10%（15秒）','味方解読速度：+10%（30秒）','補助クールタイム：40秒'],
     '🎩 マジシャン':['通常移動：'+sb.baseMove+' units/s','解読：-8%（100%まで約'+sec(.92)+'秒）','ステッキ：1試合3回','ワープ後：透明化2秒・移動速度+15%','クールタイム：10秒'],
     '🔮 集め人':['通常移動：'+sb.baseMove+' units/s','収集：最大10個','収集1個ごと：解読速度+2%（最大+20%）','進捗50%以上：追加解読速度+10%','魂状態でも解読を継続'],
     '🏉 オフェンス':['通常移動：'+sb.baseMove+' units/s','タックル移動：260 units/s・ボールがなくなるまで継続','ボール消費：毎秒9%','再使用クールタイム：5秒','解読：-20%（100%まで約'+sec(.8)+'秒）'],
-    '🌾 農家（サイラス・ヘイル）':['通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','棘の種：最大3個','棘の蔓の効果範囲：半径3.5m（直径7m）','播種クールタイム：10秒／補充：30秒ごとに1個','蔓の成長：8秒／赤い花の開花：20秒','ハンター減速：20%・1.2秒／開花時ノイズ：1.5秒','味方移動速度：+8%・1秒','板操作：+10%／板スタン：+0.2秒','窓乗り越え：-10%／解読：-10%']
+    '🌾 農家（サイラス・ヘイル）':['通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','棘の種：最大3個','棘の蔓の効果範囲：半径3.5m（直径7m）','播種クールタイム：10秒／補充：30秒ごとに1個','蔓の成長：8秒／赤い花の開花：20秒','ハンター減速：20%・1.2秒／開花時ノイズ：1.5秒','味方移動速度：+8%・1秒','板操作：+10%／板スタン：+0.2秒','窓乗り越え：-10%／解読：-10%'],
+    '⚡ ドパガキ（ノア・ショート）':['通常移動：'+sb.baseMove+' units/s','通常解読：+'+((sb.decodeRate.dopagagi-1)*100)+'%（100%まで約'+sec(sb.decodeRate.dopagagi)+'秒）','エナジー小瓶：追加解読+45%・12秒／最大3回','オーバードライブ：追加解読+90%・3秒／クールタイム28秒','魂の覗き見：魂化中にハンターの方角を5秒表示／クールタイム25秒','解読チェック免除','条件付き低下：負傷・チェア付近・ハンター接近中は解読+10%まで低下','板・窓操作速度-15%／救助時間+20%','魂が暗号機に接近中は本体の解読速度-10%']
    }[c.name]||[]):({
     '🟣 四魂師 フラバルー':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／攻撃後硬直：'+hb.recovery.toFixed(2)+'秒'],
     '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
@@ -5144,7 +5145,7 @@ window.soulHuntTeamState={
    if(c.type==='survivor'&&!stats.some(t=>t.startsWith('通常移動：')))stats.unshift('通常移動：'+sb.baseMove+' units/s（移動速度補正なし）');
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);
-   const skillHead=document.createElement('div');skillHead.className='sh-section';skillHead.textContent='Ⅲ　能力詳細・数値データ';el.appendChild(skillHead);
+   const skillHead=document.createElement('div');skillHead.className='sh-section';skillHead.textContent='Ⅳ　能力詳細・数値データ';el.appendChild(skillHead);
    c.skills.forEach((a,i)=>{const box=document.createElement('div');box.className='sh-skill';const b=document.createElement('b');b.textContent=(i+1)+'. '+a[0];const p=document.createElement('p');p.textContent=a[1];const stat=document.createElement('p');stat.textContent='数値・条件：'+a[2];box.append(b,p,stat);el.appendChild(box);});
    grid.appendChild(el);
   }catch(error){console.error('Soul Hunt encyclopedia entry render failed:',c?.name,error);}
