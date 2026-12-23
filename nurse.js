@@ -249,13 +249,16 @@
   if(b.presence()>=2&&n.silenceCd<=0&&silence()){a.skillCD=2.5;context.handled=true;return;}
   if(b.presence()>=1&&n.adrenalineCd<=0&&distance<360)useAdrenaline();
   if(b.presence()>=1&&n.mistCd<=0&&distance<260)castMist();
-  if(n.ampules>0&&n.ampuleCd<=0&&distance<=CONFIG.ampuleRange){
-   fireAmpule(dx,dy);a.skillCD=1.5;context.handled=true;return;
-  }
-  if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&distance>165&&distance<blinkRange()){
+  // Close enough to attack with the ampule? Keep that option for short range.
+  // At chase distance, prefer the blink before the AI closes the gap and loses
+  // the only useful opportunity to activate it.
+  if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&distance>190&&distance<=blinkRange()+150){
    const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
    n.aiBlinkCharging=true;n.aiBlinkCharge=0;a.skillCD=2;
-   context.handled=true;
+   context.handled=true;return;
+  }
+  if(n.ampules>0&&n.ampuleCd<=0&&distance<=CONFIG.ampuleRange){
+   fireAmpule(dx,dy);a.skillCD=1.5;context.handled=true;return;
   }
  }
  function aiCombat({context}){
