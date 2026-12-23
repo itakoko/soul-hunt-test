@@ -347,21 +347,49 @@
    if(!btn.dataset.shNurseBound){
     btn.dataset.shNurseBound='1';
     if(id==='nurseBlink'){
-     let lastPointerEnd=0,touchStarted=false;
-     const start=e=>{if(e&&e.cancelable)e.preventDefault();if(startBlink()&&e&&e.pointerId!==undefined){try{btn.setPointerCapture(e.pointerId);}catch(_){}}};
-     const end=e=>{if(e&&e.cancelable)e.preventDefault();lastPointerEnd=Date.now();releaseBlink();};
-     btn.addEventListener('pointerdown',start);
-     btn.addEventListener('pointerup',end);
-     btn.addEventListener('pointercancel',()=>{lastPointerEnd=Date.now();cancelBlink();});
-     btn.addEventListener('lostpointercapture',()=>{const q=state();if(q&&q.blinkCharging)releaseBlink();});
-     btn.addEventListener('touchstart',e=>{if(touchStarted)return;touchStarted=true;start(e);},{passive:false});
-     btn.addEventListener('touchend',e=>{touchStarted=false;end(e);},{passive:false});
-     btn.addEventListener('touchcancel',()=>{touchStarted=false;cancelBlink();});
+     let activePointer=null,suppressClickUntil=0;
+     const prevent=e=>{if(e&&e.cancelable)e.preventDefault();};
+     const begin=e=>{
+      prevent(e);
+      if(activePointer!==null)return;
+      if(e&&e.isPrimary===false)return;
+      if(e&&e.button!==undefined&&e.button!==0)return;
+      if(!startBlink())return;
+      activePointer=e&&e.pointerId!==undefined?e.pointerId:'touch';
+      if(e&&e.pointerId!==undefined){try{btn.setPointerCapture(e.pointerId);}catch(_){}}
+     };
+     const finish=e=>{
+      prevent(e);
+      if(activePointer===null)return;
+      if(e&&e.pointerId!==undefined&&activePointer!==e.pointerId)return;
+      activePointer=null;
+      suppressClickUntil=Date.now()+900;
+      releaseBlink();
+     };
+     const cancel=e=>{
+      prevent(e);
+      if(activePointer===null)return;
+      if(e&&e.pointerId!==undefined&&activePointer!==e.pointerId)return;
+      activePointer=null;
+      suppressClickUntil=Date.now()+900;
+      cancelBlink();
+     };
+     if(root.PointerEvent){
+      btn.addEventListener('pointerdown',begin,{passive:false});
+      btn.addEventListener('pointerup',finish,{passive:false});
+      btn.addEventListener('pointercancel',cancel,{passive:false});
+      btn.addEventListener('lostpointercapture',cancel,{passive:false});
+     }else{
+      btn.addEventListener('touchstart',e=>begin(e),{passive:false});
+      btn.addEventListener('touchend',e=>finish(e),{passive:false});
+      btn.addEventListener('touchcancel',e=>cancel(e),{passive:false});
+     }
      btn.addEventListener('contextmenu',e=>e.preventDefault());
      btn.addEventListener('click',e=>{
       e.preventDefault();
-      if(Date.now()-lastPointerEnd<700)return;
-      // Click-only input fallback: perform a full, clearly indicated charge.
+      // Pointer/touch gestures are handled only by their matching down/up pair.
+      // Keep a full-charge fallback for keyboard or click-only activation.
+      if(Date.now()<suppressClickUntil||e.detail!==0)return;
       if(startBlink()){const q=state();q.blinkCharge=CONFIG.blinkChargeSeconds;releaseBlink();}
      });
     }else btn.addEventListener('click',()=>{
