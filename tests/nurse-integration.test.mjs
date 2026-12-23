@@ -235,6 +235,11 @@ test('AI uses blink beyond the previous maximum target distance',()=>{
   assert.equal(env.api.getState().aiBlinkCharging,true);
 });
 
+test('Nurse bridge delegates rescue-threat checks to the team-state scope',()=>{
+  assert.match(indexSource,/isRescueThreat:v=>!!window\.soulHuntTeamState\?\.isRescueThreat\?\.\(v\)/);
+  assert.match(indexSource,/isRescueThreat\(v\)\{return !!v&&chairs\.some\(ch=>!!ch\.occupant&&d\(v,ch\)<320\);\}/);
+});
+
 test('AI uses blink to intercept a survivor approaching a chaired teammate',()=>{
   const survivor={id:'rescuer',x:150,y:0,hp:2,alive:true};
   const env=setup({survivors:[survivor]});
