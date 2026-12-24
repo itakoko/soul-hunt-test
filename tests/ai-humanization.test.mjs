@@ -49,12 +49,13 @@ test('stuck recovery never teleports the actor or bypasses the base collision mo
   assert.ok(calls.length <= 1);
 });
 
-test('detour memory is bounded and movement waits when no safe detour exists', () => {
+test('detour memory is bounded and movement falls back to the base navigator when no safe detour exists', () => {
   const { window, calls } = createAI(() => true);
   const actor = { x: 100, y: 100 };
   const state = {};
   window.aiMoveSmart(actor, { x: 180, y: 100 }, 100, .016, state);
-  assert.equal(calls.length, 0);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].target, { x: 180, y: 100 });
   assert.deepEqual(actor, { x: 100, y: 100 });
   assert.ok(!state._shHumanRecentPoints || state._shHumanRecentPoints.length <= 7);
 });
@@ -88,4 +89,14 @@ test('AI stuck recovery does not teleport actors or disable collision checks', (
   assert.doesNotMatch(source, /actor\.x\s*=\s*[^=]/);
   assert.doesNotMatch(source, /actor\.y\s*=\s*[^=]/);
   assert.match(source, /baseMove\.call\(this,actor,waypoint,speed,dt,state\)/);
+});
+
+
+test('AI without a waypoint keeps moving while the shared detour scan is throttled', () => {
+  const { window, calls } = createAI((x, y) => x > 40 && x < 200);
+  const actor = { x: 100, y: 100 };
+  const state = { _shHumanAvoidUntil: 0 };
+  window.aiMoveSmart(actor, { x: 180, y: 100 }, 100, .016, state);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].target, { x: 180, y: 100 });
 });
