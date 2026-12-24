@@ -255,11 +255,12 @@ async function checkKnightSurvivor() {
   if (!story.includes("地下室") || !story.includes("原初の母") || !story.includes("霧の記録庫")) {
     throw new Error("Knight story introduction is missing its cross-character foreshadowing");
   }
+  await page.waitForTimeout(1300);
   await page.locator("#sh-knight-story-archive").click();
   await page.waitForSelector("#sh-story-overlay", { state: "visible" });
   const archive = await page.locator("#sh-story-overlay").innerText();
   const registered = await page.evaluate(() => window.SoulHuntStory?.getCharacters().includes("knight"));
-  if (!registered || !archive.includes("騎士（ナイト）") || !archive.includes("マリー") || !archive.includes("原初の母")) {
+  if (!registered || !archive.includes("騎士（ナイト）") || !archive.includes("マリー") || !archive.includes("原初の母") || !archive.includes("城門の誓い")) {
     throw new Error("Knight was not registered in the shared progressive story archive");
   }
   await page.locator("#sh-story-close").click();
