@@ -30,6 +30,8 @@ test('Knight has the specified costs, cooldowns, durability and combo rules', ()
   assert.match(knight, /n<=Number\(v\.shKnightComboUntil/);
   assert.match(knight, /stage===2\?1:stage>=3\?2:0/);
   assert.match(knight, /stage>=3\?1\.35:stage===2\?1\.2:1/);
+  assert.match(knight, /durability\/2/);
+  assert.match(knight, /comboColor=stage>=3/);
   assert.match(knight, /v\.shKnightDurability=Math\.min\(MAX,[\s\S]*?\+70/);
 });
 
