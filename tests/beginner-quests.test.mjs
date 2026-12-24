@@ -11,7 +11,7 @@ test('beginner quests expose the six gameplay milestones and persistent account 
   for (const id of ['match_finished','cipher_completed','rescue_completed','heal_completed','hunter_hit','hunter_chair']) {
     assert.match(quests, new RegExp(id));
   }
-  assert.match(index, /beginner-quests\.js\?v=20261219-1/);
+  assert.match(index, /beginner-quests\.js\?v=20261224-knight-ticket-1/);
   assert.match(index, /初心者クエスト・キャラクター解放チケット/);
   assert.match(quests, /record_soul_hunt_beginner_quest_event/);
   assert.match(migration, /beginner_quest_progress jsonb/);
