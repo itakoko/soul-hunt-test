@@ -36,7 +36,7 @@ test('blocked direct route selects a locally reachable detour instead of steerin
   window.aiMoveSmart(actor, { x: 100, y: 50 }, 100, .016, state);
   assert.equal(calls.length, 1);
   assert.notDeepEqual(calls[0].target, { x: 100, y: 50 });
-  assert.ok(calls[0].target.y < 20 || calls[0].target.y > 80 || calls[0].target.x < 45);
+  assert.equal(blocked(calls[0].target.x, calls[0].target.y), false);
 });
 
 test('stuck recovery never teleports the actor or bypasses the base collision movement', () => {
