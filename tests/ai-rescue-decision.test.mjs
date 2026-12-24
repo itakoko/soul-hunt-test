@@ -69,11 +69,11 @@ test('AI rescue waits out a camping hunter attack and stages outside the strike 
   assert.match(indexSource, /target=window\.soulHuntTeamState\?\.getRescueApproachTarget\?\./);
 });
 
-test('AI rescue completion uses its character-adjusted rescue duration instead of a hardcoded 1.5 seconds', () => {
-  assert.match(indexSource, /rescuer\.rescueDuration=\(\(rescuer!==S\|\|playerRole==='hunter'\)\?0\.92:1\.5\)/);
-  assert.match(indexSource, /rescueProgress>=Math\.max\(\.55,Number\(rescuer\.rescueDuration\)\|\|1\.5\)/);
+test('AI and player rescues both require exactly 9.0 seconds, without character or perk speed modifiers', () => {
+  assert.match(indexSource, /rescuer\.rescueDuration=9\.0/);
+  assert.match(indexSource, /rescuer\.rescueProgress>=9\.0/);
+  assert.match(indexSource, /S\.rescueProgress\/9\.0/);
 });
-
 test('both normal AI rescue and the background rescue loop obey the safe-start policy', () => {
   assert.match(indexSource, /canStartRescue\?\.\(A,rescueTarget\)/);
   assert.match(indexSource, /canStartRescue\?\.\(v,\{occupant:ch\.occupant\}\)/);

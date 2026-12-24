@@ -38,14 +38,13 @@ test('Dopagagi decode bonuses and time windows are present', () => {
   assert.match(characters, /cps\.some\(q=>Math\.hypot\(S\.sx-q\.x,S\.sy-q\.y\)<180\)\)m\*=\.90/);
 });
 
-test('Dopagagi skips calibration checks and applies stated interaction penalties', () => {
+test('Dopagagi skips calibration checks and rescue time remains the shared 9.0 seconds', () => {
   assert.match(index, /survivorVisual==='dopagagi'\)\|\|actor\.role==='dopagagi'/);
   assert.match(index, /isDopagagi\?1\.15:1/);
-  assert.match(index, /rescuer\.rescueDuration=\(\(rescuer!==S\|\|playerRole==='hunter'\)\?0\.92:1\.5\)/);
-  assert.match(index, /\?1\.2:1\);/);
+  assert.match(index, /rescuer\.rescueDuration=9\.0/);
+  assert.match(index, /rescuer\.rescueProgress>=9\.0/);
   assert.match(characters, /shDopaBottlePenaltyUntil\)>now\)m\*=\.85/);
 });
-
 test('Dopagagi ability activations play a dedicated boost sound', () => {
   assert.match(index, /dopagagiBoost\(\)\{noiseSweep\(\.28,\.075,520,4200\);glide\(165,1180,\.34,'sawtooth'/);
   assert.match(characters, /useDopagagiBottle\(\)[\s\S]*?window\.soulHuntAudio\?\.play\('dopagagiBoost'\)/);
