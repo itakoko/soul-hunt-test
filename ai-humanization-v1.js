@@ -9,6 +9,7 @@
  root.__shAIHumanizationV1=true;
  const baseMove=root.aiMoveSmart;
  if(typeof baseMove!=='function')return;
+ let nextDetourScanAt=0;
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const now=()=>performance.now()/1000;
@@ -78,7 +79,17 @@
   }
   const time=now(),traits=safeTraits(actor,state);
   const goal={x:clamp(target.x,22,root.M.w-22),y:clamp(target.y,22,root.M.h-22)};
-  const direct=clearLine(actor,goal,actor);
+  const checkedFrom=state._shHumanDirectFrom||{x:actor.x,y:actor.y};
+  const checkedTarget=state._shHumanDirectTarget;
+  const directCheckDue=!Number.isFinite(state._shHumanDirectCheckAt)||time>=state._shHumanDirectCheckAt||
+   dist(checkedFrom,actor)>18||!checkedTarget||dist(checkedTarget,goal)>28;
+  if(directCheckDue){
+   state._shHumanDirect=clearLine(actor,goal,actor);
+   state._shHumanDirectCheckAt=time+.12;
+   state._shHumanDirectFrom={x:actor.x,y:actor.y};
+   state._shHumanDirectTarget={x:goal.x,y:goal.y};
+  }
+  const direct=!!state._shHumanDirect;
   const previous=state._shHumanLastPosition||{x:actor.x,y:actor.y};
   const moved=dist(actor,previous);
   const expected=Math.max(0,Number(speed)||0)*Math.max(0,Number(dt)||0);
@@ -97,6 +108,11 @@
   }
   const refresh=!state._shHumanWaypoint||targetChanged||reached||stuck||time>Number(state._shHumanAvoidUntil||0);
   if(refresh){
+   // Share a small detour-search budget across all AI actors. Waiting actors keep
+   // their current safe waypoint instead of starting simultaneous expensive scans.
+   if(time<nextDetourScanAt&&state._shHumanWaypoint)return;
+   if(time<nextDetourScanAt&&!state._shHumanWaypoint)return;
+   nextDetourScanAt=time+.12;
    if(state._shHumanWaypoint)remember(state,state._shHumanWaypoint);
    const detour=chooseDetour(actor,goal,state,traits);
    state._shHumanTarget={x:goal.x,y:goal.y};
