@@ -37,3 +37,26 @@ test('AI stops inside the actual rescue interaction range, avoiding the 120–12
   assert.match(indexSource, /stationaryForRescue=a\.mode==='rescue'&&d\(A,target\)<\(Number\(window\.__shRescueStopDistance\)\|\|108\)/);
   assert.match(indexSource, /window\.__shShouldCommitRescue\?window\.__shShouldCommitRescue\(true,d\(A,rescueTarget\),HN\.attack\)/);
 });
+
+test('survivor chase escape chooses a reachable point away from the hunter', () => {
+  const window = { M: { w: 1000, h: 1000 }, circleBlocked: () => false, aiMoveSmart() {} };
+  vm.runInNewContext(moduleSource, { window, performance: { now: () => 1000 }, Math });
+  const actor = { id: 'survivor-a', x: 500, y: 500 };
+  const hunter = { x: 600, y: 500 };
+  const target = window.__shChooseFleeTarget(actor, hunter, 1);
+  assert.ok(target);
+  assert.ok(target.x >= 28 && target.x <= 972 && target.y >= 28 && target.y <= 972);
+  assert.ok(Math.hypot(target.x - hunter.x, target.y - hunter.y) > Math.hypot(actor.x - hunter.x, actor.y - hunter.y));
+});
+
+test('survivor chase escape avoids blocked corridors and map-edge corner traps', () => {
+  const blocked = (x, y) => x > 470 && x < 535 && y > 400 && y < 600;
+  const window = { M: { w: 1000, h: 1000 }, circleBlocked: blocked, aiMoveSmart() {} };
+  vm.runInNewContext(moduleSource, { window, performance: { now: () => 1000 }, Math });
+  const actor = { id: 'survivor-b', x: 500, y: 500 };
+  const hunter = { x: 600, y: 500 };
+  const target = window.__shChooseFleeTarget(actor, hunter, 1);
+  assert.ok(target);
+  assert.equal(blocked(target.x, target.y), false);
+  assert.ok(Math.min(target.x, target.y, 1000 - target.x, 1000 - target.y) >= 28);
+});
