@@ -4691,6 +4691,7 @@ function defaultLayoutFor(ids){
  }
  const startX=innerWidth-62,startY=innerHeight-42;
  ids.forEach((id,i)=>{const el=element(id);if(!el)return;const r=el.getBoundingClientRect(),w=r.width||104,h=r.height||48,col=i%2,row=Math.floor(i/2);items[id]={x:Math.max(w/2+8,startX-col*118),y:Math.max(h/2+8,startY-row*56),w,h,scale:1};});
+ if(profileKey==='survivor:knight'){const phone=innerWidth<=650,panelW=phone?Math.min(220,innerWidth-24):310;items['sh-knight-controls']={x:innerWidth-panelW/2-10,y:innerHeight-52,w:panelW,h:86,scale:1};items['sh-knight-status']={x:innerWidth-90,y:260,w:160,h:76,scale:1};}
  return items;
 }
 function normalizedProfile(profile){const out=JSON.parse(JSON.stringify(profile||{items:{},copies:[]}));out.normalized=true;Object.values(out.items||{}).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});(out.copies||[]).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});return out;}
