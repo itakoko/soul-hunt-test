@@ -40,6 +40,8 @@ test('Knight is wired into the test game and its story records cross-reference M
   assert.match(knight, /霧の母/);
   assert.match(knight, /hunterVisual==='marie'/);
   assert.match(knight, /原初の母/);
+  assert.match(index, /name:'⚔️ 騎士（ナイト）'/);
+  assert.match(index, /残影の刃/);
 });
 
 test('Knight swipe and whetstone logic can run in an isolated game stub', () => {
