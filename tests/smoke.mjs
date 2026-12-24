@@ -323,7 +323,7 @@ async function checkNewSurvivors() {
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
-    id: "smoke-test-account", clues: 17540, owned: [], claimed: []
+    id: "smoke-test-account", clues: 21048, owned: [], claimed: []
   })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
@@ -404,7 +404,7 @@ async function checkNewSurvivors() {
       .filter(item => item.role === "survivor")
       .map(item => ({id:item.account?.id, role:item.entity?.role, owned:item.account?.inventory?.characters?.survivor}))
   }));
-  if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
+  if (!state.lore.includes("騎士") || state.clues !== 0 ||
       state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
