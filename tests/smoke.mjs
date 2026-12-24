@@ -264,12 +264,13 @@ async function checkKnightSurvivor() {
     controls: getComputedStyle(document.getElementById("sh-knight-controls")).display,
     sword: getComputedStyle(document.getElementById("sh-knight-sword")).display,
     status: getComputedStyle(document.getElementById("sh-knight-status")).display,
+    statusHtml: document.getElementById("sh-knight-status").innerHTML,
     oldSkill: getComputedStyle(document.getElementById("skill")).display,
     durability: S.shKnightDurability,
     price: window.SoulHuntCharacterRuntime?.getActive("survivor")?.id,
     soulRight: document.getElementById("soul")?.style.right || ""
   }));
-  if (ui.controls === "none" || ui.sword === "none" || ui.status === "none" ||
+  if (ui.controls === "none" || ui.sword === "none" || ui.status === "none" || !ui.statusHtml.includes("height:7px") ||
       ui.oldSkill !== "none" || ui.durability !== 200 || ui.price !== "knight" || !ui.soulRight) {
     throw new Error("Knight controls/status were not correctly installed: " + JSON.stringify(ui));
   }
