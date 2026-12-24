@@ -64,3 +64,28 @@ test('invalid actors preserve the original movement handler behavior', () => {
   window.aiMoveSmart(null, { x: 120, y: 30 }, 100, .016, {});
   assert.equal(calls.length, 1);
 });
+
+const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const accountSource = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
+
+test('persistent AI account personality and learned memory are copied into character-scoped brains', () => {
+  assert.match(indexSource, /function syncAIAccountBrain\(scoped,source\)/);
+  assert.match(indexSource, /scoped\.profile=profile/);
+  assert.match(indexSource, /behaviorMemory:profile\.behaviorMemory\|\|memory\.behaviorMemory/);
+  assert.match(indexSource, /playerRole==='survivor'\?syncAIAccountBrain\(scoped,AI\.hunter\):scoped/);
+  assert.match(indexSource, /return syncAIAccountBrain\(scoped,AI\.survivor\)/);
+  assert.match(accountSource, /entity\.profile=profile\(account\)/);
+  assert.match(accountSource, /behaviorMemory:a\.behaviorMemory\|\|\{\}/);
+});
+
+test('AI navigation visibility checks and detour searches are throttled across actors', () => {
+  assert.match(source, /let nextDetourScanAt=0/);
+  assert.match(source, /state\._shHumanDirectCheckAt=time\+\.12/);
+  assert.match(source, /nextDetourScanAt=time\+\.12/);
+});
+
+test('AI stuck recovery does not teleport actors or disable collision checks', () => {
+  assert.doesNotMatch(source, /actor\.x\s*=\s*[^=]/);
+  assert.doesNotMatch(source, /actor\.y\s*=\s*[^=]/);
+  assert.match(source, /baseMove\.call\(this,actor,waypoint,speed,dt,state\)/);
+});
