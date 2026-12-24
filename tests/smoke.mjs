@@ -282,6 +282,16 @@ async function checkKnightSurvivor() {
       ui.oldSkill !== "none" || ui.durability !== 200 || ui.price !== "knight" || !ui.soulRight) {
     throw new Error("Knight controls/status were not correctly installed: " + JSON.stringify(ui));
   }
+  await page.locator("#sh-knight-sword").click();
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-knight-direction-menu")).display === "grid");
+  const swordChoices = await page.locator("#sh-knight-direction-menu [data-knight-direction]").allTextContents();
+  if (swordChoices.length !== 4 || !swordChoices.some(x => x.includes("突き")) ||
+      !swordChoices.some(x => x.includes("左薙ぎ")) || !swordChoices.some(x => x.includes("右薙ぎ")) ||
+      !swordChoices.some(x => x.includes("受け流し"))) {
+    throw new Error("Knight sword tap did not show all four directional skills: " + JSON.stringify(swordChoices));
+  }
+  await page.locator("#sh-knight-sword").click();
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-knight-direction-menu")).display === "none");
   const combat = await page.evaluate(() => {
     let lane = null;
     for (let px = 120; px < M.w - 220 && !lane; px += 20) {
