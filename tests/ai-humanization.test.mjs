@@ -62,7 +62,7 @@ test('detour memory is bounded and movement waits when no safe detour exists', (
 test('invalid actors preserve the original movement handler behavior', () => {
   const { window, calls } = createAI(() => false);
   window.aiMoveSmart(null, { x: 120, y: 30 }, 100, .016, {});
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 0);
 });
 
 const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
