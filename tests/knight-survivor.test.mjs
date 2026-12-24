@@ -6,6 +6,7 @@ import vm from 'node:vm';
 const survivor = readFileSync(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const knight = readFileSync(new URL('../knight.js', import.meta.url), 'utf8');
+const aiAccounts = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 
 test('Knight is registered as a survivor with isolated runtime state', () => {
   assert.match(survivor, /ALL_IDS=\[[^\]]*'knight'/);
@@ -14,6 +15,7 @@ test('Knight is registered as a survivor with isolated runtime state', () => {
   assert.match(survivor, /knight:\(\)=>window\.__shKnight\?\.useMainSkill/);
   assert.match(index, /const SURVIVOR_ROLES=\[[^\]]*'knight'/);
   assert.match(index, /const survivorIds=\[[^\]]*'knight'/);
+  assert.match(aiAccounts, /newSurvivorChars=\[[^\]]*'knight'/);
 });
 
 test('Knight has the specified costs, cooldowns, durability and combo rules', () => {
