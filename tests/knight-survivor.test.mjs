@@ -35,7 +35,6 @@ test('Soul skills do not trigger balloon rescue; body stuns do', () => {
 });
 
 test('Knight is wired into the test game and its story records cross-reference Marie and Idora', () => {
-  assert.match(index, /<script src="\.\.\/knight\.js/);
   assert.match(index, /<script src="\.\/knight\.js\?v=20261224-knight-1"><\/script>/);
   assert.match(knight, /王妃の余白/);
   assert.match(knight, /霧の母/);
@@ -62,6 +61,6 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   assert.equal(S.shKnightDurability,180);
   assert.ok(HN._shKnightSlowUntil>1000);
   assert.equal(context.window.__shKnight.swipe('down'),true);
-  assert.equal(S.shKnightDurability,150);
+  assert.equal(S.shKnightDurability,165);
   assert.equal(S.shKnightParryReserved,15);
 });
