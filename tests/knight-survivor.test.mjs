@@ -97,7 +97,7 @@ test('Knight attack hitboxes exceed hunter normal attack range and angle and are
   assert.match(knight, /along<=190&&side<160/);
   assert.match(knight, /gap>120\|\|\(dx\/gap\*f\.x\+dy\/gap\*f\.y\)<\.5/);
   assert.match(knight, /near<120/);
-  assert.match(index, /突き：踏み込み140 \+ 命中射程180 units（最大到達320）／射角120°/);
+  assert.match(index, /突き：踏み込み140＋命中射程180 units（最大到達320）／射角120°/);
   assert.match(index, /左薙ぎ：射程190 units／射角200°/);
   assert.match(index, /右薙ぎ：射程190 units／射角200°/);
   assert.match(index, /柄打ち：射程150 units／射角140°/);
