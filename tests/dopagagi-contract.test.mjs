@@ -41,7 +41,8 @@ test('Dopagagi decode bonuses and time windows are present', () => {
 test('Dopagagi skips calibration checks and applies stated interaction penalties', () => {
   assert.match(index, /survivorVisual==='dopagagi'\)\|\|actor\.role==='dopagagi'/);
   assert.match(index, /isDopagagi\?1\.15:1/);
-  assert.match(index, /rescuer\.rescueDuration=.*?1\.8:1\.5/);
+  assert.match(index, /rescuer\.rescueDuration=\(\(rescuer!==S\|\|playerRole==='hunter'\)\?0\.92:1\.5\)/);
+  assert.match(index, /\?1\.2:1\);/);
   assert.match(characters, /shDopaBottlePenaltyUntil\)>now\)m\*=\.85/);
 });
 
