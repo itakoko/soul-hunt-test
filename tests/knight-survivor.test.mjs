@@ -27,7 +27,7 @@ test('Knight has the specified costs, cooldowns, durability and combo rules', ()
 });
 
 test('Soul skills do not trigger balloon rescue; body stuns do', () => {
-  assert.match(knight, /if\(source!=='spirit-mini'\)rescueCarry\(v\)/);
+  assert.match(knight, /if\(eligible&&source!=='spirit-mini'\)rescueCarry\(v\)/);
   assert.match(knight, /HN\._shKnightTurnSlowUntil=NOW\(\)\+1200/);
   assert.match(knight, /v\.shKnightAttackSpeedUntil=NOW\(\)\+1500/);
   assert.match(index, /rescueCarriedByKnight\(actor\)/);
