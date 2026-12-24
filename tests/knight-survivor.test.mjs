@@ -89,3 +89,19 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   assert.equal(S.shKnightDurability,165);
   assert.equal(S.shKnightParryReserved,15);
 });
+
+test('Knight attack hitboxes exceed hunter normal attack range and angle and are documented per skill', () => {
+  assert.match(knight, /inFront\(v,180,\.5\)/);
+  assert.match(knight, /gap<=190&&dot>\-\.17/);
+  assert.match(knight, /inFront\(v,150,\.34\)/);
+  assert.match(knight, /along<=190&&side<160/);
+  assert.match(knight, /gap>120\|\|\(dx\/gap\*f\.x\+dy\/gap\*f\.y\)<\.5/);
+  assert.match(knight, /near<120/);
+  assert.match(index, /突き：踏み込み140 \+ 命中射程180 units（最大到達320）／射角120°/);
+  assert.match(index, /左薙ぎ：射程190 units／射角200°/);
+  assert.match(index, /右薙ぎ：射程190 units／射角200°/);
+  assert.match(index, /柄打ち：射程150 units／射角140°/);
+  assert.match(index, /残影の刃：射程190 units／射角約80°/);
+  assert.match(index, /霊体の牽制：射程120 units／射角120°/);
+  assert.match(index, /ハンター通常攻撃比較：射程最大80 units／射角最大約65\.5°/);
+});
