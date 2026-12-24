@@ -109,8 +109,9 @@ test('main AI survivor does not abandon all objectives solely because it is inju
 });
 
 test('team-oriented AI survivors commit to a rescue from a safer approach distance', () => {
-  assert.match(source, /teamwork>=\.82\s*&&\s*bodyDist>260\s*&&\s*Number\(A\.hp\)>=1/);
-  assert.match(source, /const rescueCommit=!!rescueTarget/);
+  assert.match(source, /const rescueCommit=!!rescueTarget && \(window\.__shShouldCommitRescue/);
+  assert.match(source, /stationaryForRescue=a\.mode==='rescue'&&d\(A,target\)<\(Number\(window\.__shRescueStopDistance\)\|\|108\)/);
+  assert.doesNotMatch(source, /teamwork>=\.82\s*&&\s*bodyDist>260/);
 });
 
 
