@@ -60,3 +60,20 @@ test('survivor chase escape avoids blocked corridors and map-edge corner traps',
   assert.equal(blocked(target.x, target.y), false);
   assert.ok(Math.min(target.x, target.y, 1000 - target.x, 1000 - target.y) >= 28);
 });
+
+
+test('AI rescue waits out a camping hunter attack and stages outside the strike area', () => {
+  assert.match(indexSource, /canStartRescue\(v,target\)[\s\S]*?phase==='windup'[\s\S]*?attackRecovery\)>=\.98/);
+  assert.match(indexSource, /getRescueApproachTarget\(v,target\)/);
+  assert.match(indexSource, /target=window\.soulHuntTeamState\?\.getRescueApproachTarget\?\./);
+});
+
+test('AI rescue completion uses its character-adjusted rescue duration instead of a hardcoded 1.5 seconds', () => {
+  assert.match(indexSource, /rescuer\.rescueDuration=\(\(rescuer!==S\|\|playerRole==='hunter'\)\?0\.92:1\.5\)/);
+  assert.match(indexSource, /rescueProgress>=Math\.max\(\.55,Number\(rescuer\.rescueDuration\)\|\|1\.5\)/);
+});
+
+test('both normal AI rescue and the background rescue loop obey the safe-start policy', () => {
+  assert.match(indexSource, /canStartRescue\?\.\(A,rescueTarget\)/);
+  assert.match(indexSource, /canStartRescue\?\.\(v,\{occupant:ch\.occupant\}\)/);
+});
