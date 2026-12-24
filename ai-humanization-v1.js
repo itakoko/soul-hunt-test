@@ -140,7 +140,7 @@
   let dx=actor.x-hunter.x,dy=actor.y-hunter.y,len=Math.hypot(dx,dy);
   if(len<1){const seed=String(actor.id||'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);len=1;}
   const heading=Math.atan2(dy/len,dx/len),preferredSide=Number(side)<0?-1:1;
-  const offsets=[0,preferredSide*.38,-preferredSide*.38,preferredSide*.78,-preferredSide*.78,preferredSide*1.18,-preferredSide*1.18];
+  const offsets=[0,preferredSide*.38,-preferredSide*.38,preferredSide*.78,-preferredSide*.78,preferredSide*1.18,-preferredSide*1.18,preferredSide*1.55,-preferredSide*1.55,preferredSide*2.05,-preferredSide*2.05,preferredSide*2.55,-preferredSide*2.55];
   let best=null,bestScore=Infinity;
   for(const offset of offsets){
    const angle=heading+offset,radius=310;
