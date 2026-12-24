@@ -64,7 +64,7 @@ test('survivor chase escape avoids blocked corridors and map-edge corner traps',
 
 
 test('AI rescue waits out a camping hunter attack and stages outside the strike area', () => {
-  assert.match(indexSource, /canStartRescue\(v,target\)[\s\S]*?phase==='windup'[\s\S]*?attackRecovery\)>=\.98/);
+  assert.match(indexSource, /isRescueWindowSafe\(v,target\)[\s\S]*?phase==='windup'[\s\S]*?attackRecovery\)>=\.98/);
   assert.match(indexSource, /getRescueApproachTarget\(v,target\)/);
   assert.match(indexSource, /target=window\.soulHuntTeamState\?\.getRescueApproachTarget\?\./);
 });
