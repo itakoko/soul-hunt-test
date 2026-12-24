@@ -51,6 +51,8 @@ test('Knight is wired into the test game and its story records cross-reference M
   assert.match(knight, /hunterVisual==='marie'/);
   assert.match(knight, /原初の母/);
   assert.match(index, /name:'⚔️ 騎士（ナイト）'/);
+  assert.match(index, /'survivor:knight':\{label:'サバイバー：騎士（ナイト）',ids:knightIds\}/);
+  assert.match(index, /'sh-knight-controls','sh-knight-status'/);
   assert.match(index, /残影の刃/);
 });
 
