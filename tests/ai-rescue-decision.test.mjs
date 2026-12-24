@@ -35,7 +35,8 @@ test('AI stops inside the actual rescue interaction range, avoiding the 120–12
   assert.equal(policy.__shRescueStopDistance, 108);
   assert.ok(policy.__shRescueStopDistance < 120);
   assert.match(indexSource, /stationaryForRescue=a\.mode==='rescue'&&d\(A,target\)<\(Number\(window\.__shRescueStopDistance\)\|\|108\)/);
-  assert.match(indexSource, /window\.__shShouldCommitRescue\?window\.__shShouldCommitRescue\(true,d\(A,rescueTarget\),HN\.attack\)/);
+  assert.match(indexSource, /const rescueCommit=!!rescueTarget && d\(A,rescueTarget\)<520/);
+  assert.match(indexSource, /canStartRescue\?\.\(A,rescueTarget\)/);
 });
 
 test('survivor chase escape chooses a reachable point away from the hunter', () => {
