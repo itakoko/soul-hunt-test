@@ -78,10 +78,10 @@ function installControls(){
 }
 function updateUI(){
  const host=document.getElementById('sh-knight-controls'),status=document.getElementById('sh-knight-status'),story=document.getElementById('sh-knight-story-open');
- const active=state==='play'&&playerRole==='survivor'&&survivorVisual===ID&&!S.down&&!S.carried;
+ const active=state==='play'&&playerRole==='survivor'&&survivorVisual===ID&&!S.down&&!S.carried,editing=document.body.classList.contains('sh-layout-editing')&&playerRole==='survivor'&&survivorVisual===ID;
  const soulButton=document.getElementById('soul');if(soulButton){if(state==='play'&&playerRole==='survivor'&&survivorVisual===ID)soulButton.style.setProperty('right','calc(min(310px,52vw) + env(safe-area-inset-right))','important');else soulButton.style.removeProperty('right');}
  const legacySkill=document.getElementById('skill');if(legacySkill&&state==='play'&&playerRole==='survivor'&&survivorVisual===ID)legacySkill.style.display='none';
- if(host)host.style.display=active?'flex':'none';if(status)status.style.display=active?'block':'none';if(story)story.style.display=state!=='play'&&playerRole==='survivor'&&survivorVisual===ID?'block':'none';if(!active)return;initActor(S);
+ if(host)host.style.display=active||editing?'flex':'none';if(status)status.style.display=active||editing?'block':'none';if(story)story.style.display=state!=='play'&&playerRole==='survivor'&&survivorVisual===ID?'block':'none';if(!active)return;initActor(S);
  const soul=!!S.soul,skills=host.querySelector('#sh-knight-skills');
  skills.querySelectorAll('[data-knight]').forEach(b=>{const k=b.dataset.knight,show=soul?(k==='residual'||k==='spirit'):(k==='handle'||k==='dance'||k==='whetstone');b.style.display=show?'block':'none';const t=cd(S,k),c=k==='whetstone'?0:cost(S,k),uses=2-(S.shKnightWhetstoneUses||0);b.disabled=!show||(k==='whetstone'?uses<=0||S.shKnightDurability>=200||S.shKnightWhetstoneUntil>NOW():t>0||S.shKnightDurability<c);b.textContent=k==='whetstone'?'砥石 '+Math.max(0,uses)+'/2':LABEL[k]+(t>0?' '+Math.ceil(t/1000)+'s':'');});
  const sword=host.querySelector('#sh-knight-sword');sword.style.display=soul?'none':'block';sword.disabled=S.shKnightDurability<15;
