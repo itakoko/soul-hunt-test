@@ -74,7 +74,8 @@
   return best;
  }
  function wrappedMove(actor,target,speed,dt,state){
-  if(!actor||!target||!state||!Number.isFinite(actor.x)||!Number.isFinite(actor.y)||!Number.isFinite(target.x)||!Number.isFinite(target.y)){
+  if(!actor)return;
+  if(!target||!state||!Number.isFinite(actor.x)||!Number.isFinite(actor.y)||!Number.isFinite(target.x)||!Number.isFinite(target.y)){
    return baseMove.apply(this,arguments);
   }
   const time=now(),traits=safeTraits(actor,state);
