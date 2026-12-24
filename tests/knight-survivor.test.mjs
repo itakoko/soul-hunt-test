@@ -56,6 +56,16 @@ test('Knight is wired into the test game and its story records cross-reference M
   assert.match(index, /残影の刃/);
 });
 
+test('Tapping Knight sword opens a four-choice directional menu and choices trigger the matching swipe', () => {
+  assert.match(knight, /id="sh-knight-direction-menu"/);
+  assert.match(knight, /data-knight-direction="up">↑ 突き/);
+  assert.match(knight, /data-knight-direction="left">← 左薙ぎ/);
+  assert.match(knight, /data-knight-direction="right">右薙ぎ →/);
+  assert.match(knight, /data-knight-direction="down">↓ 受け流し/);
+  assert.match(knight, /if\(moved<16\)\{directionMenu\.style\.display=/);
+  assert.match(knight, /swipe\(b\.dataset\.knightDirection\)/);
+});
+
 test('Knight swipe and whetstone logic can run in an isolated game stub', () => {
   const S={x:100,y:100,faceX:1,faceY:0,role:'knight',hp:2};
   const HN={x:220,y:100,sx:220,sy:100,soul:false,stun:0,attackState:{phase:'idle'}};
