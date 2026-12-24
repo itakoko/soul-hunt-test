@@ -20,7 +20,7 @@ async function checkHomeCharacterShop() {
   const beginnerQuestCount = await page.locator("#sh-bq-list .sh-bq-item").count();
   if (beginnerQuestCount !== 6) throw new Error("Beginner quest screen should show six quests, got " + beginnerQuestCount);
   const ticketChoices = await page.locator("#sh-bq-character option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-  if (ticketChoices.length !== 8 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora")) {
+  if (ticketChoices.length !== 9 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora") || !ticketChoices.includes("knight")) {
     throw new Error("Ticket selector should list all unowned implemented characters, including Dopagagi and Idora: " + JSON.stringify(ticketChoices));
   }
   await page.click("#sh-bq-back");
@@ -41,6 +41,12 @@ async function checkHomeCharacterShop() {
   const nurseBookText = await nurseBook.textContent();
   if (!nurseBookText.includes("緊急ブリンク") || !nurseBookText.includes("鎮静剤") || !nurseBookText.includes("0.5")) {
     throw new Error("Nurse encyclopedia entry should include the current abilities and damage values");
+  }
+  const knightBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "騎士（ナイト）" });
+  if (await knightBook.count() !== 1) throw new Error("Knight should appear in the character encyclopedia");
+  const knightBookText = await knightBook.textContent();
+  if (!knightBookText.includes("3,508") || !knightBookText.includes("耐久") || !knightBookText.includes("連撃") || !knightBookText.includes("砥石")) {
+    throw new Error("Knight encyclopedia entry should include price, durability, combo and whetstone details");
   }
   const nurseStoryRegistered = await page.evaluate(() => window.SoulHuntStory?.getCharacters().includes("nurse"));
   if (!nurseStoryRegistered) throw new Error("Nurse should be registered in the story archive");
@@ -227,6 +233,79 @@ async function checkRole(role) {
 }
 
 
+async function checkKnightSurvivor() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.click("#sh-menu-demo");
+  await page.waitForSelector("#hunterSelect");
+  await page.locator("#roleSurvivor").evaluate(el => el.click());
+  await page.waitForSelector("#sh-pick-knight");
+  await page.locator("#sh-pick-knight").evaluate(el => el.click());
+  await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("騎士"));
+  const storyButton = page.locator("#sh-knight-story-open");
+  if (!(await storyButton.isVisible())) throw new Error("Knight story archive button is not visible after selecting Knight");
+  await storyButton.click();
+  const story = await page.locator("#sh-knight-story").innerText();
+  if (!story.includes("地下から聞こえる行進") || !story.includes("王妃の余白") || !story.includes("原初の母")) {
+    throw new Error("Knight story archive is missing its cross-character foreshadowing");
+  }
+  await page.locator("#sh-knight-story-close").click();
+  await page.locator("#pickFlab").evaluate(el => el.click());
+  await page.waitForFunction(() => state === "play" && playerRole === "survivor" &&
+    window.SoulHuntCharacterRuntime?.getActive("survivor")?.id === "knight");
+  await page.waitForSelector("#sh-knight-controls", { state: "visible" });
+  const ui = await page.evaluate(() => ({
+    controls: getComputedStyle(document.getElementById("sh-knight-controls")).display,
+    sword: getComputedStyle(document.getElementById("sh-knight-sword")).display,
+    status: getComputedStyle(document.getElementById("sh-knight-status")).display,
+    oldSkill: getComputedStyle(document.getElementById("skill")).display,
+    durability: S.shKnightDurability,
+    price: window.SoulHuntCharacterRuntime?.getActive("survivor")?.id,
+    soulRight: document.getElementById("soul")?.style.right || ""
+  }));
+  if (ui.controls === "none" || ui.sword === "none" || ui.status === "none" ||
+      ui.oldSkill !== "none" || ui.durability !== 200 || ui.price !== "knight" || !ui.soulRight) {
+    throw new Error("Knight controls/status were not correctly installed: " + JSON.stringify(ui));
+  }
+  const combat = await page.evaluate(() => {
+    let lane = null;
+    for (let px = 120; px < M.w - 220 && !lane; px += 20) {
+      for (let py = 120; py < M.h - 80 && !lane; py += 20) {
+        const clear = Array.from({length: 36}, (_,i) => px + i * 4)
+          .every(q => !circleBlocked(q,py,17));
+        if (clear) lane = {x:px,y:py};
+      }
+    }
+    if (!lane) return {error:"No clear Knight thrust lane"};
+    S.x=lane.x;S.y=lane.y;S.faceX=1;S.faceY=0;S.down=false;S.carried=false;
+    HN.x=lane.x+120;HN.y=lane.y;HN.soul=false;HN.stun=99;HN.attackState={phase:"idle"};
+    const thrust=window.__shKnight.swipe("up");
+    const afterThrust=S.shKnightDurability,slow=HN._shKnightSlowUntil>performance.now();
+    const whetstone=window.__shKnight.useExtra("whetstone");
+    return {thrust,afterThrust,slow,whetstone};
+  });
+  if (combat.error || !combat.thrust || combat.afterThrust !== 180 || !combat.slow || !combat.whetstone) {
+    throw new Error("Knight thrust/whetstone activation failed: " + JSON.stringify(combat));
+  }
+  await page.waitForTimeout(2200);
+  const recovered = await page.evaluate(() => ({
+    durability:S.shKnightDurability,
+    bonus:S.shKnightNextStunBonus,
+    uses:S.shKnightWhetstoneUses
+  }));
+  if (recovered.durability !== 200 || recovered.bonus !== 0.5 || recovered.uses !== 1) {
+    throw new Error("Knight whetstone did not restore 70 durability and empower the next stun: " + JSON.stringify(recovered));
+  }
+  if (errors.length) throw new Error("Knight browser errors: " + errors.join("; "));
+  await page.close();
+}
+
 async function checkNewSurvivors() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const localErrors = [];
@@ -244,7 +323,7 @@ async function checkNewSurvivors() {
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
-  const ids = ["traveler", "helper", "magician", "collector", "offense"];
+  const ids = ["traveler", "helper", "magician", "collector", "offense", "knight"];
   for (const id of ids) {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
@@ -255,7 +334,7 @@ async function checkNewSurvivors() {
     await page.click("#sh-pick-" + id);
     await page.waitForFunction(characterId =>
       document.getElementById("survivorLore")?.innerText.includes(
-        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス"})[characterId]
+        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス",knight:"騎士"})[characterId]
       ), id);
 
     // Each newly added survivor must have its own selectable button-layout profile.
@@ -296,8 +375,8 @@ async function checkNewSurvivors() {
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return ["traveler","helper","magician","collector","offense","farmer","dopagagi"].some(id => owned.includes(id)) &&
-        ["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(account.equipped?.survivorCharacter) &&
+      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) &&
         owned.includes(account.equipped.survivorCharacter);
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
@@ -305,8 +384,8 @@ async function checkNewSurvivors() {
       .every(item => (item.account.inventory?.characters?.survivor || []).includes(item.entity?.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return !["traveler","helper","magician","collector","offense","farmer","dopagagi"].some(id => owned.includes(id)) ||
-        !["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(account.equipped?.survivorCharacter) ||
+      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) ||
+        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) ||
         !owned.includes(account.equipped?.survivorCharacter);
     }).slice(0, 8).map(account => ({
       id: account.id, clues: account.clueFragments, owned: account.inventory?.characters?.survivor,
@@ -1446,6 +1525,7 @@ try {
   await checkRole("survivor");
   await checkRole("hunter");
   await checkHomeCharacterShop();
+  await checkKnightSurvivor();
   await checkNewSurvivors();
   await checkLegacyCharacterScopes();
   await checkAIMovementAndCarry();
@@ -1462,7 +1542,8 @@ try {
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
-  console.log("PASS: five new survivors, 3,508-clue purchase, AI purchases, and match start.");
+  console.log("PASS: Knight survivor controls, combo resource, whetstone, encyclopedia and story archive.");
+  console.log("PASS: six new survivors, 3,508-clue purchase, AI purchases, and match start.");
   console.log("PASS: Idora player/AI match integration, walls, control switching, and follower attack.");
   console.log("PASS: each new survivor starts a match and activates its ability/status without browser errors.");
 } finally {
