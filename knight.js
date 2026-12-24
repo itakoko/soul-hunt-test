@@ -79,7 +79,7 @@ function installControls(){
 function updateUI(){
  const host=document.getElementById('sh-knight-controls'),status=document.getElementById('sh-knight-status'),story=document.getElementById('sh-knight-story-open');
  const active=state==='play'&&playerRole==='survivor'&&survivorVisual===ID&&!S.down&&!S.carried,editing=document.body.classList.contains('sh-layout-editing')&&playerRole==='survivor'&&survivorVisual===ID;
- const soulButton=document.getElementById('soul');if(soulButton){if(state==='play'&&playerRole==='survivor'&&survivorVisual===ID)soulButton.style.setProperty('right','calc(min(310px,52vw) + env(safe-area-inset-right))','important');else soulButton.style.removeProperty('right');}
+ const soulButton=document.getElementById('soul');if(soulButton&&!editing){if(state==='play'&&playerRole==='survivor'&&survivorVisual===ID)soulButton.style.setProperty('right','calc(min(310px,52vw) + env(safe-area-inset-right))','important');else soulButton.style.removeProperty('right');}
  const legacySkill=document.getElementById('skill');if(legacySkill&&state==='play'&&playerRole==='survivor'&&survivorVisual===ID)legacySkill.style.display='none';
  if(host)host.style.display=active||editing?'flex':'none';if(status)status.style.display=active||editing?'block':'none';if(story)story.style.display=state!=='play'&&playerRole==='survivor'&&survivorVisual===ID?'block':'none';if(!active)return;initActor(S);
  const soul=!!S.soul,skills=host.querySelector('#sh-knight-skills');
