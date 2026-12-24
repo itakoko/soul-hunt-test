@@ -7,6 +7,8 @@ const survivor = readFileSync(new URL('../survivor-characters-v1.js', import.met
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const knight = readFileSync(new URL('../knight.js', import.meta.url), 'utf8');
 const aiAccounts = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
+const beginnerQuests = readFileSync(new URL('../beginner-quests.js', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261224000000_soul_hunt_knight_survivor.sql', import.meta.url), 'utf8');
 
 test('Knight is registered as a survivor with isolated runtime state', () => {
   assert.match(survivor, /ALL_IDS=\[[^\]]*'knight'/);
@@ -16,6 +18,9 @@ test('Knight is registered as a survivor with isolated runtime state', () => {
   assert.match(index, /const SURVIVOR_ROLES=\[[^\]]*'knight'/);
   assert.match(index, /const survivorIds=\[[^\]]*'knight'/);
   assert.match(aiAccounts, /newSurvivorChars=\[[^\]]*'knight'/);
+  assert.match(beginnerQuests, /id:'knight',name:'騎士（ナイト）'/);
+  assert.match(migration, /'dopagagi'::text, 'knight'::text/);
+  assert.match(migration, /p_character_id not in \([^)]*'knight'/);
 });
 
 test('Knight has the specified costs, cooldowns, durability and combo rules', () => {
