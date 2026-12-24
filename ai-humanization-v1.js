@@ -112,7 +112,12 @@
    // Share a small detour-search budget across all AI actors. Waiting actors keep
    // their current safe waypoint instead of starting simultaneous expensive scans.
    if(time<nextDetourScanAt&&state._shHumanWaypoint)return;
-   if(time<nextDetourScanAt&&!state._shHumanWaypoint)return;
+   if(time<nextDetourScanAt&&!state._shHumanWaypoint){
+    // A throttled detour scan must not freeze an actor that has no waypoint.
+    // Let the original collision-aware navigator make progress until the next scan.
+    state._shHumanTarget={x:goal.x,y:goal.y};
+    return baseMove.call(this,actor,goal,speed,dt,state);
+   }
    nextDetourScanAt=time+.12;
    if(state._shHumanWaypoint)remember(state,state._shHumanWaypoint);
    const detour=chooseDetour(actor,goal,state,traits);
@@ -125,9 +130,10 @@
   }
   const waypoint=state._shHumanWaypoint;
   if(!waypoint){
-   // No safe corridor found: wait briefly and retry rather than running into a wall.
-   state._shHumanAvoidUntil=Math.min(Number(state._shHumanAvoidUntil)||time,time+.22);
-   return;
+   // If detour search finds no candidate, do not leave the AI idle.
+   // Fall back to the original navigator, which retains its collision and stuck recovery.
+   state._shHumanAvoidUntil=time+.22;
+   return baseMove.call(this,actor,goal,speed,dt,state);
   }
   // The selected detour is locally reachable. Existing movement/collision code
   // remains authoritative; no coordinate teleport or collision bypass is used.
