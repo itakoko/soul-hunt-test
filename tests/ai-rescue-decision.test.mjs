@@ -64,14 +64,15 @@ test('survivor chase escape avoids blocked corridors and map-edge corner traps',
 
 
 test('AI rescue waits out a camping hunter attack and stages outside the strike area', () => {
-  assert.match(indexSource, /isRescueWindowSafe\(v,target\)[\s\S]*?phase==='windup'[\s\S]*?attackRecovery\)>=\.98/);
+  assert.match(indexSource, /isRescueWindowSafe\(v,target\)[\s\S]*?phase==='windup'[\s\S]*?attackRecovery\)>=1\.2/);
   assert.match(indexSource, /getRescueApproachTarget\(v,target\)/);
   assert.match(indexSource, /target=window\.soulHuntTeamState\?\.getRescueApproachTarget\?\./);
 });
 
-test('AI rescue completion uses its character-adjusted rescue duration instead of a hardcoded 1.5 seconds', () => {
-  assert.match(indexSource, /rescuer\.rescueDuration=\(\(rescuer!==S\|\|playerRole==='hunter'\)\?0\.92:1\.5\)/);
-  assert.match(indexSource, /rescueProgress>=Math\.max\(\.55,Number\(rescuer\.rescueDuration\)\|\|1\.5\)/);
+test('AI and player rescue share a 0.9-second base while character and persona modifiers still apply', () => {
+  assert.match(indexSource, /rescuer\.rescueDuration=0\.9\*\(\(\(rescuer===S&&playerRole==='survivor'&&survivorVisual==='dopagagi'\)\|\|rescuer\.role==='dopagagi'\)\?1\.2:1\)/);
+  assert.match(indexSource, /rescueProgress>=Math\.max\(\.55,Number\(rescuer\.rescueDuration\)\|\|\.9\)\/\(\(window\.__shPersonaEffects\?\.rescue\|\|1\)\*\(window\.__shMiddleRescue\|\|1\)\)/);
+  assert.doesNotMatch(indexSource, /rescuer\.rescueDuration=\(\(rescuer!==S/);
 });
 
 test('both normal AI rescue and the background rescue loop obey the safe-start policy', () => {
