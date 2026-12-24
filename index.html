@@ -2151,7 +2151,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       a.mode='flee';
       let dx=A.x-hunterPoint.x,dy=A.y-hunterPoint.y,l=Math.hypot(dx,dy),side=a.turn||1;
       if(l<1){const seed=String(A.id??'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);l=1;}
-      target={x:A.x+dx/l*300-dy/l*110*side,y:A.y+dy/l*300+dx/l*110*side};
+      target=window.__shChooseFleeTarget?.(A,hunterPoint,side)||{x:A.x+dx/l*300-dy/l*110*side,y:A.y+dy/l*300+dx/l*110*side};
     }else if(rescueTarget){
       if(a.mode!=='rescue'){a.waypoint=null;a.nav=null;a.stuck=0;a._rescueNoProgress=0;}
       a.mode='rescue';target=rescueTarget;
