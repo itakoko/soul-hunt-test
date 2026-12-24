@@ -74,7 +74,7 @@ test('Farmer Silas Hale is registered with isolated state and staged thorn-seed 
   assert.match(survivorSource, /HN\.shFarmerSlowUntil=performance\.now\(\)\+1200/);
   assert.match(survivorSource, /window\.__shFarmerNoiseUntil=performance\.now\(\)\+1500/);
   assert.match(survivorSource, /multiplier\*=\.90/);
-  assert.match(source, /const survivorIds=\[[^\]]*'farmer'(?:,'dopagagi')?\]/);
+  assert.match(source, /const survivorIds=\[[^\]]*'farmer'(?:,'dopagagi')?(?:,'knight')?\]/);
   assert.match(farmerMigration, /'offense','farmer'/);
   assert.match(farmerMigration, /sync_soul_hunt_ai_farmer_purchase/);
   assert.match(farmerMigration, /buy_soul_hunt_survivor_character/);
@@ -117,15 +117,15 @@ test('team-oriented AI survivors commit to a rescue from a safer approach distan
 });
 
 
-test('AI survivor accounts rotate through all 11 owned characters and guarantee the selected character is equipped', () => {
+test('AI survivor accounts rotate through all 12 owned characters and guarantee the selected character is equipped', () => {
   assert.match(aiAccounts, /const survivorCharacterCycle=\[\.\.\.chars,\.\.\.newSurvivorChars\]/);
   assert.match(aiAccounts, /choose\('survivor',used,null,character\)/);
   assert.match(aiAccounts, /pool\.includes\(selectedCharacter\)\?selectedCharacter/);
   assert.match(aiAccounts, /db\.rotation\.survivorCharacter\+\+/);
 });
 
-test('shared AI character identity recognizes every survivor, including all six newer non-Dopagaki characters', () => {
-  assert.match(source, /const allIds=\['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi'\]/);
+test('shared AI character identity recognizes every survivor, including all seven newer non-Dopagaki characters', () => {
+  assert.match(source, /const allIds=\['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight'\]/);
   assert.match(source, /return allIds\.includes\(role\)\?role/);
 });
 
