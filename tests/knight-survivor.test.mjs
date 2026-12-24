@@ -62,7 +62,8 @@ test('Tapping Knight sword opens a four-choice directional menu and choices trig
   assert.match(knight, /data-knight-direction="left">← 左薙ぎ/);
   assert.match(knight, /data-knight-direction="right">右薙ぎ →/);
   assert.match(knight, /data-knight-direction="down">↓ 受け流し/);
-  assert.match(knight, /if\(moved<16\)\{directionMenu\.style\.display=/);
+  assert.match(knight, /if\(moved<16\)return/);
+  assert.match(knight, /sword\.addEventListener\('click'.*directionMenu\.style\.display=/);
   assert.match(knight, /swipe\(b\.dataset\.knightDirection\)/);
 });
 
