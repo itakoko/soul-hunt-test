@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const survivor = readFileSync(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const knight = readFileSync(new URL('../knight.js', import.meta.url), 'utf8');
+
+test('Knight is registered as a survivor with isolated runtime state', () => {
+  assert.match(survivor, /ALL_IDS=\[[^\]]*'knight'/);
+  assert.match(survivor, /knight:\{name:'騎士（ナイト）'/);
+  assert.match(survivor, /knight:\['x','y'[\s\S]*?'shKnightDurability'[\s\S]*?'shKnightComboStage'/);
+  assert.match(survivor, /knight:\(\)=>window\.__shKnight\?\.useMainSkill/);
+  assert.match(index, /const SURVIVOR_ROLES=\[[^\]]*'knight'/);
+  assert.match(index, /const survivorIds=\[[^\]]*'knight'/);
+});
+
+test('Knight has the specified costs, cooldowns, durability and combo rules', () => {
+  assert.match(knight, /MAX=200/);
+  assert.match(knight, /thrust:20,left:25,right:25,parry:30,handle:15,dance:20,residual:15,spirit:20/);
+  assert.match(knight, /thrust:8000,left:10000,right:10000,parry:14000,handle:12000,dance:15000,residual:14000,spirit:18000/);
+  assert.match(knight, /n<=Number\(v\.shKnightComboUntil/);
+  assert.match(knight, /stage===2\?1:stage>=3\?2:0/);
+  assert.match(knight, /stage>=3\?1\.35:stage===2\?1\.2:1/);
+  assert.match(knight, /v\.shKnightDurability=Math\.min\(MAX,[\s\S]*?\+70/);
+});
+
+test('Soul skills do not trigger balloon rescue; body stuns do', () => {
+  assert.match(knight, /if\(source!=='spirit-mini'\)rescueCarry\(v\)/);
+  assert.match(knight, /HN\._shKnightTurnSlowUntil=NOW\(\)\+1200/);
+  assert.match(knight, /v\.shKnightAttackSpeedUntil=NOW\(\)\+1500/);
+  assert.match(index, /rescueCarriedByKnight\(actor\)/);
+  assert.match(index, /shKnightRescueSpeedUntil=performance\.now\(\)\+1500/);
+});
+
+test('Knight is wired into the test game and its story records cross-reference Marie and Idora', () => {
+  assert.match(index, /<script src="\.\.\/knight\.js/);
+  assert.match(index, /<script src="\.\/knight\.js\?v=20261224-knight-1"><\/script>/);
+  assert.match(knight, /王妃の余白/);
+  assert.match(knight, /霧の母/);
+  assert.match(knight, /hunterVisual==='marie'/);
+  assert.match(knight, /原初の母/);
+});
+
+test('Knight swipe and whetstone logic can run in an isolated game stub', () => {
+  const S={x:100,y:100,faceX:1,faceY:0,role:'knight',hp:2};
+  const HN={x:220,y:100,sx:220,sy:100,soul:false,stun:0,attackState:{phase:'idle'}};
+  const context={
+    window:{__SH_KNIGHT_V1__:false,soulHuntTeamState:{isHunterCarrying:()=>false},AudioContext:null},
+    document:{readyState:'loading',addEventListener(){}},
+    performance:{now:()=>1000},
+    S,ALLY2:{},ALLY3:{},ALLY4:{},HN,
+    playerRole:'survivor',survivorVisual:'knight',state:'play',input:{x:0,y:0},
+    M:{w:2000,h:2000},circleBlocked:()=>false,moveSolid(){},moveSmart(){},
+    say(){},SURVIVORS:()=>[S],c:{getBoundingClientRect:()=>({})},W:800,H:600,
+    setInterval(){},Math,Number,String,Object,Array,Date,Map,Promise,console
+  };
+  vm.createContext(context);
+  vm.runInContext(knight,context);
+  assert.equal(context.window.__shKnight.useMainSkill(),true);
+  assert.equal(S.shKnightDurability,180);
+  assert.ok(HN._shKnightSlowUntil>1000);
+  assert.equal(context.window.__shKnight.swipe('down'),true);
+  assert.equal(S.shKnightDurability,150);
+  assert.equal(S.shKnightParryReserved,15);
+});
