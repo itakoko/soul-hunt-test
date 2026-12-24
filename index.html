@@ -1579,23 +1579,35 @@ function attachAIProfile(agent,id){
 }
 attachAIProfile(AI.survivor,'survivor-1');
 attachAIProfile(AI.hunter,'hunter-1');
+function syncAIAccountBrain(scoped,source){
+ if(!scoped||!source)return scoped;
+ const profile=source.profile||source.ai?.profile;
+ if(profile){
+  scoped.profile=profile;
+  const memory=source.memory||source.ai?.memory||{};
+  scoped.memory={...(scoped.memory||{}),...memory,behaviorMemory:profile.behaviorMemory||memory.behaviorMemory||{}};
+  const build=source.aiPersonalityBuild||profile.personalityBuild;
+  if(build){scoped.aiPersonalityBuild=build;scoped.profile.personalityBuild=build;}
+ }
+ return scoped;
+}
 function survivorAIState(){
  const runtime=window.SoulHuntCharacterRuntime,id=survivorCharacterId(S);
- if(!runtime||!id)return AI.survivor;
+ if(!runtime||!id)return syncAIAccountBrain(AI.survivor,AI.survivor);
  const scoped=runtime.actorState('survivor',id,'survivor-1-ai',{...AI_SURVIVOR_DEFAULTS,...AI_SURVIVOR_DYNAMIC_DEFAULTS});
-  // AI_SURVIVOR_DEFAULTS is deep-cloned by actorState for each character+actor.
- // Do not reattach shared AI.survivor objects: mutable memory must stay scoped.
- // Personality build is already cloned into this character scope by actorState.
- return scoped;
+ // In hunter matches the survivor-side AI account is attached to AI.survivor,
+ // not to the scoped controller. Copy its account personality and learned memory
+ // into the active character+actor brain without sharing mutable controller state.
+ return syncAIAccountBrain(scoped,AI.survivor);
 }
 function hunterAIState(){
  const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora','marie'].includes(hunterVisual)?hunterVisual:'flab';
- if(!runtime)return AI.hunter;
+ if(!runtime)return syncAIAccountBrain(AI.hunter,AI.hunter);
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
-  // AI_HUNTER_DEFAULTS is deep-cloned by actorState for each hunter character.
- // Keep mutable profile/memory state inside that character's own scope.
- // Hunter personality build remains owned by this hunter scope.
- return scoped;
+ // The hunter AI account is stored on AI.hunter while its movement brain is
+ // character-scoped. Keep the account's real personality, talent build and
+ // match-learning memory attached to that active brain.
+ return playerRole==='survivor'?syncAIAccountBrain(scoped,AI.hunter):scoped;
 }
 attachAIProfile(ALLY2,'survivor-2');
 attachAIProfile(ALLY3,'survivor-3');
