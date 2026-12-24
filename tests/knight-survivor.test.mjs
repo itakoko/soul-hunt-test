@@ -47,6 +47,7 @@ test('Knight is wired into the test game and its story records cross-reference M
   assert.match(index, /<script src="\.\/knight\.js\?v=20261224-knight-2"><\/script>/);
   assert.match(knight, /王妃の余白/);
   assert.match(knight, /links:\['marie','idora'\]/);
+  assert.match(knight, /unlockRecord\?\.\('knight',index\)/);
   assert.match(knight, /hunterVisual==='marie'/);
   assert.match(knight, /原初の母/);
   assert.match(index, /name:'⚔️ 騎士（ナイト）'/);
