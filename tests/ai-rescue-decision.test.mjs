@@ -69,9 +69,9 @@ test('AI rescue waits out a camping hunter attack and stages outside the strike 
   assert.match(indexSource, /target=window\.soulHuntTeamState\?\.getRescueApproachTarget\?\./);
 });
 
-test('AI and player rescue both complete in exactly 0.9 seconds', () => {
-  assert.match(indexSource, /rescuer\.rescueDuration=0\.9/);
-  assert.match(indexSource, /rescueProgress>=0\.9/);
+test('AI and player rescue share a 0.9-second base while character and persona modifiers still apply', () => {
+  assert.match(indexSource, /rescuer\.rescueDuration=0\.9\*\(\(\(\(rescuer===S&&playerRole==='survivor'&&survivorVisual==='dopagagi'\)\|\|rescuer\.role==='dopagagi'\)\?1\.2:1\)/);
+  assert.match(indexSource, /rescueProgress>=Math\.max\(\.55,Number\(rescuer\.rescueDuration\)\|\|\.9\)\/\(\(window\.__shPersonaEffects\?\.rescue\|\|1\)\*\(window\.__shMiddleRescue\|\|1\)\)/);
   assert.doesNotMatch(indexSource, /rescuer\.rescueDuration=\(\(rescuer!==S/);
 });
 
