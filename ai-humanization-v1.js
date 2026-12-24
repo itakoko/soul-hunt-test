@@ -135,5 +135,10 @@
   if(dist(actor,waypoint)<24)state._shHumanWaypoint=null;
  }
  root.aiMoveSmart=wrappedMove;
+ // Rescue commitment is an explicit team objective. A nearby camping hunter is not
+ // by itself a reason to abandon the chair; only an active attack wind-up triggers
+ // a short dodge before the AI resumes its assigned rescue.
+ root.__shShouldCommitRescue=(hasTarget,targetDistance,hunterAttack)=>!!hasTarget&&Number.isFinite(Number(targetDistance))&&Number(targetDistance)<520&&!(Number(hunterAttack)>0);
+ root.__shRescueStopDistance=108; // tryRescue accepts <120; keep a 12px margin to avoid the old 120-125 dead zone.
  root.__shAIHumanization={version:1,baseMoveInstalled:true,stats:()=>({version:1,active:!!root.__shAIHumanizationV1})};
 })(window);
