@@ -89,6 +89,15 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   for(let n=0;n<25;n++){context.letNow+=16;context.window.__shKnight.tick(S);}
   assert.ok(S.x>380&&S.x<=390,'突きは約290 unitsを高速移動する');
   assert.ok(HN._shKnightSlowUntil>1000,'移動完了後の命中判定が行われる');
+  const danceStart={x:S.x,y:S.y};
+  assert.equal(context.window.__shKnight.useExtra('dance'),true);
+  assert.equal(S.x,danceStart.x,'剣の舞も発動時に瞬間移動しない');
+  assert.equal(S.y,danceStart.y,'剣の舞も発動時に瞬間移動しない');
+  assert.ok(S.shKnightDanceDash,'剣の舞の連続ダッシュ状態が開始する');
+  for(let n=0;n<8;n++){context.letNow+=16;context.window.__shKnight.tick(S);}
+  assert.equal(S.shKnightDanceDash,null,'剣の舞のダッシュが完了する');
+  assert.ok(Math.hypot(S.x-danceStart.x,S.y-danceStart.y)>95,'剣の舞は約100 unitsを連続移動する');
+  assert.ok(Math.hypot(S.x-danceStart.x,S.y-danceStart.y)<=101,'剣の舞の移動距離は100 units以内');
   assert.equal(context.window.__shKnight.swipe('down'),true);
   assert.equal(S.shKnightDurability,165);
   assert.equal(S.shKnightParryReserved,15);
