@@ -1309,12 +1309,10 @@ async function checkAIMovementAndCarry() {
       throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,frameCount,debug}));
     }
 
-    // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
-    const pickup = await page.evaluate(() => {
-      // The preceding chase test runs a live match for several seconds. Clear its
-      // transient chair/carry state so this regression always picks the intended survivor.
-      chairs.forEach(ch=>{ch.occupant=null;});
-      carried=null;
+    await page.close();
+    const { page: carryPage, errors: carryErrors } = await openMatchAs("survivor");
+    // Reproduce pickup in a fresh match, isolated from the preceding chase test.
+    const pickup = await carryPage.evaluate(() => {
       [S,ALLY2,ALLY3,ALLY4].forEach(v=>{
         v.alive=true;v.escaped=false;v.down=false;v.hp=2;v.carried=false;
         v.chairProgress=0;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;
@@ -1335,7 +1333,7 @@ async function checkAIMovementAndCarry() {
     });
     if(!pickup.picked) throw new Error("AI carry test could not pick up the downed survivor: "+JSON.stringify(pickup));
     await page.waitForTimeout(18000);
-    const seated=await page.evaluate(()=>({
+    const seated=await carryPage.evaluate(()=>({
       carrying:window.soulHuntTeamState.isHunterCarrying(),
       selectedHunter:window.__shAIHunterCharacter,
       hunterVisual:hunterVisual,
@@ -1349,8 +1347,8 @@ async function checkAIMovementAndCarry() {
     if(seated.carrying || seated.carriedId || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
       throw new Error("AI hunter did not carry survivor to a chair: "+JSON.stringify({pickup,seated}));
     }
-    if(errors.length) throw new Error("AI hunter/carry runtime errors: "+errors.join("; "));
-    await page.close();
+    if(carryErrors.length) throw new Error("AI hunter/carry runtime errors: "+carryErrors.join("; "));
+    await carryPage.close();
   }
 }
 
