@@ -1426,6 +1426,48 @@ async function checkTrialAIHunterCharacterSync() {
   }
 }
 
+async function checkAIHunterNaturalSelection() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.locator("#sh-menu-demo").evaluate(el => el.click());
+  await page.waitForSelector("#hunterSelect");
+  await page.locator("#roleSurvivor").evaluate(el => el.click());
+  await page.locator("#pickItako").evaluate(el => el.click());
+  const selections = await page.evaluate(() => {
+    window.__shTestAIHunterCharacter = null;
+    const found = [];
+    for (let i = 0; i < 18; i++) {
+      window.startMatch("ivy"); // Legacy player-side default must not dictate the AI hunter.
+      const account = window.SoulHuntAIAccounts?.getActive()?.find(entry => entry.role === "hunter")?.account;
+      const id = window.__shAIHunterCharacter;
+      found.push({ id, equipped: account?.equipped?.hunterCharacter, visual: hunterVisual,
+        type: HN.type, runtime: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+        actor: HN.aiCharacterId });
+    }
+    return found;
+  });
+  const ids = new Set(selections.map(x => x.id));
+  if (selections.some(x => !["flab", "ivy", "idora", "marie", "nurse"].includes(x.id) ||
+      x.id !== x.equipped || x.id !== x.visual || x.id !== x.type || x.id !== x.runtime || x.id !== x.actor)) {
+    throw new Error("Natural AI hunter selection did not remain synchronized: " + JSON.stringify(selections));
+  }
+  if (ids.size < 2) throw new Error("Natural AI hunter selection is still fixed to one character: " + JSON.stringify(selections));
+  await page.waitForTimeout(900);
+  const afterTicks = await page.evaluate(() => ({ selected:window.__shAIHunterCharacter, visual:hunterVisual,
+    type:HN.type, runtime:window.SoulHuntCharacterRuntime?.getActive("hunter")?.id, actor:HN.aiCharacterId }));
+  if (Object.values(afterTicks).some(value => value !== afterTicks.selected)) {
+    throw new Error("AI hunter character changed after simulation ticks: " + JSON.stringify(afterTicks));
+  }
+  if (errors.length) throw new Error("Natural AI hunter selection browser errors: " + errors.join("; "));
+  await page.close();
+}
+
 async function checkMarieSoldierFanAndDismantle() {
   const { page, errors } = await openMatchAs("survivor");
   await page.evaluate(() => {
@@ -1552,6 +1594,7 @@ async function checkHunterTouchStart() {
 
 try {
   await checkTrialAIHunterCharacterSync();
+  await checkAIHunterNaturalSelection();
   await checkMarieSoldierFanAndDismantle();
   await checkHunterTouchStart();
   await checkRole("survivor");
