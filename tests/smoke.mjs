@@ -323,10 +323,6 @@ async function checkKnightSurvivor() {
     throw new Error("Knight thrust dash/hit/whetstone failed: " + JSON.stringify(dashResult));
   }
   await page.waitForTimeout(2200);
-  });
-  if (combat.error || !combat.thrust || combat.afterThrust !== 180 || !combat.slow || !combat.whetstone) {
-    throw new Error("Knight thrust/whetstone activation failed: " + JSON.stringify(combat));
-  }
   const recovered = await page.evaluate(() => ({
     durability:S.shKnightDurability,
     bonus:S.shKnightNextStunBonus,
