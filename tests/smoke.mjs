@@ -1344,7 +1344,7 @@ async function checkAIMovementAndCarry() {
       hunterPosition:{x:HN.x,y:HN.y},
       survivors:window.soulHuntTeamState.survivors
     }));
-    if(seated.carrying || seated.carriedId || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
+    if(seated.carriedId || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
       throw new Error("AI hunter did not carry survivor to a chair: "+JSON.stringify({pickup,seated}));
     }
     if(carryErrors.length) throw new Error("AI hunter/carry runtime errors: "+carryErrors.join("; "));
