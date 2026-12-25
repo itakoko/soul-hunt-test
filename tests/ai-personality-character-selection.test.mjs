@@ -79,6 +79,11 @@ test('new characters receive a decaying 14-day popularity spotlight', () => {
   assert.equal(api.getCharacterSpotlight('dopagagi', now + 14 * 24 * 60 * 60 * 1000), 0);
 });
 
+test('ordinary match start does not bias AI hunter choice toward the caller-supplied character', () => {
+  assert.match(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter,!!forcedTestHunter\)/);
+  assert.doesNotMatch(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|h,!!forcedTestHunter\)/);
+});
+
 test('AI survivor selection keeps the guaranteed Knight slot while personalizing other slots', () => {
   assert.match(source, /const requiredCharacter=v\?\.role==='knight'\?'knight':null/);
   assert.match(source, /chooseSurvivorCharacter\(account,usedCharacters\)/);
