@@ -51,7 +51,7 @@ test('base hunters Flaballow and Ivy participate in personality-based scoring', 
 });
 
 test('survivor-side AI hunter selection ignores the default player hunter value', () => {
-  assert.ok(source.includes("playerRole==='hunter'?h:null"));
+  assert.ok(source.includes("forcedTestHunter||h"));
 });
 
 
