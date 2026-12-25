@@ -91,7 +91,10 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
 });
 
 test('Knight attack hitboxes exceed hunter normal attack range and angle and are documented per skill', () => {
-  assert.match(knight, /THRUST_DASH_DISTANCE=290,THRUST_DASH_SPEED=900,THRUST_HIT_RANGE=180/);\n  assert.match(knight, /function startThrustDash\(v\)/);\n  assert.match(knight, /function advanceThrustDash\(v\)/);\n  assert.match(knight, /if\(v\.shKnightThrustDash\)\{advanceThrustDash\(v\);return;\}/);
+  assert.match(knight, /THRUST_DASH_DISTANCE=290,THRUST_DASH_SPEED=900,THRUST_HIT_RANGE=180/);
+  assert.match(knight, /function startThrustDash\(v\)/);
+  assert.match(knight, /function advanceThrustDash\(v\)/);
+  assert.match(knight, /if\(v\.shKnightThrustDash\)\{advanceThrustDash\(v\);return;\}/);
   assert.match(knight, /gap<=190&&dot>\-\.17/);
   assert.match(knight, /inFront\(v,150,\.34\)/);
   assert.match(knight, /along<=190&&side<160/);
