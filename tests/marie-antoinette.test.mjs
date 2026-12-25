@@ -105,7 +105,7 @@ test('AI hunter accounts preserve the requested character and purchase it when n
   for (const contract of [
     'function chooseHunterCharacter(a,requested)',
     'function ensureHunterCharacterOwned(a,id)',
-    "choose('hunter',new Set(),h)",
+    "choose('hunter',new Set())",
     'preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,h):h',
     'preparedHunterCharacter||chooseHunterCharacter(h)',
     'h.equipped.hunterCharacter=window.__shAIHunterCharacter',
