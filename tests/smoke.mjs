@@ -245,6 +245,7 @@ async function checkKnightSurvivor() {
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.evaluate(id => { window.__shTestAIHunterCharacter = id; }, id);
   await page.waitForSelector("#sh-pick-knight");
   await page.locator("#sh-pick-knight").evaluate(el => el.click());
   await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("騎士"));
@@ -1416,7 +1417,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261224-knight-ai-1")) {
+        !result.aiScriptVersion.includes("v=20261225-personality-selection-1")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
