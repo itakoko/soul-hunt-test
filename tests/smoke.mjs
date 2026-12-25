@@ -1332,7 +1332,7 @@ async function checkAIMovementAndCarry() {
       return {picked:window.soulHuntTeamState.tryHunterPickup(),distance:Math.hypot(initialChair.x-p.x,initialChair.y-p.y)};
     });
     if(!pickup.picked) throw new Error("AI carry test could not pick up the downed survivor: "+JSON.stringify(pickup));
-    await page.waitForTimeout(18000);
+    await carryPage.waitForTimeout(18000);
     const seated=await carryPage.evaluate(()=>({
       carrying:window.soulHuntTeamState.isHunterCarrying(),
       selectedHunter:window.__shAIHunterCharacter,
