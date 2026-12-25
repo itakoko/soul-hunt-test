@@ -12,6 +12,32 @@ async function checkHomeCharacterShop() {
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
+  await page.waitForFunction(() => !!window.SoulHuntAIAccounts?.accounts?.length);
+  const hunterSelectionCheck = await page.evaluate(() => {
+    const api = window.SoulHuntAIAccounts;
+    const accounts = api.accounts;
+    const extraHunters = ["idora", "marie", "nurse"];
+    const ownership = Object.fromEntries(extraHunters.map(id => [
+      id, accounts.filter(a => (a.inventory?.characters?.hunter || []).includes(id)).length
+    ]));
+    const selected = {};
+    const hunterAccounts = accounts.filter(a => (a.rolePreference?.hunter || 0) > 0.15);
+    for (const account of hunterAccounts) {
+      for (let i = 0; i < 2; i++) {
+        const id = api.chooseHunterCharacter(account);
+        selected[id] = (selected[id] || 0) + 1;
+      }
+    }
+    return { ownership, selected, hunterAccounts: hunterAccounts.length };
+  });
+  for (const id of ["idora", "marie", "nurse"]) {
+    if (hunterSelectionCheck.ownership[id] < 100) {
+      throw new Error("Legacy AI distribution should grant " + id + " to its deterministic share: " + JSON.stringify(hunterSelectionCheck));
+    }
+  }
+  if (Object.keys(hunterSelectionCheck.selected).length < 3) {
+    throw new Error("AI hunter selection should vary across account personalities and match history: " + JSON.stringify(hunterSelectionCheck));
+  }
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.waitForSelector("#sh-menu-beginner-quests");
@@ -1283,8 +1309,14 @@ async function checkAIMovementAndCarry() {
       throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,frameCount,debug}));
     }
 
-    // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
-    const pickup = await page.evaluate(() => {
+    await page.close();
+    const { page: carryPage, errors: carryErrors } = await openMatchAs("survivor");
+    // Reproduce pickup in a fresh match, isolated from the preceding chase test.
+    const pickup = await carryPage.evaluate(() => {
+      [S,ALLY2,ALLY3,ALLY4].forEach(v=>{
+        v.alive=true;v.escaped=false;v.down=false;v.hp=2;v.carried=false;
+        v.chairProgress=0;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;
+      });
       const initialChair=window.soulHuntTeamState.getHunterChairTarget();
       if(!initialChair) return {picked:false,reason:"no free chair"};
       // Use the match's normal hunter spawn and place the downed survivor beside it.
@@ -1300,16 +1332,23 @@ async function checkAIMovementAndCarry() {
       return {picked:window.soulHuntTeamState.tryHunterPickup(),distance:Math.hypot(initialChair.x-p.x,initialChair.y-p.y)};
     });
     if(!pickup.picked) throw new Error("AI carry test could not pick up the downed survivor: "+JSON.stringify(pickup));
-    await page.waitForTimeout(18000);
-    const seated=await page.evaluate(()=>({
+    await carryPage.waitForTimeout(18000);
+    const seated=await carryPage.evaluate(()=>({
       carrying:window.soulHuntTeamState.isHunterCarrying(),
+      selectedHunter:window.__shAIHunterCharacter,
+      hunterVisual:hunterVisual,
+      hunterType:HN.type,
+      hunterRuntime:window.SoulHuntCharacterRuntime?.getActive('hunter')?.id,
+      carriedId:ALLY2.carried?"s2":null,
+      targetChairProgress:ALLY2.chairProgress||0,
+      hunterPosition:{x:HN.x,y:HN.y},
       survivors:window.soulHuntTeamState.survivors
     }));
-    if(seated.carrying || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
+    if(seated.carriedId || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
       throw new Error("AI hunter did not carry survivor to a chair: "+JSON.stringify({pickup,seated}));
     }
-    if(errors.length) throw new Error("AI hunter/carry runtime errors: "+errors.join("; "));
-    await page.close();
+    if(carryErrors.length) throw new Error("AI hunter/carry runtime errors: "+carryErrors.join("; "));
+    await carryPage.close();
   }
 }
 
@@ -1418,7 +1457,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261225-ai-hunter-sync-2")) {
+        !result.aiScriptVersion.includes("v=20261226-ai-hunter-rootfix-3")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));

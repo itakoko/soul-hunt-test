@@ -62,8 +62,15 @@ function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null
   if(requested===id)weight+=.22;
   return {id,weight:Math.max(.04,weight)};
  });
- const total=weighted.reduce((n,x)=>n+x.weight,0);let roll=rand()*total;
- for(const item of weighted){roll-=item.weight;if(roll<=0)return item.id;}
+ const total=weighted.reduce((n,x)=>n+x.weight,0);
+ // Hunter selection must not depend on the page-global PRNG: its seed is reset on
+ // every reload, which made repeated matches reuse the same early roll.
+ const selectionNo=Math.max(0,Number(account?.aiCharacterSelections?.hunter)||0);
+ const roll=role==='hunter'
+  ?(stableCharacterHash(String(account?.id||'ai')+':hunter:'+selectionNo)/4294967296)*total
+  :rand()*total;
+ let remaining=roll;
+ for(const item of weighted){remaining-=item.weight;if(remaining<=0)return item.id;}
  return weighted[weighted.length-1]?.id||pool[0]||null;
 }
 function chooseSurvivorCharacter(a,used=new Set()){
@@ -91,13 +98,50 @@ function distributeNewCharacterToAI(id,role){
  db.aiCharacterDistribution[id]=Date.now();
 }
 for(const id of newSurvivorChars){if(legacyLaunchCharacterIds.has(id)){if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.UTC(2026,0,1);}else if(!db.aiCharacterDistribution[id])distributeNewCharacterToAI(id,'survivor');}
-for(const id of hunterCharacterIds.filter(id=>!hunters.includes(id))){if(legacyLaunchCharacterIds.has(id)){if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.UTC(2026,0,1);}else if(!db.aiCharacterDistribution[id])distributeNewCharacterToAI(id,'hunter');}
+// Reconcile actual ownership, not only the historical distribution marker. Older saves
+// could mark Idora/Marie/Nurse as "legacy" without ever granting them to any AI account.
+function reconcileHunterCharacterDistribution(id){
+ const price=window.__SH_TEST_SERVER__===true?0:4508,offset=stableCharacterHash(id)%100;
+ db.accounts.forEach((account,i)=>{
+  if(((i*37+offset)%100)>=38)return;
+  account.inventory=account.inventory||{};account.inventory.characters=account.inventory.characters||{};
+  const owned=account.inventory.characters.hunter||(account.inventory.characters.hunter=[]);
+  if(owned.includes(id))return;
+  account.clueFragments=Math.max(0,Number(account.clueFragments)||0);
+  account.clueTotalEarned=Math.max(0,Number(account.clueTotalEarned)||0);
+  account.clueTotalSpent=Math.max(0,Number(account.clueTotalSpent)||0);
+  const deficit=Math.max(0,price-account.clueFragments);
+  if(deficit){account.clueFragments+=deficit;account.clueTotalEarned+=deficit;}
+  account.clueFragments-=price;account.clueTotalSpent+=price;owned.push(id);
+  account.history=Array.isArray(account.history)?account.history:[];
+  account.history.push({event:'hunter_character_purchase',character_id:id,price,event_id:'ai_hunter_distribution_'+id+'_v2'});
+ });
+ if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.now();
+}
+for(const id of hunterCharacterIds.filter(id=>!hunters.includes(id)))reconcileHunterCharacterDistribution(id);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(e){console.warn('AI account save failed',e);return false;}}save();
 function get(id){return db.accounts.find(a=>a.id===id)||null;}
 function canPlay(a,role){return !!a&&(a.rolePreference?.[role]||0)>.15&&(a.inventory?.characters?.[role]||[]).length>0;}
 function choose(role,exclude,requiredHunterCharacter,requiredSurvivorCharacter){let pool=db.accounts.filter(a=>!exclude.has(a.id)&&canPlay(a,role));if(role==='survivor'&&requiredSurvivorCharacter){const owners=pool.filter(a=>(a.inventory?.characters?.survivor||[]).includes(requiredSurvivorCharacter));if(owners.length)pool=owners;}const preferred=pool.filter(a=>a.mainRole===role),flex=pool.filter(a=>a.mainRole==='flex'),list=preferred.length?preferred.concat(flex):pool;if(!list.length)return null;const idx=(db.rotation[role]||0)%list.length;db.rotation[role]=idx+1;const ranked=list.slice().sort((a,b)=>a.stats.matches-b.stats.matches).slice(0,Math.min(24,list.length));return ranked[idx%ranked.length]||list[idx];}
 function ensureHunterCharacterOwned(a,id){if(!a||!hunterCharacterIds.includes(id)||hunters.includes(id))return false;a.inventory=a.inventory||{};a.inventory.characters=a.inventory.characters||{};const owned=a.inventory.characters.hunter||(a.inventory.characters.hunter=[]);if(owned.includes(id))return true;const price=window.__SH_TEST_SERVER__===true?0:4508;a.clueFragments=Math.max(0,Number(a.clueFragments)||0);a.clueTotalEarned=Math.max(0,Number(a.clueTotalEarned)||0);a.clueTotalSpent=Math.max(0,Number(a.clueTotalSpent)||0);if(a.clueFragments<price){a.clueFragments+=price;a.clueTotalEarned+=price;}a.clueFragments-=price;a.clueTotalSpent+=price;owned.push(id);a.history=Array.isArray(a.history)?a.history:[];a.history.push({event:'hunter_character_purchase',character_id:id,price,event_id:'ai_hunter_purchase_'+id+'_20261222'});return true;}
-function chooseHunterCharacter(a,requested,forceRequested=false){if(!a)return 'flab';if(forceRequested&&hunterCharacterIds.includes(requested)){if(!hunters.includes(requested))ensureHunterCharacterOwned(a,requested);a.equipped=a.equipped||{};a.equipped.hunterCharacter=requested;return requested;}if(hunterCharacterIds.includes(requested)&&!hunters.includes(requested))ensureHunterCharacterOwned(a,requested);const owned=Array.from(new Set((a.inventory?.characters?.hunter||hunters).filter(id=>hunterCharacterIds.includes(id))));const pool=owned.length?owned:hunters.slice();const chosen=weightedCharacterChoice(a,'hunter',pool,new Set(),requested)||'flab';a.equipped=a.equipped||{};a.equipped.hunterCharacter=chosen;return chosen;}
+function chooseHunterCharacter(a,requested,forceRequested=false){
+ if(!a)return 'flab';
+ if(forceRequested&&hunterCharacterIds.includes(requested)){
+  if(!hunters.includes(requested))ensureHunterCharacterOwned(a,requested);
+  a.equipped=a.equipped||{};a.equipped.hunterCharacter=requested;return requested;
+ }
+ if(hunterCharacterIds.includes(requested)&&!hunters.includes(requested))ensureHunterCharacterOwned(a,requested);
+ const owned=Array.from(new Set((a.inventory?.characters?.hunter||hunters).filter(id=>hunterCharacterIds.includes(id))));
+ const pool=owned.length?owned:hunters.slice();
+ a.equipped=a.equipped||{};
+ a.aiCharacterSelections=a.aiCharacterSelections||{};
+ const previous=a.equipped.hunterCharacter;
+ const avoidPrevious=pool.length>1&&pool.includes(previous)?new Set([previous]):new Set();
+ const chosen=weightedCharacterChoice(a,'hunter',pool,avoidPrevious,requested)||'flab';
+ a.aiCharacterSelections.hunter=Math.max(0,Number(a.aiCharacterSelections.hunter)||0)+1;
+ a.equipped.hunterCharacter=chosen;
+ return chosen;
+}
 function profile(a){const t=a.traits;return{id:a.id,name:a.name,side:a.mainRole,mainRole:a.mainRole,personality:a.personality,rolePreference:a.rolePreference,skillRating:a.skillRating,accountId:a.id,traits:{caution:t.caution,teamwork:t.teamwork,efficiency:t.efficiency,boldness:t.boldness,skillUse:t.skillUse,aggression:t.aggression,persistence:t.patience,prediction:t.prediction,rescueSense:t.rescueSense,routeSense:t.routeSense,mindGame:t.mindGame,adaptability:t.adaptability},behaviorMemory:a.behaviorMemory||{}};}
 function attach(entity,account,role,selectedCharacter){if(!entity||!account)return;entity.aiAccountId=account.id;entity.aiAccountName=account.name;entity.name=account.name;entity.profile=profile(account);if(!entity.ai)entity.ai={};entity.ai.profile=entity.profile;const sharedMemory=Object.assign({},entity.memory||entity.ai.memory||{},{accountId:account.id,personality:account.personality,rolePreference:account.rolePreference,traits:account.traits,behaviorMemory:account.behaviorMemory||{}});entity.memory=sharedMemory;entity.ai.memory=sharedMemory;if(role==='survivor'){const validSurvivors=new Set([...chars,...newSurvivorChars]);const owned=Array.from(new Set((account.inventory?.characters?.survivor||[]).filter(id=>validSurvivors.has(id))));const pool=owned.length?owned:chars.slice(0,1);const matches=Math.max(0,Number(account.stats?.matches)||0);let hash=0;const identity=String(account.id||account.name||'ai');for(let i=0;i<identity.length;i++)hash=(hash*31+identity.charCodeAt(i))>>>0;const start=hash%pool.length;entity.role=pool.includes(selectedCharacter)?selectedCharacter:pool[(start+matches)%pool.length];account.equipped=account.equipped||{};account.equipped.survivorCharacter=entity.role;}}
 let active=[],recorded=false,activeMatchId=0,preparedHunter=null,preparedHunterCharacter=null;
@@ -127,6 +171,14 @@ if(typeof oldUpdate==='function')window.update=function(dt){
   }
  }
  const out=oldUpdate.apply(this,arguments);
+ // Legacy character modules can restore their default identity during the tick.
+ // Reconcile after the tick as well, before the next render/AI decision.
+ if(playerRole==='survivor'&&state==='play'&&window.__shAIHunterCharacter&&
+   (hunterVisual!==window.__shAIHunterCharacter||HN.type!==window.__shAIHunterCharacter||
+    HN.aiCharacterId!==window.__shAIHunterCharacter||
+    window.SoulHuntCharacterRuntime?.getActive('hunter')?.id!==window.__shAIHunterCharacter)){
+  if(typeof window.__shApplyAIHunterCharacter==='function')window.__shApplyAIHunterCharacter(window.__shAIHunterCharacter);
+ }
  if(window.__shMatchResult&&!recorded)recordMatch(window.__shMatchResult);
  return out;
 };
