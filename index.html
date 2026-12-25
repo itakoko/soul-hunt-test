@@ -3930,12 +3930,15 @@ setInterval(monitor,120);
  'use strict';
  // 体験版のハンター選択は、選択ボタンの値を直接 startMatch に渡して確定する。
  document.addEventListener('click',function(ev){
-  const btn=ev.target&&ev.target.closest&&ev.target.closest('#pickFlab,#pickIvy');
+  const btn=ev.target&&ev.target.closest&&ev.target.closest('.hunterChoice[data-hunter-id]');
   if(!btn)return;
+  const chosen=btn.dataset.hunterId;
+  if(!['flab','ivy','marie','idora','nurse'].includes(chosen))return;
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
-  const chosen=btn.id==='pickIvy'?'ivy':'flab';
   window.__shSelectedHunter=chosen;
-  if(typeof window.startMatch==='function')window.startMatch(chosen);
+  window.__shTrialExplicitHunterSelection=true;
+  try{if(typeof window.startMatch==='function')window.startMatch(chosen);}
+  finally{window.__shTrialExplicitHunterSelection=false;}
  },true);
  // 体験版の人格ボタンは、対象陣営を明示して編集画面を開く。
  document.addEventListener('click',function(ev){
@@ -6297,7 +6300,7 @@ if(typeof oldStart==='function')window.startMatch=function(){
 };
 })();
 </script>
-<script src="ai-accounts.js?v=20261226-trial-hunter-choice-1"></script>
+<script src="ai-accounts.js?v=20261226-trial-hunter-choice-2"></script>
 <script src="ai-cloud-sync.js?v=20261219-1"></script>
 <script src="./beginner-quests.js?v=20261224-knight-ticket-1"></script>
 <script id="soul-hunt-personality-v2">
