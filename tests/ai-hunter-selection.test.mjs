@@ -50,7 +50,7 @@ test('base hunters Flaballow and Ivy participate in personality-based scoring', 
   assert.match(source, /ivy:\{prediction:\.28,adaptability:\.22,patience:\.18,skillUse:\.12\}/);
 });
 
-test('survivor-side AI hunter selection ignores the default player hunter value', () => {
+test('survivor-side AI hunter selection ignores default arguments unless the trial UI explicitly selects a hunter', () => {
   assert.ok(source.includes("explicitTrialChoice?h:null"));
 });
 
@@ -89,4 +89,10 @@ test('explicit hunter chosen in the trial selection is forced instead of being r
   assert.match(source, /preparedHunterCharacter=preparedHunter\?chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|h,!!forcedTestHunter\|\|!!h\):h/);
   assert.match(source, /if\(forceRequested&&hunterCharacterIds\.includes\(requested\)\)/);
   assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
+});
+
+test('real touch/click hunter-card launch marks the selection as explicit only during startMatch', async () => {
+  const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /window\.__shTrialExplicitHunterSelection=true;[\s\S]*?result=startMatch\(id\);[\s\S]*?window\.__shTrialExplicitHunterSelection=false/);
+  assert.match(source, /const explicitTrialChoice=window\.__shTrialExplicitHunterSelection===true/);
 });
