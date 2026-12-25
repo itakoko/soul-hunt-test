@@ -15,15 +15,16 @@ test('AI Idora wall orientation is quantized to the same two axes as player plac
 
 test('AI local account initialization preserves purchased survivor and hunter ownership, including Nurse', () => {
   assert.ok(accounts.includes('ownedNew=[...new Set(previous.filter(id=>newSurvivorChars.includes(id)))'));
-  assert.ok(accounts.includes("previousHunters.filter(id=>['idora','marie','nurse'].includes(id))"));
-  assert.ok(accounts.includes("[...hunters,'idora','marie','nurse'].includes(a.equipped.hunterCharacter)"));
+  assert.ok(accounts.includes("previousHunters.filter(id=>hunterCharacterIds.includes(id))"));
+  assert.ok(accounts.includes("!hunterCharacterIds.includes(a.equipped.hunterCharacter)"));
 });
 
-test('AI survivor accounts rotate across all 11 owned characters with per-match balancing', () => {
-  assert.ok(accounts.includes("const survivorCharacterCycle=[...chars,...newSurvivorChars]"));
-  assert.ok(accounts.includes("choose('survivor',used,null,character)"));
+test('AI survivor accounts select characters using personality traits and keep Knight guaranteed', () => {
+  assert.ok(accounts.includes('function chooseSurvivorCharacter(a,used=new Set())'));
+  assert.ok(accounts.includes('function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null)'));
+  assert.ok(accounts.includes("const requiredCharacter=v?.role==='knight'?'knight':null"));
   assert.ok(accounts.includes('pool.includes(selectedCharacter)?selectedCharacter'));
-  assert.ok(accounts.includes('db.rotation.survivorCharacter++'));
+  assert.ok(!accounts.includes('survivorCharacterCycle'));
 });
 
 test('AI accounts receive 50 clues per match and buy every missing survivor at 3508', () => {
