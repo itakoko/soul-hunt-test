@@ -151,7 +151,7 @@ const oldStart=window.startMatch;
 if(typeof oldStart==='function')window.startMatch=function(h){
  preparedHunter=playerRole==='survivor'?choose('hunter',new Set()):null;
  const forcedTestHunter=window.__SH_TEST_SERVER__===true&&hunterCharacterIds.includes(window.__shTestAIHunterCharacter)?window.__shTestAIHunterCharacter:null;
- preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||(playerRole==='hunter'?h:null),!!forcedTestHunter):h;
+ preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||h,!!forcedTestHunter||!!h):h;
  const chosen=preparedHunterCharacter;
  const out=oldStart.call(this,chosen);
  bindMatch();
