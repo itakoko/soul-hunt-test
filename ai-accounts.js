@@ -23,7 +23,7 @@ const db=load();
 const CHARACTER_SPOTLIGHT_MS=14*24*60*60*1000;
 const survivorCharacterIds=[...chars,...newSurvivorChars];
 const hunterCharacterIds=[...hunters,'idora','marie','nurse'];
-const legacyCharacterIds=new Set([...survivorCharacterIds,...hunterCharacterIds]);
+const legacyCharacterIds=new Set(['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','idora','marie','nurse']);
 db.characterReleaseAt=db.characterReleaseAt&&typeof db.characterReleaseAt==='object'?db.characterReleaseAt:{};
 for(const id of [...survivorCharacterIds,...hunterCharacterIds]){
  if(!Number.isFinite(Number(db.characterReleaseAt[id])))db.characterReleaseAt[id]=legacyCharacterIds.has(id)?Date.UTC(2026,0,1):Date.now();
