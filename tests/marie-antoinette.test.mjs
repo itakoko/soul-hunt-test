@@ -70,7 +70,7 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 
 test('Hunter runtime modules use explicit cache versions', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261220-faceless-1/);
-  assert.match(index, /ai-accounts\.js\?v=20261224-knight-ai-1/);
+  assert.match(index, /ai-accounts\.js\?v=20261225-personality-selection-1/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261222-nurse-clean-2/);
   assert.match(index, /nurse\.js\?v=20261222-clean-rebuild-3/);
 });
@@ -103,14 +103,14 @@ test('Marie is included in the regular hunter encyclopedia category', () => {
 test('AI hunter accounts preserve the requested character and purchase it when needed', () => {
   const ai = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
   for (const contract of [
-    'function chooseHunterCharacter(a,requested)',
+    'function chooseHunterCharacter(a,requested,forceRequested=false)',
     'function ensureHunterCharacterOwned(a,id)',
-    "choose('hunter',new Set(),h)",
-    'preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,h):h',
+    "choose('hunter',new Set())",
+    'preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||h,!!forcedTestHunter):h',
     'preparedHunterCharacter||chooseHunterCharacter(h)',
     'h.equipped.hunterCharacter=window.__shAIHunterCharacter',
     'const price=window.__SH_TEST_SERVER__===true?0:4508',
-    'chooseHunterCharacter,bindMatch'
+    'chooseHunterCharacter,chooseSurvivorCharacter'
   ]) assert.ok(ai.includes(contract), 'Missing AI hunter selection contract: '+contract);
 });
 

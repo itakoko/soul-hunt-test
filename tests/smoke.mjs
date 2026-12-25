@@ -967,6 +967,7 @@ async function checkIdoraMatchIntegration() {
     await page.waitForSelector("#hunterSelect");
     await page.locator("#roleSurvivor").evaluate(el => el.click());
     await page.locator("#pickItako").evaluate(el => el.click());
+    await page.evaluate(() => { window.__shTestAIHunterCharacter = "idora"; });
     await page.locator("#pickIdora").evaluate(el => el.click());
     await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
     await page.waitForFunction(() => window.__SH_IDORA_INTEGRATION__?.getState()?.followers?.length > 0 && window.__SH_IDORA_INTEGRATION__?.isTerrorRadiusActive(), null, { timeout: 5000 });
@@ -1333,6 +1334,7 @@ async function checkTrialAIHunterCharacterSync() {
     await page.locator("#sh-menu-demo").evaluate(el => el.click());
     await page.waitForSelector("#hunterSelect");
     await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.evaluate(id => { window.__shTestAIHunterCharacter = id; }, id);
     await page.locator("#pickItako").evaluate(el => el.click());
     await page.locator(selector).evaluate(el => el.click());
     await page.waitForFunction(() => state === "play" &&
@@ -1416,7 +1418,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261224-knight-ai-1")) {
+        !result.aiScriptVersion.includes("v=20261225-personality-selection-1")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
@@ -1427,6 +1429,7 @@ async function checkTrialAIHunterCharacterSync() {
 async function checkMarieSoldierFanAndDismantle() {
   const { page, errors } = await openMatchAs("survivor");
   await page.evaluate(() => {
+    window.__shTestAIHunterCharacter = "marie";
     window.startMatch("marie");
     hunterVisual = "marie";
     HN.type = "marie";

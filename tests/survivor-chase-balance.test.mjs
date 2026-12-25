@@ -117,11 +117,13 @@ test('team-oriented AI survivors commit to a rescue from a safer approach distan
 });
 
 
-test('AI survivor accounts rotate through all 12 owned characters and guarantee the selected character is equipped', () => {
-  assert.match(aiAccounts, /const survivorCharacterCycle=\[\.\.\.chars,\.\.\.newSurvivorChars\]/);
-  assert.match(aiAccounts, /choose\('survivor',used,null,character\)/);
+test('AI survivor accounts choose characters by account playstyle and preserve the guaranteed Knight slot', () => {
+  assert.match(aiAccounts, /function chooseSurvivorCharacter\(a,used=new Set\(\)\)/);
+  assert.match(aiAccounts, /function weightedCharacterChoice\(account,role,pool,used=new Set\(\),requested=null\)/);
+  assert.match(aiAccounts, /chooseSurvivorCharacter\(account,usedCharacters\)/);
+  assert.match(aiAccounts, /const requiredCharacter=v\?\.role==='knight'\?'knight':null/);
   assert.match(aiAccounts, /pool\.includes\(selectedCharacter\)\?selectedCharacter/);
-  assert.match(aiAccounts, /db\.rotation\.survivorCharacter\+\+/);
+  assert.doesNotMatch(aiAccounts, /survivorCharacterCycle/);
 });
 
 test('shared AI character identity recognizes every survivor, including all seven newer non-Dopagaki characters', () => {
