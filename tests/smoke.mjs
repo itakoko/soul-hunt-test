@@ -12,6 +12,32 @@ async function checkHomeCharacterShop() {
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
+  await page.waitForFunction(() => !!window.SoulHuntAIAccounts?.accounts?.length);
+  const hunterSelectionCheck = await page.evaluate(() => {
+    const api = window.SoulHuntAIAccounts;
+    const accounts = api.accounts;
+    const extraHunters = ["idora", "marie", "nurse"];
+    const ownership = Object.fromEntries(extraHunters.map(id => [
+      id, accounts.filter(a => (a.inventory?.characters?.hunter || []).includes(id)).length
+    ]));
+    const selected = {};
+    const hunterAccounts = accounts.filter(a => (a.rolePreference?.hunter || 0) > 0.15);
+    for (const account of hunterAccounts) {
+      for (let i = 0; i < 2; i++) {
+        const id = api.chooseHunterCharacter(account);
+        selected[id] = (selected[id] || 0) + 1;
+      }
+    }
+    return { ownership, selected, hunterAccounts: hunterAccounts.length };
+  });
+  for (const id of ["idora", "marie", "nurse"]) {
+    if (hunterSelectionCheck.ownership[id] < 100) {
+      throw new Error("Legacy AI distribution should grant " + id + " to its deterministic share: " + JSON.stringify(hunterSelectionCheck));
+    }
+  }
+  if (Object.keys(hunterSelectionCheck.selected).length < 3) {
+    throw new Error("AI hunter selection should vary across account personalities and match history: " + JSON.stringify(hunterSelectionCheck));
+  }
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.waitForSelector("#sh-menu-beginner-quests");
