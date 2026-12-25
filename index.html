@@ -2703,7 +2703,10 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
   card.dataset.shHunterLaunchStarted='1';
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
-   const result=startMatch(id);
+   window.__shTrialExplicitHunterSelection=true;
+   let result;
+   try{result=startMatch(id);}
+   finally{window.__shTrialExplicitHunterSelection=false;}
    const panel=document.getElementById('hunterSelect');
    const started=document.body.classList.contains('soul-hunt-in-match')||
      !!(panel&&getComputedStyle(panel).display==='none');
@@ -6300,7 +6303,7 @@ if(typeof oldStart==='function')window.startMatch=function(){
 };
 })();
 </script>
-<script src="ai-accounts.js?v=20261226-trial-hunter-choice-2"></script>
+<script src="ai-accounts.js?v=20261226-trial-hunter-choice-3"></script>
 <script src="ai-cloud-sync.js?v=20261219-1"></script>
 <script src="./beginner-quests.js?v=20261224-knight-ticket-1"></script>
 <script id="soul-hunt-personality-v2">
