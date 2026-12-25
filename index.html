@@ -4131,7 +4131,7 @@ window.__SH_NURSE_BRIDGE__=Object.freeze({
 });
 </script>
 <script src="./nurse.js?v=20261222-clean-rebuild-3"></script>
-<script src="./knight.js?v=20261224-knight-3"></script>
+<script src="./knight.js?v=20261225-knight-thrust-1"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
@@ -5165,7 +5165,7 @@ window.soulHuntTeamState={
     const q=window.SoulHuntNurse?.CONFIG;
     if(q)stats.push('購入価格：🧩 '+q.price.toLocaleString()+'個','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°／1ダメージ','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒／命中時硬直2.70秒','ブリンク：最大チャージ'+q.blinkChargeSeconds+'秒／'+q.blinkCharges+'回（存在感2で'+q.blinkPresence2Charges+'回）／クールタイム'+q.blinkCooldown+'秒','ブリンク移動：900 units/s・壁／障害物通過','ブリンク命中：'+q.blinkDamage+'ダメージ／連続使用猶予'+q.blinkChainWindow+'秒／連続使用終了後スタン'+q.blinkChainStuns.join('／')+'秒（使用回数に応じて1回）','鎮静剤：'+q.ampules+'発／射程'+q.ampuleRange+' units／'+q.ampuleDamage+'ダメージ／減速'+q.slowSeconds+'秒／発射間隔'+q.ampuleInterval+'秒／補充'+q.ampuleRecharge+'秒','強心剤：移動速度+15%／持続'+q.adrenalineDuration+'秒／クールタイム'+q.adrenalineCooldown+'秒／攻撃後硬直8%短縮','麻酔の霧：半径'+q.mistRadius+' units／持続'+q.mistDuration+'秒／移動速度-15%／クールタイム'+q.mistCooldown+'秒','静脈の鎖：対象範囲320 units／封印'+q.silenceDuration+'秒／クールタイム'+q.silenceCooldown+'秒');
    }
-   if(c.name==='⚔️ 騎士（ナイト）'){stats.push('購入価格：🧩 手掛かり3,508個','通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','剣耐久：200／最大200／時間回復なし','突き：踏み込み140＋命中射程180 units（最大到達320）／射角120°／-20%・1.5秒／CT8秒','左薙ぎ：射程190 units／射角200°／壁・障害物衝突時スタン1.5秒／CT10秒','右薙ぎ：射程190 units／射角200°／壁・障害物衝突時スタン1.5秒／CT10秒','受け流し：0.8秒防御／成功時スタン2秒／CT14秒（防御技・攻撃判定なし）','柄打ち：射程150 units／射角140°／スタン1秒／CT12秒','剣の舞：移動100 units／強化判定半径120 units／移動速度+20%・1.5秒／CT15秒','砥石：2秒詠唱・+70耐久・次回スタン+0.5秒／2回','残影の刃：射程190 units／射角約80°／移動速度-25%・1.5秒／旋回鈍化1.2秒／CT14秒','霊体の牽制：射程120 units／射角120°／0.8秒ミニスタン／帰還後1.5秒攻撃発生短縮／CT18秒','連撃：6秒以内の再スタンで段階上昇／最大3段階','2連撃：スタン+1秒・効果時間+20%','3連撃以上：スタン+2秒・効果時間+35%・耐久消費-20%','風船救助：掴み始め・担ぎ中の対象スタンで救出','救助後：味方の移動速度+22%・1.5秒','解読速度：-15%／チェア救助速度：+10%');}
+   if(c.name==='⚔️ 騎士（ナイト）'){stats.push('購入価格：🧩 手掛かり3,508個','通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','剣耐久：200／最大200／時間回復なし','突き：高速踏み込み290 units（900 units/s）＋命中射程180 units（最大到達470）／射角120°／-20%・1.5秒／CT8秒','左薙ぎ：射程190 units／射角200°／壁・障害物衝突時スタン1.5秒／CT10秒','右薙ぎ：射程190 units／射角200°／壁・障害物衝突時スタン1.5秒／CT10秒','受け流し：0.8秒防御／成功時スタン2秒／CT14秒（防御技・攻撃判定なし）','柄打ち：射程150 units／射角140°／スタン1秒／CT12秒','剣の舞：移動100 units／強化判定半径120 units／移動速度+20%・1.5秒／CT15秒','砥石：2秒詠唱・+70耐久・次回スタン+0.5秒／2回','残影の刃：射程190 units／射角約80°／移動速度-25%・1.5秒／旋回鈍化1.2秒／CT14秒','霊体の牽制：射程120 units／射角120°／0.8秒ミニスタン／帰還後1.5秒攻撃発生短縮／CT18秒','連撃：6秒以内の再スタンで段階上昇／最大3段階','2連撃：スタン+1秒・効果時間+20%','3連撃以上：スタン+2秒・効果時間+35%・耐久消費-20%','風船救助：掴み始め・担ぎ中の対象スタンで救出','救助後：味方の移動速度+22%・1.5秒','解読速度：-15%／チェア救助速度：+10%');}
    if(c.type==='survivor'&&!stats.some(t=>t.startsWith('通常移動：')))stats.unshift('通常移動：'+sb.baseMove+' units/s（移動速度補正なし）');
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);

@@ -303,14 +303,24 @@ async function checkKnightSurvivor() {
     }
     if (!lane) return {error:"No clear Knight thrust lane"};
     S.x=lane.x;S.y=lane.y;S.faceX=1;S.faceY=0;S.down=false;S.carried=false;
-    HN.x=lane.x+120;HN.y=lane.y;HN.soul=false;HN.stun=99;HN.attackState={phase:"idle"};
+    HN.x=lane.x+390;HN.y=lane.y;HN.soul=false;HN.stun=99;HN.attackState={phase:"idle"};
+    window.__shKnightTestLaneX=lane.x;
     const thrust=window.__shKnight.swipe("up");
-    const afterThrust=S.shKnightDurability,slow=HN._shKnightSlowUntil>performance.now();
-    const whetstone=window.__shKnight.useExtra("whetstone");
-    return {thrust,afterThrust,slow,whetstone};
+    const afterThrust=S.shKnightDurability,warped=S.x!==lane.x;
+    return {thrust,afterThrust,warped,lane};
   });
-  if (combat.error || !combat.thrust || combat.afterThrust !== 180 || !combat.slow || !combat.whetstone) {
-    throw new Error("Knight thrust/whetstone activation failed: " + JSON.stringify(combat));
+  if (combat.error || !combat.thrust || combat.afterThrust !== 180 || combat.warped) {
+    throw new Error("Knight thrust did not start as a continuous dash: " + JSON.stringify(combat));
+  }
+  await page.waitForTimeout(420);
+  const dashResult = await page.evaluate(() => {
+    const slow=HN._shKnightSlowUntil>performance.now();
+    const traveled=S.x-window.__shKnightTestLaneX;
+    const whetstone=window.__shKnight.useExtra("whetstone");
+    return {slow,traveled,whetstone};
+  });
+  if (!dashResult.slow || dashResult.traveled < 280 || !dashResult.whetstone) {
+    throw new Error("Knight thrust dash/hit/whetstone failed: " + JSON.stringify(dashResult));
   }
   await page.waitForTimeout(2200);
   const recovered = await page.evaluate(() => ({

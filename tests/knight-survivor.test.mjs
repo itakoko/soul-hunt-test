@@ -44,7 +44,7 @@ test('Soul skills do not trigger balloon rescue; body stuns do', () => {
 });
 
 test('Knight is wired into the test game and its story records cross-reference Marie and Idora', () => {
-  assert.match(index, /<script src="\.\/knight\.js\?v=20261224-knight-3"><\/script>/);
+  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-knight-thrust-1"><\/script>/);
   assert.match(knight, /王妃の余白/);
   assert.match(knight, /links:\['marie','idora'\]/);
   assert.match(knight, /unlockRecord\?\.\('knight:'\+index\)/);
@@ -69,11 +69,11 @@ test('Tapping Knight sword opens a four-choice directional menu and choices trig
 
 test('Knight swipe and whetstone logic can run in an isolated game stub', () => {
   const S={x:100,y:100,faceX:1,faceY:0,role:'knight',hp:2};
-  const HN={x:220,y:100,sx:220,sy:100,soul:false,stun:0,attackState:{phase:'idle'}};
+  const HN={x:400,y:100,sx:400,sy:100,soul:false,stun:0,attackState:{phase:'idle'}};
   const context={
     window:{__SH_KNIGHT_V1__:false,soulHuntTeamState:{isHunterCarrying:()=>false},AudioContext:null},
     document:{readyState:'loading',addEventListener(){}},
-    performance:{now:()=>1000},
+    letNow:1000,performance:{now(){return context.letNow;}},
     S,ALLY2:{},ALLY3:{},ALLY4:{},HN,
     playerRole:'survivor',survivorVisual:'knight',state:'play',input:{x:0,y:0},
     M:{w:2000,h:2000},circleBlocked:()=>false,moveSolid(){},moveSmart(){},
@@ -84,20 +84,27 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   vm.runInContext(knight,context);
   assert.equal(context.window.__shKnight.useMainSkill(),true);
   assert.equal(S.shKnightDurability,180);
-  assert.ok(HN._shKnightSlowUntil>1000);
+  assert.equal(S.x,100,'突きは発動時に瞬間移動しない');
+  assert.ok(S.shKnightThrustDash);
+  for(let n=0;n<25;n++){context.letNow+=16;context.window.__shKnight.tick(S);}
+  assert.ok(S.x>380&&S.x<=390,'突きは約290 unitsを高速移動する');
+  assert.ok(HN._shKnightSlowUntil>1000,'移動完了後の命中判定が行われる');
   assert.equal(context.window.__shKnight.swipe('down'),true);
   assert.equal(S.shKnightDurability,165);
   assert.equal(S.shKnightParryReserved,15);
 });
 
 test('Knight attack hitboxes exceed hunter normal attack range and angle and are documented per skill', () => {
-  assert.match(knight, /inFront\(v,180,\.5\)/);
+  assert.match(knight, /THRUST_DASH_DISTANCE=290,THRUST_DASH_SPEED=900,THRUST_HIT_RANGE=180/);
+  assert.match(knight, /function startThrustDash\(v\)/);
+  assert.match(knight, /function advanceThrustDash\(v\)/);
+  assert.match(knight, /if\(v\.shKnightThrustDash\)\{advanceThrustDash\(v\);return;\}/);
   assert.match(knight, /gap<=190&&dot>\-\.17/);
   assert.match(knight, /inFront\(v,150,\.34\)/);
   assert.match(knight, /along<=190&&side<160/);
   assert.match(knight, /gap>120\|\|\(dx\/gap\*f\.x\+dy\/gap\*f\.y\)<\.5/);
   assert.match(knight, /near<120/);
-  assert.match(index, /突き：踏み込み140＋命中射程180 units（最大到達320）／射角120°/);
+  assert.match(index, /突き：高速踏み込み290 units（900 units\/s）＋命中射程180 units（最大到達470）／射角120°/);
   assert.match(index, /左薙ぎ：射程190 units／射角200°/);
   assert.match(index, /右薙ぎ：射程190 units／射角200°/);
   assert.match(index, /柄打ち：射程150 units／射角140°/);
