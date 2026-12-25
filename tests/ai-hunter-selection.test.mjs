@@ -6,7 +6,7 @@ const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'ut
 
 test('AI hunter account is selected independently, then its character is weighted by personality', () => {
   assert.match(source, /preparedHunter=playerRole==='survivor'\?choose\('hunter',new Set\(\)\):null/);
-  assert.match(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|h,!!forcedTestHunter\|\|!!h\)/);
+  assert.ok(source.includes("const explicitTrialChoice=window.__shTrialExplicitHunterSelection===true"));
   assert.match(source, /function weightedCharacterChoice\(account,role,pool,used=new Set\(\),requested=null\)/);
   assert.match(source, /if\(requested===id\)weight\+=\.22/);
 });
@@ -86,7 +86,7 @@ test('AI hunter identity is reconciled both before and after each simulation upd
 });
 
 test('explicit hunter chosen in the trial selection is forced instead of being replaced by the AI weighted pick', () => {
-  assert.match(source, /preparedHunterCharacter=preparedHunter\?chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|h,!!forcedTestHunter\|\|!!h\):h/);
+  assert.ok(source.includes("preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||(explicitTrialChoice?h:null),!!forcedTestHunter||explicitTrialChoice):h;"));
   assert.match(source, /if\(forceRequested&&hunterCharacterIds\.includes\(requested\)\)/);
   assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
 });
