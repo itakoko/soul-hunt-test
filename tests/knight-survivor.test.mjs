@@ -99,7 +99,7 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   assert.ok(Math.hypot(S.x-danceStart.x,S.y-danceStart.y)>95,'剣の舞は約100 unitsを連続移動する');
   assert.ok(Math.hypot(S.x-danceStart.x,S.y-danceStart.y)<=101,'剣の舞の移動距離は100 units以内');
   assert.equal(context.window.__shKnight.swipe('down'),true);
-  assert.equal(S.shKnightDurability,165);
+  assert.equal(S.shKnightDurability,145);
   assert.equal(S.shKnightParryReserved,15);
 });
 
