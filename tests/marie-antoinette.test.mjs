@@ -110,7 +110,7 @@ test('AI hunter accounts preserve the requested character and purchase it when n
     'preparedHunterCharacter||chooseHunterCharacter(h)',
     'h.equipped.hunterCharacter=window.__shAIHunterCharacter',
     'const price=window.__SH_TEST_SERVER__===true?0:4508',
-    'chooseHunterCharacter,bindMatch'
+    'chooseHunterCharacter,chooseSurvivorCharacter'
   ]) assert.ok(ai.includes(contract), 'Missing AI hunter selection contract: '+contract);
 });
 
