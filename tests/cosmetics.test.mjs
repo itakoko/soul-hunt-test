@@ -7,6 +7,7 @@ const css = await readFile(new URL('../cosmetics.css', import.meta.url), 'utf8')
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
 const seedMigration = await readFile(new URL('../supabase/migrations/20261226000200_soul_hunt_cosmetics_new_player_seed.sql', import.meta.url), 'utf8');
+const capMigration = await readFile(new URL('../supabase/migrations/20261226000300_soul_hunt_reward_cap_zero_safe.sql', import.meta.url), 'utf8');
 const aiCloud = await readFile(new URL('../ai-cloud-sync.js', import.meta.url), 'utf8');
 const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
@@ -46,6 +47,8 @@ test('daily clue and shard balances are capped and activity rewards are idempote
   assert.match(migration, /daily_shards_limit',300/);
   assert.match(migration, /e\.event_key=p_event_key/);
   assert.match(migration, /daily_type_count/);
+  assert.match(capMigration, /amount between 0 and 60/);
+  assert.match(capMigration, /replace\(definition,'greatest\(1,reward\)','reward'\)/);
   assert.match(cosmetics, /award_soul_hunt_clues/);
 });
 
