@@ -53,3 +53,13 @@ test('base hunters Flaballow and Ivy participate in personality-based scoring', 
 test('survivor-side AI hunter selection ignores the default player hunter value', () => {
   assert.ok(source.includes("playerRole==='hunter'?h:null"));
 });
+
+
+test('AI hunter character is the single source of truth for its runtime scope, including Nurse', async () => {
+  const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /runtime\.activate\('hunter',id\);hunterVisual=id;HN\.type=id;HN\.aiCharacterId=id/);
+  assert.match(index, /window\.__shAIHunterCharacter\|\|HN\.aiCharacterId\|\|hunterVisual/);
+  assert.match(index, /\['flab','ivy','idora','marie','nurse'\]\.includes\(selectedId\)/);
+  assert.match(source, /HN\.aiCharacterId!==selected/);
+  assert.match(source, /if\(!applied\)throw new Error\('AI hunter character could not be activated:/);
+});
