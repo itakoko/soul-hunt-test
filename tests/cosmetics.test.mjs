@@ -15,7 +15,7 @@ test('home menu exposes a dedicated cosmetics screen with all equipment categori
   assert.match(index, /cosmetics\.js\?v=20261226-cosmetics-1/);
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
-  assert.match(cosmetics, /id='sh-cosmetics-character'/);
+  assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
 });
 
 test('all implemented characters receive a default outfit and the catalog includes purchasable cosmetics', () => {
