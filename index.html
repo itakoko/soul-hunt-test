@@ -1362,6 +1362,9 @@ function updateHunterAttack(dt){
         if(hitTarget){a.targetId=survivorId(hitTarget);HN.attackTargetId=a.targetId;}
       }
       if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY,a.nurseBlinkAttack===true);}
+      // 椅子の正面で行った通常攻撃には、救助猶予として攻撃後硬直を1秒追加する。
+      const chairFront=window.soulHuntTeamState?.getChairInAttack?.(a.originX,a.originY,a.dirX,a.dirY,hunterNormalAttackRange(),hunterAttackHalfAngle(),window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius);
+      if(chairFront&&!a.nurseBlinkAttack){a.recovery+=1;a.chairFrontRecoveryBonus=true;}
       if(a.hitConfirmed&&hitTarget&&(hitTarget.role==='magician'||(hitTarget===S&&playerRole==='survivor'&&survivorVisual==='magician'))&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
       if(playerRole==='hunter'&&window.__shHunterRecoveryMultiplier<1)a.recovery*=window.__shHunterRecoveryMultiplier||1;
       if(playerRole==='hunter'&&Number(window.__shHunterPermanentRecoveryBonus)>0)a.recovery*=1-Number(window.__shHunterPermanentRecoveryBonus);
