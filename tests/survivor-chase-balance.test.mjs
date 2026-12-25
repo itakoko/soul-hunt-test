@@ -17,8 +17,8 @@ test('survivor and hunter movement are gently rebalanced through shared constant
 });
 
 test('survivor win-rate rebalance uses 53-second ciphers and requested hunter speeds', () => {
-  assert.match(source, /survivor:\\{baseMove:116,decodeBaseSeconds:53,/);
-  assert.match(source, /hunter:\\{baseMove:145,boostMove:166\\.75,/);
+  assert.match(source, /survivor:\{baseMove:116,decodeBaseSeconds:53,/);
+  assert.match(source, /hunter:\{baseMove:145,boostMove:166\.75,/);
   const idora = readFileSync(new URL('../idora.js', import.meta.url), 'utf8');
   assert.match(idora, /bodySpeed: 230,/);
   assert.match(idora, /followerSpeed: 140,/);
