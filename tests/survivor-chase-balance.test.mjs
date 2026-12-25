@@ -16,6 +16,14 @@ test('survivor and hunter movement are gently rebalanced through shared constant
   assert.match(source, /const hunterBalance=window\.SOUL_HUNT_BALANCE\.hunter;const speed=HN\.fourActive\?hunterBalance\.boostMove/);
 });
 
+test('survivor win-rate rebalance uses 53-second ciphers and requested hunter speeds', () => {
+  assert.match(source, /survivor:\\{baseMove:116,decodeBaseSeconds:53,/);
+  assert.match(source, /hunter:\\{baseMove:145,boostMove:166\\.75,/);
+  const idora = readFileSync(new URL('../idora.js', import.meta.url), 'utf8');
+  assert.match(idora, /bodySpeed: 230,/);
+  assert.match(idora, /followerSpeed: 140,/);
+});
+
 test('weak repeated small-loop positions are removed while additional pallets remain', () => {
   assert.doesNotMatch(source, /追加チェイスポジションA|追加チェイスポジションB/);
   assert.doesNotMatch(source, /\{x:990,y:680,w:90,h:44\}|\{x:570,y:1120,w:90,h:44\}/);
