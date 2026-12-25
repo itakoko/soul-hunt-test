@@ -6,7 +6,7 @@ const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'ut
 
 test('AI hunter account is selected independently, then its character is weighted by personality', () => {
   assert.match(source, /preparedHunter=playerRole==='survivor'\?choose\('hunter',new Set\(\)\):null/);
-  assert.match(source, /chooseHunterCharacter\(preparedHunter,h\)/);
+  assert.match(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|h,!!forcedTestHunter\)/);
   assert.match(source, /function weightedCharacterChoice\(account,role,pool,used=new Set\(\),requested=null\)/);
   assert.match(source, /if\(requested===id\)weight\+=\.22/);
 });
