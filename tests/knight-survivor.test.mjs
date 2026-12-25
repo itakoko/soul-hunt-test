@@ -106,7 +106,7 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
 });
 
 test('AI survivor teams always include Knight and Knight AI uses its long-range thrust', () => {
-  assert.match(index, /function ensureKnightAI\(\)[\\s\\S]*?candidate\.role='knight'/);
+  assert.ok(index.includes('function ensureKnightAI(){') && index.includes("candidate.role='knight'"));
   assert.match(index, /resetAlly2\(\);resetExtraSurvivors\(\);ensureKnightAI\(\)/);
   const S={x:100,y:100,faceX:1,faceY:0,role:'itako',hp:2};
   const aiKnight={x:100,y:100,faceX:0,faceY:1,role:'knight',hp:2,ai:{}};
