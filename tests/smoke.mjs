@@ -245,7 +245,6 @@ async function checkKnightSurvivor() {
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
-    await page.evaluate(id => { window.__shTestAIHunterCharacter = id; }, id);
   await page.waitForSelector("#sh-pick-knight");
   await page.locator("#sh-pick-knight").evaluate(el => el.click());
   await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("騎士"));
@@ -1334,6 +1333,7 @@ async function checkTrialAIHunterCharacterSync() {
     await page.locator("#sh-menu-demo").evaluate(el => el.click());
     await page.waitForSelector("#hunterSelect");
     await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.evaluate(id => { window.__shTestAIHunterCharacter = id; }, id);
     await page.locator("#pickItako").evaluate(el => el.click());
     await page.locator(selector).evaluate(el => el.click());
     await page.waitForFunction(() => state === "play" &&
