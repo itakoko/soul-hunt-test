@@ -106,7 +106,7 @@ test('AI hunter accounts preserve the requested character and purchase it when n
     'function chooseHunterCharacter(a,requested,forceRequested=false)',
     'function ensureHunterCharacterOwned(a,id)',
     "choose('hunter',new Set())",
-    `preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||h,!!forcedTestHunter||!!h):h`,
+    `const explicitTrialChoice=window.__shTrialExplicitHunterSelection===true`,
     'preparedHunterCharacter||chooseHunterCharacter(h)',
     'h.equipped.hunterCharacter=window.__shAIHunterCharacter',
     'const price=window.__SH_TEST_SERVER__===true?0:4508',
