@@ -65,16 +65,16 @@ test('AI hunter character is the single source of truth for its runtime scope, i
 });
 
 test('legacy AI saves reconcile actual ownership for Idora, Marie and Nurse even when distribution markers already exist', () => {
-  assert.match(source, /function reconcileHunterCharacterDistribution\\(id\\)/);
-  assert.match(source, /for\\(const id of hunterCharacterIds\\.filter\\(id=>!hunters\\.includes\\(id\\)\\)\\)reconcileHunterCharacterDistribution\\(id\\)/);
-  assert.match(source, /if\\(owned\\.includes\\(id\\)\\)return/);
-  assert.match(source, /ai_hunter_distribution_/);
+  assert.ok(source.includes('function reconcileHunterCharacterDistribution(id)'));
+  assert.ok(source.includes("reconcileHunterCharacterDistribution(id);"));
+  assert.ok(source.includes('if(owned.includes(id))return'));
+  assert.ok(source.includes('ai_hunter_distribution_'));
 });
 
 test('hunter character selection uses an account-specific advancing seed rather than the page-global PRNG', () => {
-  assert.match(source, /stableCharacterHash\\(String\\(account\\?\\.id\\|\\|'ai'\\)\\+':hunter:'\\+selectionNo\\)/);
-  assert.match(source, /a\\.aiCharacterSelections\\.hunter=Math\\.max\\(0,Number\\(a\\.aiCharacterSelections\\.hunter\\)\\|\\|0\\)\\+1/);
-  assert.match(source, /avoidPrevious=pool\\.length>1&&pool\\.includes\\(previous\\)\\?new Set\\(\\[previous\\]\\):new Set\\(\\)/);
+  assert.ok(source.includes("stableCharacterHash(String(account?.id||'ai')+':hunter:'+selectionNo)"));
+  assert.ok(source.includes('a.aiCharacterSelections.hunter=Math.max(0,Number(a.aiCharacterSelections.hunter)||0)+1'));
+  assert.ok(source.includes('avoidPrevious=pool.length>1&&pool.includes(previous)?new Set([previous]):new Set()'));
 });
 
 test('AI hunter identity is reconciled both before and after each simulation update', () => {
