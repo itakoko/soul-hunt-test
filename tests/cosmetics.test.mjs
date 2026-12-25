@@ -8,6 +8,7 @@ const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
 const seedMigration = await readFile(new URL('../supabase/migrations/20261226000200_soul_hunt_cosmetics_new_player_seed.sql', import.meta.url), 'utf8');
 const capMigration = await readFile(new URL('../supabase/migrations/20261226000300_soul_hunt_reward_cap_zero_safe.sql', import.meta.url), 'utf8');
+const characterMigration = await readFile(new URL('../supabase/migrations/20261226000400_soul_hunt_test_character_ownership_constraints.sql', import.meta.url), 'utf8');
 const aiCloud = await readFile(new URL('../ai-cloud-sync.js', import.meta.url), 'utf8');
 const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
@@ -77,4 +78,11 @@ test('player cipher and match rewards refresh the daily cosmetics wallet', () =>
 test('cosmetics screen remains responsive on mobile-sized layouts', () => {
   assert.match(css, /@media\(max-width:650px\)/);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test('test-server character ownership constraints include Knight and Nurse for cosmetic equipment', () => {
+  assert.match(characterMigration, /'knight'/);
+  assert.match(characterMigration, /'nurse'/);
+  assert.match(characterMigration, /owned_hunter_characters_check/);
+  assert.match(characterMigration, /equip_soul_hunt_survivor_character/);
 });
