@@ -16,6 +16,8 @@ test('Knight is registered as a survivor with isolated runtime state', () => {
   assert.match(survivor, /knight:\['x','y'[\s\S]*?'shKnightDurability'[\s\S]*?'shKnightComboStage'/);
   assert.match(survivor, /knight:\(\)=>window\.__shKnight\?\.useMainSkill/);
   assert.match(index, /const SURVIVOR_ROLES=\[[^\]]*'knight'/);
+  assert.match(index, /function ensureKnightAI\(\)[\s\S]*?candidate\.role='knight'/);
+  assert.match(index, /resetAlly2\(\);resetExtraSurvivors\(\);ensureKnightAI\(\)/);
   assert.match(index, /const survivorIds=\[[^\]]*'knight'/);
   assert.match(aiAccounts, /newSurvivorChars=\[[^\]]*'knight'/);
   assert.match(beginnerQuests, /id:'knight',name:'騎士（ナイト）'/);
@@ -44,7 +46,7 @@ test('Soul skills do not trigger balloon rescue; body stuns do', () => {
 });
 
 test('Knight is wired into the test game and its story records cross-reference Marie and Idora', () => {
-  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-knight-dance-1"><\/script>/);
+  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-knight-ai-1"><\/script>/);
   assert.match(knight, /王妃の余白/);
   assert.match(knight, /links:\['marie','idora'\]/);
   assert.match(knight, /unlockRecord\?\.\('knight:'\+index\)/);
@@ -101,6 +103,30 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   assert.equal(context.window.__shKnight.swipe('down'),true);
   assert.equal(S.shKnightDurability,145);
   assert.equal(S.shKnightParryReserved,15);
+});
+
+test('AI survivor teams always include Knight and Knight AI uses its long-range thrust', () => {
+  assert.match(index, /function ensureKnightAI\(\)[\\s\\S]*?candidate\.role='knight'/);
+  assert.match(index, /resetAlly2\(\);resetExtraSurvivors\(\);ensureKnightAI\(\)/);
+  const S={x:100,y:100,faceX:1,faceY:0,role:'itako',hp:2};
+  const aiKnight={x:100,y:100,faceX:0,faceY:1,role:'knight',hp:2,ai:{}};
+  const HN={x:500,y:100,sx:500,sy:100,soul:false,stun:0,attackState:{phase:'idle'}};
+  const context={
+    window:{__SH_KNIGHT_V1__:false,soulHuntTeamState:{isHunterCarrying:()=>false},AudioContext:null},
+    document:{readyState:'loading',addEventListener(){}},
+    letNow:1000,performance:{now(){return context.letNow;}},
+    S,ALLY2:aiKnight,ALLY3:{},ALLY4:{},HN,
+    playerRole:'hunter',survivorVisual:'itako',state:'play',input:{x:0,y:0},
+    M:{w:2000,h:2000},circleBlocked:()=>false,moveSolid(){},moveSmart(){},
+    say(){},SURVIVORS:()=>[S,aiKnight],c:{getBoundingClientRect:()=>({})},W:800,H:600,
+    setInterval(){},Math,Number,String,Object,Array,Date,Map,Promise,console
+  };
+  vm.createContext(context);
+  vm.runInContext(knight,context);
+  context.window.__shKnight.tick(aiKnight);
+  assert.ok(aiKnight.shKnightThrustDash,'AI Knight selects the long-range thrust');
+  assert.equal(aiKnight.shKnightDurability,180,'AI Knight pays the normal durability cost');
+  assert.equal(aiKnight.faceX,1,'AI Knight faces the hunter before thrusting');
 });
 
 test('Knight attack hitboxes exceed hunter normal attack range and angle and are documented per skill', () => {
