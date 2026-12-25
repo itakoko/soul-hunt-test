@@ -73,7 +73,7 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
   const context={
     window:{__SH_KNIGHT_V1__:false,soulHuntTeamState:{isHunterCarrying:()=>false},AudioContext:null},
     document:{readyState:'loading',addEventListener(){}},
-    performance:{now:()=>1000},
+    letNow:1000,performance:{now(){return context.letNow;}},
     S,ALLY2:{},ALLY3:{},ALLY4:{},HN,
     playerRole:'survivor',survivorVisual:'knight',state:'play',input:{x:0,y:0},
     M:{w:2000,h:2000},circleBlocked:()=>false,moveSolid(){},moveSmart(){},
@@ -91,13 +91,13 @@ test('Knight swipe and whetstone logic can run in an isolated game stub', () => 
 });
 
 test('Knight attack hitboxes exceed hunter normal attack range and angle and are documented per skill', () => {
-  assert.match(knight, /inFront\(v,180,\.5\)/);
+  assert.match(knight, /THRUST_DASH_DISTANCE=290,THRUST_DASH_SPEED=900,THRUST_HIT_RANGE=180/);\n  assert.match(knight, /function startThrustDash\(v\)/);\n  assert.match(knight, /function advanceThrustDash\(v\)/);\n  assert.match(knight, /if\(v\.shKnightThrustDash\)\{advanceThrustDash\(v\);return;\}/);
   assert.match(knight, /gap<=190&&dot>\-\.17/);
   assert.match(knight, /inFront\(v,150,\.34\)/);
   assert.match(knight, /along<=190&&side<160/);
   assert.match(knight, /gap>120\|\|\(dx\/gap\*f\.x\+dy\/gap\*f\.y\)<\.5/);
   assert.match(knight, /near<120/);
-  assert.match(index, /突き：踏み込み140＋命中射程180 units（最大到達320）／射角120°/);
+  assert.match(index, /突き：高速踏み込み290 units（900 units/s）＋命中射程180 units（最大到達470）／射角120°/);
   assert.match(index, /左薙ぎ：射程190 units／射角200°/);
   assert.match(index, /右薙ぎ：射程190 units／射角200°/);
   assert.match(index, /柄打ち：射程150 units／射角140°/);
