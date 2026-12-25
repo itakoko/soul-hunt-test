@@ -1329,6 +1329,12 @@ async function checkAIMovementAndCarry() {
     await page.waitForTimeout(18000);
     const seated=await page.evaluate(()=>({
       carrying:window.soulHuntTeamState.isHunterCarrying(),
+      selectedHunter:window.__shAIHunterCharacter,
+      hunterVisual:hunterVisual,
+      hunterType:HN.type,
+      hunterRuntime:window.SoulHuntCharacterRuntime?.getActive('hunter')?.id,
+      carriedId:HN.carried?.id||HN.carriedSurvivor?.id||null,
+      hunterPosition:{x:HN.x,y:HN.y},
       survivors:window.soulHuntTeamState.survivors
     }));
     if(seated.carrying || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
