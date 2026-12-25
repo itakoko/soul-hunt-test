@@ -63,3 +63,24 @@ test('AI hunter character is the single source of truth for its runtime scope, i
   assert.match(source, /HN\.aiCharacterId!==selected/);
   assert.match(source, /if\(!applied\)throw new Error\('AI hunter character could not be activated:/);
 });
+
+test('legacy AI saves reconcile actual ownership for Idora, Marie and Nurse even when distribution markers already exist', () => {
+  assert.match(source, /function reconcileHunterCharacterDistribution\\(id\\)/);
+  assert.match(source, /for\\(const id of hunterCharacterIds\\.filter\\(id=>!hunters\\.includes\\(id\\)\\)\\)reconcileHunterCharacterDistribution\\(id\\)/);
+  assert.match(source, /if\\(owned\\.includes\\(id\\)\\)return/);
+  assert.match(source, /ai_hunter_distribution_/);
+});
+
+test('hunter character selection uses an account-specific advancing seed rather than the page-global PRNG', () => {
+  assert.match(source, /stableCharacterHash\\(String\\(account\\?\\.id\\|\\|'ai'\\)\\+':hunter:'\\+selectionNo\\)/);
+  assert.match(source, /a\\.aiCharacterSelections\\.hunter=Math\\.max\\(0,Number\\(a\\.aiCharacterSelections\\.hunter\\)\\|\\|0\\)\\+1/);
+  assert.match(source, /avoidPrevious=pool\\.length>1&&pool\\.includes\\(previous\\)\\?new Set\\(\\[previous\\]\\):new Set\\(\\)/);
+});
+
+test('AI hunter identity is reconciled both before and after each simulation update', () => {
+  const updateStart = source.indexOf("const oldUpdate=window.update;");
+  const tick = source.indexOf("const out=oldUpdate.apply(this,arguments);", updateStart);
+  const afterTick = source.indexOf("Legacy character modules can restore their default identity", tick);
+  const reapply = source.indexOf("window.__shApplyAIHunterCharacter(window.__shAIHunterCharacter)", afterTick);
+  assert.ok(updateStart >= 0 && tick > updateStart && afterTick > tick && reapply > afterTick);
+});
