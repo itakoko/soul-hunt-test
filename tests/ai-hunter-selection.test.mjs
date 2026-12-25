@@ -6,7 +6,7 @@ const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'ut
 
 test('AI hunter account is selected independently, then its character is weighted by personality', () => {
   assert.match(source, /preparedHunter=playerRole==='survivor'\?choose\('hunter',new Set\(\)\):null/);
-  assert.match(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|h,!!forcedTestHunter\)/);
+  assert.match(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|\(playerRole==='hunter'\?h:null\),!!forcedTestHunter\)/);
   assert.match(source, /function weightedCharacterChoice\(account,role,pool,used=new Set\(\),requested=null\)/);
   assert.match(source, /if\(requested===id\)weight\+=\.22/);
 });
@@ -48,4 +48,8 @@ test('Nurse remains selectable and is purchased free on the test server', () => 
 test('base hunters Flaballow and Ivy participate in personality-based scoring', () => {
   assert.match(source, /flab:\{aggression:\.34,boldness:\.24,skillUse:\.14\}/);
   assert.match(source, /ivy:\{prediction:\.28,adaptability:\.22,patience:\.18,skillUse:\.12\}/);
+});
+
+test('survivor-side AI hunter selection ignores the default player hunter value', () => {
+  assert.match(source, /playerRole==='hunter'\\?h:null/);
 });
