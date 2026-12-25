@@ -4,23 +4,24 @@ import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 
-test('explicitly selected AI hunter is passed through account selection', () => {
-  assert.match(source, /choose\('hunter',new Set\(\),h\)/);
+test('AI hunter account is selected independently, then its character is weighted by personality', () => {
+  assert.match(source, /preparedHunter=playerRole==='survivor'\?choose\('hunter',new Set\(\)\):null/);
   assert.match(source, /chooseHunterCharacter\(preparedHunter,h\)/);
+  assert.match(source, /function weightedCharacterChoice\(account,role,pool,used=new Set\(\),requested=null\)/);
+  assert.match(source, /if\(requested===id\)weight\+=\.22/);
 });
 
-test('non-initial hunters including Nurse are purchased by the selected AI account when needed', () => {
+test('non-initial hunters including Nurse are purchased when the account is asked to consider them', () => {
   assert.match(source, /function ensureHunterCharacterOwned\(a,id\)/);
-  assert.match(source, /!a\|\|!\['idora','marie','nurse'\]\.includes\(id\)/);
+  assert.match(source, /!a\|\|!hunterCharacterIds\.includes\(id\)\|\|hunters\.includes\(id\)/);
   assert.match(source, /const price=window\.__SH_TEST_SERVER__===true\?0:4508/);
   assert.match(source, /event:'hunter_character_purchase'/);
 });
 
-test('the selected hunter ID remains authoritative when the match is bound', () => {
+test('personality-selected hunter remains authoritative when the match is bound', () => {
   assert.match(source, /preparedHunterCharacter\|\|chooseHunterCharacter\(h\)/);
   assert.match(source, /h\.equipped\.hunterCharacter=window\.__shAIHunterCharacter/);
 });
-
 
 test('AI hunter runtime and visual character are synchronized after AI account binding', async () => {
   const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -28,7 +29,6 @@ test('AI hunter runtime and visual character are synchronized after AI account b
   assert.match(index, /hunterVisual=id;HN\.type=id/);
   assert.match(source, /window\.__shApplyAIHunterCharacter\(window\.__shAIHunterCharacter\)/);
 });
-
 
 test('trial match reasserts the selected AI hunter before each simulation tick', () => {
   const updateStart = source.indexOf("const oldUpdate=window.update;");
@@ -39,15 +39,13 @@ test('trial match reasserts the selected AI hunter before each simulation tick',
   for (const id of ['flab','ivy','idora','marie','nurse']) assert.ok(source.includes(id));
 });
 
-
-test('Nurse is selectable by AI accounts and is purchased free on the test server', () => {
-  assert.match(source, /const valid=\['flab','ivy','idora','marie','nurse'\]/);
-  assert.match(source, /\['flab','ivy','idora','marie','nurse'\]\.includes\(requiredHunterCharacter\)/);
+test('Nurse remains selectable and is purchased free on the test server', () => {
+  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse'\]/);
   assert.match(source, /const price=window\.__SH_TEST_SERVER__===true\?0:4508/);
-  assert.match(source, /\['flab','ivy','idora','marie','nurse'\]\.includes\(window\.__shAIHunterCharacter\)/);
+  assert.match(source, /hunterCharacterIds\.includes\(requested\)/);
 });
 
-test('base AI hunters Flaballow and Ivy are accepted without purchase fallback', () => {
-  assert.match(source, /if\(valid\.includes\(requested\)\)\{if\(hunters\.includes\(requested\)\|\|ensureHunterCharacterOwned\(a,requested\)\)/);
-  assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
+test('base hunters Flaballow and Ivy participate in personality-based scoring', () => {
+  assert.match(source, /flab:\{aggression:\.34,boldness:\.24,skillUse:\.14\}/);
+  assert.match(source, /ivy:\{prediction:\.28,adaptability:\.22,patience:\.18,skillUse:\.12\}/);
 });
