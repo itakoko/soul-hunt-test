@@ -6,7 +6,7 @@ const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'ut
 
 test('AI hunter account is selected independently, then its character is weighted by personality', () => {
   assert.match(source, /preparedHunter=playerRole==='survivor'\?choose\('hunter',new Set\(\)\):null/);
-  assert.match(source, /chooseHunterCharacter\(preparedHunter,forcedTestHunter\|\|\(playerRole==='hunter'\?h:null\),!!forcedTestHunter\)/);
+  assert.ok(source.includes("const explicitTrialChoice=window.__shTrialExplicitHunterSelection===true"));
   assert.match(source, /function weightedCharacterChoice\(account,role,pool,used=new Set\(\),requested=null\)/);
   assert.match(source, /if\(requested===id\)weight\+=\.22/);
 });
@@ -50,8 +50,8 @@ test('base hunters Flaballow and Ivy participate in personality-based scoring', 
   assert.match(source, /ivy:\{prediction:\.28,adaptability:\.22,patience:\.18,skillUse:\.12\}/);
 });
 
-test('survivor-side AI hunter selection ignores the default player hunter value', () => {
-  assert.ok(source.includes("playerRole==='hunter'?h:null"));
+test('survivor-side AI hunter selection ignores default arguments unless the trial UI explicitly selects a hunter', () => {
+  assert.ok(source.includes("explicitTrialChoice?h:null"));
 });
 
 
@@ -83,4 +83,16 @@ test('AI hunter identity is reconciled both before and after each simulation upd
   const afterTick = source.indexOf("Legacy character modules can restore their default identity", tick);
   const reapply = source.indexOf("window.__shApplyAIHunterCharacter(window.__shAIHunterCharacter)", afterTick);
   assert.ok(updateStart >= 0 && tick > updateStart && afterTick > tick && reapply > afterTick);
+});
+
+test('explicit hunter chosen in the trial selection is forced instead of being replaced by the AI weighted pick', () => {
+  assert.ok(source.includes("preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||(explicitTrialChoice?h:null),!!forcedTestHunter||explicitTrialChoice):h;"));
+  assert.match(source, /if\(forceRequested&&hunterCharacterIds\.includes\(requested\)\)/);
+  assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
+});
+
+test('real touch/click hunter-card launch marks the selection as explicit only during startMatch', async () => {
+  const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /window\.__shTrialExplicitHunterSelection=true;[\s\S]*?result=startMatch\(id\);[\s\S]*?window\.__shTrialExplicitHunterSelection=false/);
+  assert.match(source, /const explicitTrialChoice=window\.__shTrialExplicitHunterSelection===true/);
 });

@@ -202,7 +202,7 @@ async function checkRole(role) {
   }), role === 'hunter' ? 'hunter' : 'survivor');
   const opposingCharacterIsValid = role === 'hunter'
     ? activeScope.opposingSide === 'survivor' && activeScope.opposingId === 'itako'
-    : activeScope.opposingSide === 'hunter' && ['flab', 'ivy', 'idora', 'marie'].includes(activeScope.opposingId);
+    : activeScope.opposingSide === 'hunter' && activeScope.opposingId === 'flab';
   if (activeScope.side !== (role === 'hunter' ? 'hunter' : 'survivor') ||
       activeScope.id !== (role === 'hunter' ? 'flab' : 'itako') ||
       !opposingCharacterIsValid ||
@@ -1457,7 +1457,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261226-ai-hunter-rootfix-3")) {
+        !result.aiScriptVersion.includes("v=20261226-trial-hunter-choice-3")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
