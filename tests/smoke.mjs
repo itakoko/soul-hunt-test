@@ -1428,6 +1428,7 @@ async function checkTrialAIHunterCharacterSync() {
 async function checkMarieSoldierFanAndDismantle() {
   const { page, errors } = await openMatchAs("survivor");
   await page.evaluate(() => {
+    window.__shTestAIHunterCharacter = "marie";
     window.startMatch("marie");
     hunterVisual = "marie";
     HN.type = "marie";
