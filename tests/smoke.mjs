@@ -202,7 +202,7 @@ async function checkRole(role) {
   }), role === 'hunter' ? 'hunter' : 'survivor');
   const opposingCharacterIsValid = role === 'hunter'
     ? activeScope.opposingSide === 'survivor' && activeScope.opposingId === 'itako'
-    : activeScope.opposingSide === 'hunter' && ['flab', 'ivy', 'idora', 'marie'].includes(activeScope.opposingId);
+    : activeScope.opposingSide === 'hunter' && activeScope.opposingId === 'flab';
   if (activeScope.side !== (role === 'hunter' ? 'hunter' : 'survivor') ||
       activeScope.id !== (role === 'hunter' ? 'flab' : 'itako') ||
       !opposingCharacterIsValid ||
