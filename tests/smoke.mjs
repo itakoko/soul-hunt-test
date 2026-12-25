@@ -1311,6 +1311,14 @@ async function checkAIMovementAndCarry() {
 
     // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
     const pickup = await page.evaluate(() => {
+      // The preceding chase test runs a live match for several seconds. Clear its
+      // transient chair/carry state so this regression always picks the intended survivor.
+      chairs.forEach(ch=>{ch.occupant=null;});
+      carried=null;
+      [S,ALLY2,ALLY3,ALLY4].forEach(v=>{
+        v.alive=true;v.escaped=false;v.down=false;v.hp=2;v.carried=false;
+        v.chairProgress=0;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;
+      });
       const initialChair=window.soulHuntTeamState.getHunterChairTarget();
       if(!initialChair) return {picked:false,reason:"no free chair"};
       // Use the match's normal hunter spawn and place the downed survivor beside it.
@@ -1333,11 +1341,12 @@ async function checkAIMovementAndCarry() {
       hunterVisual:hunterVisual,
       hunterType:HN.type,
       hunterRuntime:window.SoulHuntCharacterRuntime?.getActive('hunter')?.id,
-      carriedId:HN.carried?.id||HN.carriedSurvivor?.id||null,
+      carriedId:ALLY2.carried?"s2":null,
+      targetChairProgress:ALLY2.chairProgress||0,
       hunterPosition:{x:HN.x,y:HN.y},
       survivors:window.soulHuntTeamState.survivors
     }));
-    if(seated.carrying || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
+    if(seated.carrying || seated.carriedId || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
       throw new Error("AI hunter did not carry survivor to a chair: "+JSON.stringify({pickup,seated}));
     }
     if(errors.length) throw new Error("AI hunter/carry runtime errors: "+errors.join("; "));
