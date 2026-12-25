@@ -33,6 +33,7 @@ test('Knight has the specified costs, cooldowns, durability and combo rules', ()
   assert.match(knight, /stage===2\?1:stage>=3\?2:0/);
   assert.match(knight, /stage>=3\?1\.35:stage===2\?1\.2:1/);
   assert.match(knight, /durability\/2/);
+  assert.match(knight, /#sh-knight-status\\{position:fixed;right:10px;top:auto;bottom:calc\\(104px \\+ env\\(safe-area-inset-bottom\\)\\)/);
   assert.match(knight, /comboColor=stage>=3/);
   assert.match(knight, /v\.shKnightDurability=Math\.min\(MAX,[\s\S]*?\+70/);
 });
@@ -46,7 +47,7 @@ test('Soul skills do not trigger balloon rescue; body stuns do', () => {
 });
 
 test('Knight is wired into the test game and its story records cross-reference Marie and Idora', () => {
-  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-knight-ai-1"><\/script>/);
+  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-knight-hud-2"><\/script>/);
   assert.match(knight, /王妃の余白/);
   assert.match(knight, /links:\['marie','idora'\]/);
   assert.match(knight, /unlockRecord\?\.\('knight:'\+index\)/);
