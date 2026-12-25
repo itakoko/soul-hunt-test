@@ -44,7 +44,7 @@ test('daily clue and shard balances are capped and activity rewards are idempote
   for (const type of ['cipher','rescue','chase','match']) assert.ok(migration.includes("'"+type+"'"));
   assert.match(migration, /daily_clue_limit',1200/);
   assert.match(migration, /daily_shards_limit',300/);
-  assert.match(migration, /primary key\(user_id,event_key\)/);
+  assert.match(migration, /e\.event_key=p_event_key/);
   assert.match(migration, /daily_type_count/);
   assert.match(cosmetics, /award_soul_hunt_clues/);
 });
