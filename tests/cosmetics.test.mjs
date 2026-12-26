@@ -15,7 +15,7 @@ const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url),
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('home menu exposes a dedicated cosmetics screen with all equipment categories', () => {
-  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-5'));
+  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-7'));
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
   assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
@@ -40,6 +40,8 @@ test('cosmetic purchases and equipment are server-validated against balances, ow
   assert.match(migration, /character not owned/);
   assert.match(cosmetics, /cloud\.rpc\('buy_soul_hunt_cosmetic'/);
   assert.match(cosmetics, /cloud\.rpc\('equip_soul_hunt_cosmetic'/);
+  assert.match(cosmetics, /p_slot:'pet',p_item_id:null/);
+  assert.match(cosmetics, /selectedSlot==='pet'\?'ペットを外す'/);
   assert.match(cosmetics, /loadout\.owned\.includes\(id\)/);
 });
 
@@ -88,10 +90,12 @@ test('test-server character ownership constraints include Knight and Nurse for c
   assert.match(characterMigration, /equip_soul_hunt_survivor_character/);
 });
 
-test('outfit display preserves the original character artwork and does not draw facial features', () => {
+test('outfit display preserves the original character artwork and does not draw facial features', async () => {
   assert.doesNotMatch(cosmetics, /function outfitSvg\s*\(/);
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
+  const outfitArt = await readFile(new URL('../outfit-art.js', import.meta.url), 'utf8');
+  assert.match(outfitArt, /if\(id==='itako'\)\{recolorItakoHakama\(ctx,x,y\);return;\}/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);

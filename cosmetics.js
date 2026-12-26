@@ -63,8 +63,8 @@
    const title=document.createElement('b');title.textContent=item.name;
    const rarity=document.createElement('span');rarity.className='sh-cosmetic-rarity rarity-'+String(item.rarity||'R').toLowerCase();rarity.textContent=String(item.rarity||'R');
    const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?'現在の初期衣装・ゲーム内の基本デザイン':characterName(item.character_id)+'専用の新デザインR衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
-   const button=document.createElement('button');button.type='button';button.textContent=active?'✓ 装備中':own?'装備する':('◆ '+Number(item.price_shards).toLocaleString()+' 欠片で獲得');
-   button.disabled=active||loading||(!own&&!isOwnedCharacter(selectedCharacter));button.addEventListener('click',()=>own?equip(item):buy(item));
+   const button=document.createElement('button');button.type='button';button.textContent=active?(selectedSlot==='pet'?'ペットを外す':'✓ 装備中'):own?'装備する':('◆ '+Number(item.price_shards).toLocaleString()+' 欠片で獲得');
+   button.disabled=(active&&selectedSlot!=='pet')||loading||(!own&&!isOwnedCharacter(selectedCharacter));button.addEventListener('click',()=>active&&selectedSlot==='pet'?unequip():own?equip(item):buy(item));
    card.append(visual,rarity,title,desc,button);host.appendChild(card);
   });
  }
@@ -78,6 +78,19 @@
   if(loading||!cloud)return;if(!compatibleWithSelectedCharacter(item)){message('この衣装は選択中のキャラクター専用です。');return;}if(!ownedItem(item.id)){message('所持していないアイテムは装備できません。');return;}
   loading=true;render();try{const {data,error}=await cloud.rpc('equip_soul_hunt_cosmetic',{p_character_id:selectedCharacter,p_slot:selectedSlot,p_item_id:item.id});if(error)throw error;account.equipped_cosmetics=data.equipped_cosmetics||account.equipped_cosmetics;window.__SHEquippedCosmetics=account.equipped_cosmetics;message(item.name+'を装備しました。');await refresh();}
   catch(e){message('装備状態を保存できませんでした。'+(e.message||''));}finally{loading=false;render();}
+ }
+ async function unequip(){
+  if(loading||!cloud)return;
+  loading=true;render();
+  try{
+   const {data,error}=await cloud.rpc('equip_soul_hunt_cosmetic',{p_character_id:selectedCharacter,p_slot:'pet',p_item_id:null});
+   if(error)throw error;
+   account.equipped_cosmetics=data.equipped_cosmetics||account.equipped_cosmetics;
+   window.__SHEquippedCosmetics=account.equipped_cosmetics;
+   message('ペットを外しました。');
+   await refresh();
+  }catch(e){message('ペットを外せませんでした。'+(e.message||''));}
+  finally{loading=false;render();}
  }
  async function award(type){
   if(!cloud||!window.__SH_PLAYER_ACCOUNT_ID__)return false;
