@@ -187,6 +187,5 @@
   else {circle(ctx,0,0,2.4,accent);}
   ctx.restore();
  }
- }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
 })();
