@@ -196,7 +196,7 @@ begin
   period_key:=to_char(period_start at time zone 'Asia/Tokyo','YYYY-MM-DD');
   claim_event_key:='mission:'||scope||':'||period_key||':'||p_mission_id;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(uid::text||':mission:'||scope||':'||period_key,0));
-  if exists(select 1 from private.soul_hunt_clue_events where user_id=uid and e.event_key=claim_event_key) then
+  if exists(select 1 from private.soul_hunt_clue_events e where e.user_id=uid and e.event_key=claim_event_key) then
     raise exception 'mission already claimed';
   end if;
   select count(*) into progress_count from private.soul_hunt_clue_events
