@@ -184,7 +184,7 @@
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-70||py<-70||px>cw+70||py>ch+70)return;
    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit){const sprite=outfitSprite(outfit);if(sprite.ready){ctx.globalAlpha=1;ctx.drawImage(sprite.img,px-34,py-57,68,114);}}
+   if(outfit){const sprite=outfitSprite(outfit);if(sprite.ready){ctx.globalAlpha=1;ctx.drawImage(sprite.img,px-34*zoom,py-57*zoom,68*zoom,114*zoom);}}
    if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-66);}
    if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+29,py+35);}
    if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-29,py+35);}
