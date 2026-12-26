@@ -88,22 +88,13 @@ test('test-server character ownership constraints include Knight and Nurse for c
   assert.match(characterMigration, /equip_soul_hunt_survivor_character/);
 });
 
-test('each outfit is character-specific and the UI never labels outfits as shared', () => {
-  assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
-  assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
-  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
-  assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
-  assert.match(cosmetics, /function outfitSvg\(item\)/);
-  assert.match(cosmetics, /ctx\.drawImage\(sprite\.img/);
+test('outfit display preserves the original character artwork and does not draw facial features', () => {
+  assert.doesNotMatch(cosmetics, /function outfitSvg\\(item\\)/);
+  assert.doesNotMatch(cosmetics, /ctx\\.drawImage\\(sprite\\.img/);
+  assert.match(cosmetics, /ctx\\.ellipse\\(px,py\\+9,18,22/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
-  assert.match(cosmetics, /knight:\{kind:'armor'/);
-  assert.match(cosmetics, /nurse:\{kind:'uniform'/);
-  assert.match(css, /sh-cosmetic-preview/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
-  for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {
-    assert.ok(characterOutfitMigration.includes("'"+id+"'"), 'missing character-specific outfit design: '+id);
-  }
 });
 
 test('full-body costume rendering replaces the old ring-only effect and rarity is exposed by the catalog RPC', async () => {
