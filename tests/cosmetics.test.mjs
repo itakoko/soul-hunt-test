@@ -112,9 +112,9 @@ test('restored outfit rendering keeps the original character sprite and rarity m
 });
 
 test('visible rarity outfits use a shared faceless renderer and define SR SSR UR designs for all characters', () => {
-  assert.match(index, /outfit-renderer\\.js\\?v=20261226-rarity-outfits-1/);
-  assert.match(outfitRenderer, /window\\.SoulHuntOutfitRenderer/);
-  assert.match(outfitRenderer, /function drawMannequin/);
+  assert.ok(index.includes('outfit-renderer.js?v=20261226-rarity-outfits-1'));
+  assert.ok(outfitRenderer.includes('window.SoulHuntOutfitRenderer'));
+  assert.ok(outfitRenderer.includes('function drawMannequin'));
   assert.doesNotMatch(outfitRenderer, /fillText|strokeText/);
   for (const tier of ['SR','SSR','UR']) assert.ok(visibleOutfits.includes("'"+tier+"'"));
   for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) assert.ok(visibleOutfits.includes("'"+id+"'"));
