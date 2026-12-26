@@ -97,7 +97,12 @@ test('outfit display preserves the original character artwork and does not draw 
   assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
   const outfitArt = await readFile(new URL('../outfit-art.js', import.meta.url), 'utf8');
   assert.match(outfitArt, /recolorItakoHakama\(ctx,x,y\)/);
-  assert.match(outfitArt, /recolorRegion\(ctx,x,y,scale,colorFor\(id,item\)\)/);
+  assert.match(outfitArt, /const GARMENT_MASKS=/);
+  assert.match(outfitArt, /nearGarmentColor\(r,g,b,sources\)/);
+  assert.match(rPaletteMigration, /'gambler','#7b2948'/);
+  assert.match(rPaletteMigration, /'marie','#ad4779'/);
+  assert.doesNotMatch(rPaletteMigration, /'itako'/,'the approved blue Itako R palette must remain unchanged');
+  assert.match(outfitArt, /recolorRegion\(ctx,x,y,scale,colorFor\(id,item\),id\)/);
   assert.doesNotMatch(outfitArt, /ctx\.arc\(0,-17,2\.1/);
   assert.doesNotMatch(outfitArt, /A fitted clothing overlay/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
