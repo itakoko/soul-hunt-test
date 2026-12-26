@@ -95,7 +95,9 @@ test('outfit display preserves the original character artwork and does not draw 
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
   const outfitArt = await readFile(new URL('../outfit-art.js', import.meta.url), 'utf8');
-  assert.match(outfitArt, /if\(id==='itako'\)\{recolorItakoHakama\(ctx,x,y\);return;\}/);
+  assert.match(outfitArt, /R outfits preserve the exact in-game sprite silhouette/);
+  assert.match(outfitArt, /recolorRegion\(ctx,x,y,scale,colorFor\(id,item\)\)/);
+  assert.doesNotMatch(outfitArt, /Tailored front panels and sleeves make the new outfit visible/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);

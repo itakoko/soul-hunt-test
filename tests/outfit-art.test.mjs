@@ -11,7 +11,9 @@ const characters = [
 function makeContext(){
   const calls=[];
   const ctx={
-    calls,
+    calls,canvas:{width:180,height:210},
+    getTransform(){return {a:1,d:1,e:0,f:0};},
+    getImageData(_x,_y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){calls.push('putImageData');},
     save(){calls.push('save');},restore(){calls.push('restore');},
     translate(){},scale(){},clearRect(){},fillRect(){},beginPath(){},
     ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},closePath(){},arc(){},
@@ -34,8 +36,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawPreview(canvas,id,{id:'default_'+id,is_default:true});
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
-    assert.ok(id==='itako'||ctx.calls.length>0,id+' should draw preview and match artwork');
-    assert.ok(id==='itako'||ctx.calls.filter(call=>call==='save').length>=2,id+' should draw the redesigned R preview and match overlay');
+    assert.ok(ctx.calls.includes('putImageData'),id+' should recolor existing sprite pixels without replacing its silhouette');
   }
-  assert.deepEqual(basePreviewCalls,['itako','itako',...characters.slice(1)],'every initial outfit must use the real renderer, and Itako R must recolor that same base artwork');
+  assert.deepEqual(basePreviewCalls,characters.flatMap(id=>[id,id]),'both initial and R previews must reuse the same real in-game character renderer');
 });
