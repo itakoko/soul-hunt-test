@@ -43,7 +43,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
   assert.ok(idoraCtx.calls.filter(x=>x==='save').length>=2,'Idora preview must draw both Idora and a follower');
   assert.match(source,/function drawIdoraFigure\(ctx,cx,foot,scale,isBody\)/,'Idora preview must use the same robe, silver hair and follower design as the in-game renderer');
   assert.match(source,/recolorIdoraRobe\(ctx,bodyX,bodyFoot,bodyScale,colorFor\(id,item\)\)/);
-  assert.ok(source.includes("const usesItakoRenderer=['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id)"),'characters routed through the Itako base renderer must use a compatible R recolor fallback in both preview and match');
+  assert.ok(source.includes("['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id)"),'characters routed through the Itako base renderer must use a compatible R recolor fallback in both preview and match');
   assert.ok(source.includes('recolorItakoHakama(ctx,x,y,colorFor(id,item))'),'fallback match recoloring must use the equipped outfit palette');
   assert.ok(source.includes('recolorItakoPreview(ctx,w,h,colorFor(id,item))'),'fallback preview recoloring must use the equipped outfit palette');
   assert.ok(source.includes('const GARMENT_MASKS='),'R recolors must be restricted to character-specific garment silhouettes');
