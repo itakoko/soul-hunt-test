@@ -6,7 +6,12 @@
  let busy=false,lastLoad=0;
  const style=document.createElement('style');
  style.textContent=`
- #sh-currency-missions{margin:12px 0;padding:12px;border:1px solid #ffffff24;border-radius:12px;background:#0d1727}
+ #sh-quests-overlay{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:rgba(3,7,14,.94);overflow:auto}
+ #sh-quests-panel{width:min(94vw,760px);max-height:90dvh;overflow:auto;padding:16px;border:1px solid #d6bd7d66;border-radius:16px;background:linear-gradient(145deg,#172235,#090f1b);box-shadow:0 18px 60px #000b;box-sizing:border-box}
+ #sh-quests-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+ #sh-quests-panel h2{margin:0;color:#f1d99d;font-size:20px}
+ #sh-quests-back{position:static!important;min-height:40px;padding:8px 14px;border:1px solid #ffffff55;border-radius:9px;background:#26364d;color:#fff}
+ #sh-currency-missions{margin:8px 0;padding:12px;border:1px solid #ffffff24;border-radius:12px;background:#0d1727}
  #sh-currency-missions h3{margin:0 0 8px;font-size:15px;color:#f1d99d}
  #sh-currency-missions h4{margin:10px 0 6px;font-size:12px;color:#b9d7f0}
  .sh-cm-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
@@ -20,14 +25,32 @@
  `;
  document.head.appendChild(style);
  function panel(){
-  const root=$('sh-cosmetics-overlay'),items=$('sh-cosmetics-items');
-  if(!root||!items)return null;
-  let box=$('sh-currency-missions');
-  if(!box){box=document.createElement('section');box.id='sh-currency-missions';box.innerHTML='<h3>🎯 デイリー・ウィークリーミッション</h3><div id="sh-cm-content">ミッションを読み込み中…</div><p id="sh-cm-status" role="status"></p>';items.parentNode.insertBefore(box,items);}
-  return box;
+  let overlay=$('sh-quests-overlay');
+  if(!overlay){
+   overlay=document.createElement('section');overlay.id='sh-quests-overlay';
+   overlay.innerHTML='<div id="sh-quests-panel"><header><h2>🎯 クエスト</h2><button type="button" id="sh-quests-back">← ホームへ戻る</button></header><section id="sh-currency-missions"><h3>デイリー・ウィークリーミッション</h3><div id="sh-cm-content">ミッションを読み込み中…</div><p id="sh-cm-status" role="status"></p></section></div>';
+   document.body.appendChild(overlay);
+   $('sh-quests-back').addEventListener('click',()=>{overlay.style.display='none';const home=$('sh-home-menu');if(home)home.style.display='flex';});
+   overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.style.display='none';const home=$('sh-home-menu');if(home)home.style.display='flex';}});
+  }
+  return $('sh-currency-missions');
+ }
+ function makeMenu(){
+  const home=$('sh-home-menu'),grid=home?.querySelector('.sh-menu-grid');
+  if(!grid||$('sh-menu-quests'))return;
+  const button=document.createElement('button');button.type='button';button.id='sh-menu-quests';button.className='sh-menu-card';
+  button.innerHTML='<strong>🎯 クエスト</strong><span>デイリー・ウィークリーミッションと報酬を確認</span><em>確認する</em>';
+  const wardrobe=$('sh-menu-cosmetics');
+  if(wardrobe?.nextSibling)grid.insertBefore(button,wardrobe.nextSibling);else grid.appendChild(button);
+  button.addEventListener('click',async()=>{
+   const overlay=panel(),home=$('sh-home-menu');if(!overlay)return;
+   if(home)home.style.display='none';
+   $('sh-quests-overlay').style.display='flex';
+   await load(true);
+  });
  }
  async function load(force=false){
-  const overlay=$('sh-cosmetics-overlay');
+  const overlay=$('sh-quests-overlay');
   if(!overlay||getComputedStyle(overlay).display==='none'||busy||(!force&&Date.now()-lastLoad<7000))return;
   lastLoad=Date.now();
   const cloud=window.__SH_PLAYER_CLOUD__;
@@ -69,7 +92,8 @@
    lastLoad=0;busy=false;await load(true);
   }catch(e){if(status)status.textContent=e.message==='mission not completed'?'まだ条件を達成していません。':e.message==='daily reward cap reached'?'本日の獲得上限に達しています。':'受け取りに失敗しました。';busy=false;}
  }
- setInterval(()=>load(false),2000);
+ makeMenu();panel();
+ setInterval(()=>{makeMenu();load(false);},2000);
  window.addEventListener('sh-player-account-ready',()=>load(true));
- window.SoulHuntCurrencyMissions={refresh:()=>load(true)};
+ window.SoulHuntCurrencyMissions={refresh:()=>load(true),open:()=>{makeMenu();const p=panel();if(p){$('sh-home-menu').style.display='none';$('sh-quests-overlay').style.display='flex';load(true);}}};
 })();
