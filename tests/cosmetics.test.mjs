@@ -15,7 +15,7 @@ const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url),
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('home menu exposes a dedicated cosmetics screen with all equipment categories', () => {
-  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-3'));
+  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-4'));
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
   assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
@@ -91,14 +91,14 @@ test('test-server character ownership constraints include Knight and Nurse for c
 test('outfit display preserves the original character artwork and does not draw facial features', () => {
   assert.doesNotMatch(cosmetics, /function outfitSvg\s*\(/);
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
-  assert.match(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
+  assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
 });
 
 test('restored outfit rendering keeps the original character sprite and rarity metadata', async () => {
-  assert.match(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
+  assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.doesNotMatch(cosmetics, /function outfitSvg\s*\(/);
   assert.match(cosmetics, /item\.rarity\|\|'R'/);
