@@ -41,6 +41,8 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
   assert.deepEqual(basePreviewCalls,characters.filter(id=>id!=='idora').flatMap(id=>[id,id]),'every non-Idora preview reuses the original in-game renderer');
   const idoraCtx=makeContext();art.drawPreview({width:180,height:210,getContext:()=>idoraCtx},'idora',{id:'r_idora',is_default:false,style:{color:'#7063a2',accent:'#ddd4ff'}});
   assert.ok(idoraCtx.calls.filter(x=>x==='save').length>=2,'Idora preview must draw both Idora and a follower');
+  assert.match(source,/function drawIdoraFigure\(ctx,cx,foot,scale,isBody\)/,'Idora preview must use the same robe, silver hair and follower design as the in-game renderer');
+  assert.match(source,/recolorIdoraRobe\(ctx,bodyX,bodyFoot,bodyScale,colorFor\(id,item\)\)/);
   const defaultIdora=makeContext();art.drawPreview({width:180,height:210,getContext:()=>defaultIdora},'idora',{id:'default_idora',is_default:true});
   assert.ok(!defaultIdora.calls.includes('putImageData'),'Idora initial costume must not be recolored or receive an R mark');
 });
