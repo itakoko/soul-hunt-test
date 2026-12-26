@@ -37,5 +37,5 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     assert.ok(id==='itako'||ctx.calls.length>0,id+' should draw preview and match artwork');
     assert.ok(id==='itako'||ctx.calls.filter(call=>call==='save').length>=2,id+' should draw the redesigned R preview and match overlay');
   }
-  assert.deepEqual(basePreviewCalls,[...characters,'itako'],'every initial outfit must use the real renderer, and Itako R must recolor that same base artwork');
+  assert.deepEqual(basePreviewCalls,['itako','itako',...characters.slice(1)],'every initial outfit must use the real renderer, and Itako R must recolor that same base artwork');
 });
