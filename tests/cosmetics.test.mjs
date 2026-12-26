@@ -15,7 +15,7 @@ const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url),
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('home menu exposes a dedicated cosmetics screen with all equipment categories', () => {
-  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-5'));
+  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-7'));
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
   assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
