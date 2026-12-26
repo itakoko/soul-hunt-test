@@ -22,7 +22,8 @@ function makeContext(){
 
 test('all 17 characters have renderable initial and redesigned R outfit previews',async()=>{
   const source=await readFile(new URL('../outfit-art.js',import.meta.url),'utf8');
-  const sandbox={window:{}};
+  const basePreviewCalls=[];
+  const sandbox={window:{SoulHuntBaseCharacterPreview:{draw(_ctx,id){basePreviewCalls.push(id);return true;}}}};
   vm.runInNewContext(source,sandbox);
   const art=sandbox.window.SoulHuntOutfitArt;
   assert.ok(art);
@@ -34,6 +35,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
     assert.ok(ctx.calls.length>0,id+' should draw preview and match artwork');
-    assert.ok(ctx.calls.filter(call=>call==='save').length>=3,id+' should draw both previews and a full outfit overlay');
+    assert.ok(ctx.calls.filter(call=>call==='save').length>=2,id+' should draw the redesigned R preview and match overlay');
   }
+  assert.deepEqual(basePreviewCalls,characters,'every initial outfit must delegate to the real in-game character renderer');
 });

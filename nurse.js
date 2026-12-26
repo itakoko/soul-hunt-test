@@ -565,5 +565,5 @@
   if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
  }else register();
- root.SoulHuntNurse=Object.freeze({CONFIG,getState:state,blinkTo,startBlink,cancelBlink,releaseBlink,fireAmpule,useAdrenaline,castMist,silence,update,aiDecision,aiCombat,predictAIBlinkAim});
+ root.SoulHuntNurse=Object.freeze({CONFIG,getState:state,blinkTo,startBlink,cancelBlink,releaseBlink,fireAmpule,useAdrenaline,castMist,silence,update,aiDecision,aiCombat,predictAIBlinkAim,drawPreview:(ctx,px,py,scale=1.9)=>{if(!ctx)return false;drawNurse(ctx,px,py,scale,0);return true;}});
 })(window);
