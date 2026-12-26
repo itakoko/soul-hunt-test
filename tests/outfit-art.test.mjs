@@ -16,7 +16,7 @@ function makeContext(){
     getImageData(_x,_y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){calls.push('putImageData');},
     save(){calls.push('save');},restore(){calls.push('restore');},
     translate(){},scale(){},clearRect(){},fillRect(){},beginPath(){},
-    ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},closePath(){},arc(){},quadraticCurveTo(){},fillText(){},
+    ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},closePath(){},arc(){},quadraticCurveTo(){},bezierCurveTo(){},fillText(){},
     createLinearGradient(){return {addColorStop(){}}}
   };
   return ctx;
