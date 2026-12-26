@@ -31,3 +31,12 @@ test('mission UI is touch-friendly and displays progress and both currencies', (
   assert.match(missions, /min-height:34px/);
   assert.match(missions, /shards_awarded/);
 });
+
+
+test('quests are reachable directly from the home menu without opening wardrobe', () => {
+  assert.match(missions, /sh-menu-quests/);
+  assert.match(missions, /デイリー・ウィークリーミッションと報酬を確認/);
+  assert.match(missions, /sh-quests-overlay/);
+  assert.match(missions, /sh-quests-back/);
+  assert.doesNotMatch(missions, /sh-cosmetics-overlay/);
+});
