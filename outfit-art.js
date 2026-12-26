@@ -2,25 +2,6 @@
 (function(){
  'use strict';
  if(window.SoulHuntOutfitArt)return;
- const INITIAL={
-  itako:{c:'#9e3348',a:'#f4eee7',skin:'#eadbd4',kind:'shrine'},
-  gambler:{c:'#20242d',a:'#9e3044',skin:'#ddd0c5',kind:'tailcoat'},
-  doctor:{c:'#e7edf0',a:'#4d9a91',skin:'#e8cfc1',kind:'coat'},
-  mercenary:{c:'#59634f',a:'#b49a65',skin:'#d9bda9',kind:'armor'},
-  traveler:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  helper:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  magician:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  collector:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  offense:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  farmer:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  dopagagi:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  knight:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  flab:{c:'#4b334e',a:'#8b5a9b',skin:'#e2d6d2',kind:'jester'},
-  ivy:{c:'#d8d0c9',a:'#5b6a4f',skin:'#ead8d2',kind:'vine'},
-  marie:{c:'#3b263e',a:'#e8d7cb',skin:'#e8cbb8',kind:'royal'},
-  idora:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
-  nurse:{c:'#e8e1da',a:'#a94d55',skin:'#e8d6ce',kind:'nurse'}
- };
  const BASE={
   itako:{c:'#7662a8',a:'#e7dcff',skin:'#e8cbb8',kind:'shrine'},
   gambler:{c:'#527e8a',a:'#f1d88a',skin:'#e8cbb8',kind:'tailcoat'},
@@ -46,7 +27,7 @@
  function shade(hex,amt){const n=parseInt(String(hex).replace('#',''),16);if(!Number.isFinite(n))return hex;const r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');}
  function drawModel(ctx,cx,foot,scale,id,item){
   const st=item?.style||{},alt=!(item?.is_default===true||String(item?.id||'').startsWith('default_'));
-  const cfg=alt?(BASE[id]||BASE.itako):(INITIAL[id]||INITIAL.itako);
+  const cfg=BASE[id]||BASE.itako;
   const base=alt?(st.color||cfg.c):cfg.c,accent=alt?(st.accent||cfg.a):cfg.a;
   const dark=shade(base,-25),light=shade(base,20),skin=cfg.skin;
   ctx.save();ctx.translate(cx,foot);ctx.scale(scale,scale);ctx.lineJoin='round';ctx.lineCap='round';
@@ -146,9 +127,15 @@
   if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#24364b');g.addColorStop(1,'#101a29');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#ffffff16';ctx.lineWidth=1;for(let y=12;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  const isDefault=item?.is_default===true||String(item?.id||'').startsWith('default_');
+  if(isDefault){
+   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h))return;
+   ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
+   ctx.fillText(id==='idora'?'本体は通常時に非表示':'既存の立ち絵を読み込めません',w/2,h/2);
+   return;
+  }
   drawModel(ctx,w/2,h-9,1.38,id,item);
-  const alt=!(item?.is_default===true||String(item?.id||'').startsWith('default_'));
-  if(alt){ctx.strokeStyle=item?.style?.accent||'#e8d39b';ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(w/2,h-83,64,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.globalAlpha=1;}
+  ctx.strokeStyle=item?.style?.accent||'#e8d39b';ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(w/2,h-83,64,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.globalAlpha=1;
  }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
