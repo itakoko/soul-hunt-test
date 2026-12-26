@@ -169,8 +169,7 @@
   if(!ctx||!item)return;
   const isDefault=item.is_default===true||String(item.id||'').startsWith('default_');
   if(isDefault)return;
-  // A fitted clothing overlay changes the garment area itself while staying
-  // inside the character silhouette. No horns, halo, cape, or outer ellipse.
+  // A fitted clothing overlay changes the garment area itself while staying inside the character silhouette. No horns, halo, cape, or outer ellipse.
   const cfg=BASE[id]||BASE.itako,st=item.style||{};
   const fabric=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(fabric,-24);
   ctx.save();ctx.translate(x,y);ctx.scale(scale*1.08,scale*1.08);
