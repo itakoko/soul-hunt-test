@@ -46,6 +46,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
   assert.ok(source.includes('const GARMENT_MASKS='),'R recolors must be restricted to character-specific garment silhouettes');
   assert.ok(source.includes('function nearGarmentColor('),'only original garment colors may be recolored');
   assert.ok(source.includes('insidePolygon((userX-cx)/scale,(userY-cy)/scale,polygon)'),'recoloring must stay inside the garment mask');
+  assert.ok(source.includes("if(id==='idora'){recolorIdoraRobe(ctx,x,y,scale,colorFor(id,item));return;}"),'Idora R robe must also be applied to the in-match model');
   const defaultIdora=makeContext();art.drawPreview({width:180,height:210,getContext:()=>defaultIdora},'idora',{id:'default_idora',is_default:true});
   assert.ok(!defaultIdora.calls.includes('putImageData'),'Idora initial costume must not be recolored or receive an R mark');
 });
