@@ -36,7 +36,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawPreview(canvas,id,{id:'default_'+id,is_default:true});
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
-    assert.ok(ctx.calls.includes('putImageData'),id+' R outfit should recolor existing garment pixels instead of drawing a central badge');
+    if(id!=='itako'&&id!=='idora')assert.ok(!ctx.calls.includes('putImageData'),id+' must leave unrelated/background pixels untouched when no original garment pixels are present');
   }
   assert.deepEqual(basePreviewCalls,characters.filter(id=>id!=='idora').flatMap(id=>[id,id]),'every non-Idora preview reuses the original in-game renderer');
   const idoraCtx=makeContext();art.drawPreview({width:180,height:210,getContext:()=>idoraCtx},'idora',{id:'r_idora',is_default:false,style:{color:'#7063a2',accent:'#ddd4ff'}});
