@@ -139,6 +139,28 @@
   const alt=!(item?.is_default===true||String(item?.id||'').startsWith('default_'));
   if(alt){ctx.strokeStyle=item?.style?.accent||'#e8d39b';ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(w/2,h-83,64,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.globalAlpha=1;}
  }
- function drawMatch(ctx,x,y,scale,id,item){if(ctx&&item)drawModel(ctx,x,y,scale,id,item);}
+ function drawMatch(ctx,x,y,scale,id,item){
+  if(!ctx||!item)return;
+  const cfg=BASE[id]||BASE.itako,st=item.style||{},base=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(base,-28);
+  ctx.save();ctx.translate(x,y+3);ctx.scale(scale,scale);ctx.globalAlpha=.88;ctx.lineJoin='round';
+  // Clothing-only overlay: preserve the game's original head, limbs and character sprite.
+  if(['shrine','royal','jester','vine'].includes(cfg.kind)){
+   path(ctx,[[-11,-61],[11,-61],[15,-42],[24,-7],[0,-3],[-24,-7],[-15,-42]],base,dark,1.6);
+  }else if(['cloak','hood','lantern'].includes(cfg.kind)){
+   path(ctx,[[-10,-62],[-19,-54],[-22,-7],[0,-3],[22,-7],[19,-54],[10,-62]],base,dark,1.6);
+  }else{
+   path(ctx,[[-11,-62],[11,-62],[15,-43],[12,-24],[-12,-24],[-15,-43]],base,dark,1.6);
+   path(ctx,[[-12,-28],[12,-28],[16,-7],[4,-5],[0,-20],[-4,-5],[-16,-7]],dark,dark,1);
+  }
+  line(ctx,-14,-48,-9,-43,accent,2.2);line(ctx,14,-48,9,-43,accent,2.2);
+  line(ctx,-18,-10,0,-7,accent,2);line(ctx,18,-10,0,-7,accent,2);
+  if(cfg.kind==='armor'){path(ctx,[[-12,-60],[-20,-54],[-11,-43],[0,-48],[11,-43],[20,-54],[12,-60]],shade(base,22),dark,1.3);path(ctx,[[0,-55],[4,-49],[0,-43],[-4,-49]],accent,dark,1);}
+  else if(cfg.kind==='nurse'||cfg.kind==='coat'){line(ctx,0,-56,0,-25,accent,2);line(ctx,-4,-38,4,-38,accent,2);}
+  else if(cfg.kind==='tech'){line(ctx,-9,-52,9,-52,accent,2);circle(ctx,0,-35,4,accent);}
+  else if(cfg.kind==='vine'||cfg.kind==='farm'){for(let i=0;i<3;i++)circle(ctx,(i-1)*9,-42+i*7,2.2,accent);}
+  else if(cfg.kind==='royal'||cfg.kind==='jester'){circle(ctx,0,-43,3,accent);line(ctx,-7,-22,7,-22,accent,2);}
+  else {circle(ctx,0,-40,2.8,accent);}
+  ctx.restore();
+ }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
 })();
