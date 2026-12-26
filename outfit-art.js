@@ -140,6 +140,7 @@
   knight:[[-13,-19],[13,-19],[23,-9],[17,18],[0,24],[-17,18],[-23,-9],[-29,39],[-12,45],[0,22],[12,45],[29,39]],
   flab:[[-14,-8],[14,-8],[14,0],[28,44],[8,50],[0,20],[-7,50],[-28,44],[-14,0]],
   ivy:[[-11,-7],[11,-7],[30,45],[17,53],[0,48],[-17,53],[-30,45]],
+  idora:[[-10,-12],[10,-12],[17,2],[22,34],[12,43],[0,40],[-12,43],[-22,34],[-17,2]],
   marie:[[-8,-8],[8,-8],[13,0],[24,24],[0,31],[-24,24],[-13,0]],
   nurse:[[-8,-10],[8,-10],[14,7],[10,14],[-10,14],[-14,7]],
  };
@@ -154,6 +155,7 @@
   knight:['#596570','#56616b','#eef1f1','#89949d','#424d57'],
   flab:['#4b334e','#8b5a9b'],
   ivy:['#f2ece7','#d8d0c9','#918a8d'],
+  idora:['#d8c7e6','#766082','#34253f','#171321','#d9cbe2','#92789e','#4c365b','#21182e','#c7b1d4','#382541'],
   marie:['#3b263e','#e8d7cb','#873344','#9a3948'],
   nurse:['#e8e1da','#a94d55','#f5eee8','#ded6d0'],
  };
@@ -286,21 +288,7 @@
   ctx.restore();
  }
  function recolorIdoraRobe(ctx,cx,foot,scale,color){
-  if(!ctx||typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
-  try{
-   const left=Math.max(0,Math.floor(cx-25*scale)),top=Math.max(0,Math.floor(foot+5*scale));
-   const right=Math.min(ctx.canvas.width,Math.ceil(cx+25*scale)),bottom=Math.min(ctx.canvas.height,Math.ceil(foot+44*scale));
-   if(right<=left||bottom<=top)return false;
-   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data,hex=String(color||'#7063a2').replace('#','');
-   const target=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
-   for(let i=0;i<p.length;i+=4){
-    const r=p[i],g=p[i+1],b=p[i+2],sat=Math.max(r,g,b)-Math.min(r,g,b);
-    if(p[i+3]<24||sat<20||b<r*.92||b<g*.78)continue;
-    const lum=(r*.30+g*.59+b*.11)/255,factor=.48+lum*.78;
-    p[i]=Math.min(255,Math.round(target[0]*factor));p[i+1]=Math.min(255,Math.round(target[1]*factor));p[i+2]=Math.min(255,Math.round(target[2]*factor));
-   }
-   ctx.putImageData(image,left,top);return true;
-  }catch(_){return false;}
+  return recolorRegion(ctx,cx,foot,scale,color,'idora');
  }
  function drawPreview(canvas,id,item){
   if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
@@ -335,6 +323,7 @@
   // Preserve the exact character silhouette and recolor existing garment pixels.
   // Itako uses a narrow hakama-only mask so the white shrine-maiden top stays intact.
   if(id==='itako'){recolorItakoHakama(ctx,x,y);return;}
+  if(id==='idora'){recolorIdoraRobe(ctx,x,y,scale,colorFor(id,item));return;}
   recolorRegion(ctx,x,y,scale,colorFor(id,item),id);
  }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
