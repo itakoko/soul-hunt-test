@@ -153,8 +153,29 @@
   drawModel(ctx,w/2,h-9,1.38,id,item);
   ctx.strokeStyle=item?.style?.accent||'#e8d39b';ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(w/2,h-83,64,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.globalAlpha=1;
  }
+ function recolorItakoHakama(ctx,x,y){
+  if(typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const tr=ctx.getTransform?ctx.getTransform():null,sx=Math.abs(tr?.a||1),sy=Math.abs(tr?.d||1);
+   const left=Math.max(0,Math.floor((x-17)*sx)),top=Math.max(0,Math.floor((y+8)*sy));
+   const right=Math.min(ctx.canvas.width,Math.ceil((x+17)*sx)),bottom=Math.min(ctx.canvas.height,Math.ceil((y+51)*sy));
+   if(right<=left||bottom<=top)return false;
+   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data;
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    if(p[i+3]>0&&r>75&&r>g*1.22&&r>b*1.18){
+     const l=(r+g+b)/3;
+     p[i]=Math.min(255,Math.round(30+l*.18));
+     p[i+1]=Math.min(255,Math.round(82+l*.48));
+     p[i+2]=Math.min(255,Math.round(155+l*.68));
+    }
+   }
+   ctx.putImageData(image,left,top);return true;
+  }catch(_){return false;}
+ }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
+  if(id==='itako'){recolorItakoHakama(ctx,x,y);return;}
   const cfg=BASE[id]||BASE.itako,st=item.style||{},base=id==='itako'?'#3978d4':(st.color||cfg.c),accent=id==='itako'?'#9fcaff':(st.accent||cfg.a),dark=shade(base,-30),light=shade(base,24);
   const motif=String(st.motif||cfg.kind),design=String(st.design||'');
   ctx.save();ctx.translate(x,y);ctx.scale(scale*1.18,scale*1.18);ctx.globalAlpha=.98;ctx.lineJoin='round';ctx.lineCap='round';
