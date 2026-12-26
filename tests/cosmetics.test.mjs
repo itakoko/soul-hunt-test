@@ -90,7 +90,7 @@ test('test-server character ownership constraints include Knight and Nurse for c
   assert.match(characterMigration, /equip_soul_hunt_survivor_character/);
 });
 
-test('outfit display preserves the original character artwork and does not draw facial features', () => {
+test('outfit display preserves the original character artwork and does not draw facial features', async () => {
   assert.doesNotMatch(cosmetics, /function outfitSvg\s*\(/);
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
