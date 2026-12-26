@@ -570,7 +570,7 @@ body.ui-smartphone #ui78-hunter-roster{
 <script src="./character-runtime.js?v=20261215-5"></script>
 <script src="./survivor-skill-handlers.js?v=20261215-1"></script>
 <script>
-const c=document.getElementById('c'),x=c.getContext('2d');let W,H;
+const c=document.getElementById('c');let x=c.getContext('2d');let W,H;
 // キャラクター立ち絵は外部画像ファイルを使わず、ゲーム内Canvasでベクター描画します。
 function drawItakoStanding(px,py,scale=1,alpha=1){
   x.save();x.translate(px,py);x.globalAlpha=alpha;x.lineJoin='round';
@@ -2930,6 +2930,25 @@ function updateIvyEmotionStoneFromPossession(){
   if(active && ivyPossessionMemory!==target) createIvyEmotionStoneFor(target);
   ivyPossessionMemory=active?target:null;
 }
+
+/* Wardrobe initial previews reuse the exact standing art used by gameplay. */
+window.SoulHuntBaseCharacterPreview=Object.freeze({
+ draw(ctx,id,width,height){
+  if(!ctx)return false;
+  const previousContext=x;
+  const px=width/2,py=height*.66,scale=1.42;
+  try{
+   x=ctx;
+   if(id==='flab'&&typeof drawFlabStanding==='function'){drawFlabStanding(px,py,scale,1);return true;}
+   if(id==='ivy'&&typeof drawIvyStanding==='function'){drawIvyStanding(px,py,scale,1);return true;}
+   if(id==='marie'&&window.__SH_MARIE_ANTOINETTE__?.drawPreview){return window.__SH_MARIE_ANTOINETTE__.drawPreview(ctx,px,py,1.42)===true;}
+   if(id==='nurse'&&window.SoulHuntNurse?.drawPreview){return window.SoulHuntNurse.drawPreview(ctx,px,py,1.9)===true;}
+   if(id==='idora')return false; // Idora's true body is intentionally invisible in normal gameplay.
+   if(typeof drawSurvivorCharacter==='function'){drawSurvivorCharacter({role:id},px,py,scale);return true;}
+   return false;
+  }finally{x=previousContext;}
+ }
+});
 </script>
 <script id="soul-hunt-ai-updater-bridge-v1">
 (function(){
@@ -7236,6 +7255,6 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 })();
 </script>
 
-<script src="outfit-art.js?v=20261226-r-outfits-4"></script>
-<script src="cosmetics.js?v=20261226-r-outfits-4"></script>
+<script src="outfit-art.js?v=20261226-r-outfits-5"></script>
+<script src="cosmetics.js?v=20261226-r-outfits-5"></script>
 <script src="currency-missions.js?v=20261226-1"></script>
