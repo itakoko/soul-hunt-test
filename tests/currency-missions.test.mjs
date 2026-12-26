@@ -11,7 +11,7 @@ test('daily currency caps and activity rewards are raised', () => {
   assert.match(migration, /when 'cipher' then 80/);
   assert.match(migration, /when 'rescue' then 100/);
   assert.match(migration, /when 'chase' then 40/);
-  assert.match(migration, /when 'match' then 150/);
+  assert.match(migration, /else 150/);
 });
 
 test('daily and weekly missions have server-side progress and one-time claims', () => {
