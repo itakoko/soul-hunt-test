@@ -124,31 +124,84 @@
   ctx.restore();
  }
  function colorFor(id,item){return item?.style?.color||BASE[id]?.c||'#557da8';}
- function recolorRegion(ctx,cx,cy,scale,color){
+ // Each R outfit is confined to the original garment silhouette and original garment colors.
+ // This prevents background pixels, hair, props and side ornaments from turning into cape-like shapes.
+ const GARMENT_MASKS={
+  gambler:[[-12,-7],[12,-7],[12,4],[7,49],[0,22],[-7,49],[-12,4]],
+  doctor:[[-12,-8],[12,-8],[25,44],[-25,44]],
+  mercenary:[[-13,-8],[13,-8],[27,45],[-27,45]],
+  farmer:[[-14,-18],[14,-18],[14,-7],[18,39],[3,40],[0,15],[-4,40],[-18,39],[-14,-7]],
+  traveler:[[-12,-10],[12,-10],[12,0],[24,42],[7,47],[0,24],[-7,47],[-24,42],[-12,0]],
+  helper:[[-12,-10],[12,-10],[12,0],[24,42],[7,47],[0,24],[-7,47],[-24,42],[-12,0]],
+  magician:[[-12,-10],[12,-10],[12,0],[24,42],[7,47],[0,24],[-7,47],[-24,42],[-12,0]],
+  collector:[[-12,-10],[12,-10],[12,0],[24,42],[7,47],[0,24],[-7,47],[-24,42],[-12,0]],
+  offense:[[-12,-10],[12,-10],[12,0],[24,42],[7,47],[0,24],[-7,47],[-24,42],[-12,0]],
+  dopagagi:[[-13,-17],[13,-17],[23,-9],[17,18],[0,24],[-17,18],[-23,-9]],
+  knight:[[-13,-19],[13,-19],[23,-9],[17,18],[0,24],[-17,18],[-23,-9],[-29,39],[-12,45],[0,22],[12,45],[29,39]],
+  flab:[[-14,-8],[14,-8],[14,0],[28,44],[8,50],[0,20],[-7,50],[-28,44],[-14,0]],
+  ivy:[[-11,-7],[11,-7],[30,45],[17,53],[0,48],[-17,53],[-30,45]],
+  idora:[[-10,-12],[10,-12],[17,2],[22,34],[12,43],[0,40],[-12,43],[-22,34],[-17,2]],
+  marie:[[-8,-8],[8,-8],[13,0],[24,24],[0,31],[-24,24],[-13,0]],
+  nurse:[[-8,-10],[8,-10],[14,7],[10,14],[-10,14],[-14,7]],
+ };
+ const GARMENT_SOURCE_COLORS={
+  gambler:['#20242d','#9e3044','#8e2537'],
+  doctor:['#e7edf0','#4d9a91'],
+  mercenary:['#59634f','#303b32'],
+  farmer:['#765b3e','#b8ad8e'],
+  traveler:['#4e879f'],helper:['#b18ac9'],magician:['#493b76'],
+  collector:['#4e9d8c'],offense:['#a66b3e'],
+  dopagagi:['#397b8a','#273b4b'],
+  knight:['#596570','#56616b','#eef1f1','#89949d','#424d57'],
+  flab:['#4b334e','#8b5a9b'],
+  ivy:['#f2ece7','#d8d0c9','#918a8d'],
+  idora:['#d8c7e6','#766082','#34253f','#171321','#d9cbe2','#92789e','#4c365b','#21182e','#c7b1d4','#382541'],
+  marie:['#3b263e','#e8d7cb','#873344','#9a3948'],
+  nurse:['#e8e1da','#a94d55','#f5eee8','#ded6d0'],
+ };
+ function insidePolygon(px,py,polygon){
+  let inside=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+   const xi=polygon[i][0],yi=polygon[i][1],xj=polygon[j][0],yj=polygon[j][1];
+   const crosses=((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi||1e-9)+xi);
+   if(crosses)inside=!inside;
+  }
+  return inside;
+ }
+ function nearGarmentColor(r,g,b,colors){
+  for(const hex of colors){
+   const h=hex.slice(1),cr=parseInt(h.slice(0,2),16),cg=parseInt(h.slice(2,4),16),cb=parseInt(h.slice(4,6),16);
+   const dr=r-cr,dg=g-cg,db=b-cb;
+   if(Math.sqrt(dr*dr+dg*dg+db*db)<=68)return true;
+  }
+  return false;
+ }
+ function recolorRegion(ctx,cx,cy,scale,color,id){
   if(!ctx||typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  const polygon=GARMENT_MASKS[id],sources=GARMENT_SOURCE_COLORS[id];
+  if(!polygon||!sources||!Number.isFinite(scale)||scale<=0)return false;
   try{
-   const m=ctx.getTransform?ctx.getTransform():null;
-   const sx=Math.abs(m?.a||1),sy=Math.abs(m?.d||1);
-   const tx=m?.e||0,ty=m?.f||0;
-   const pts=[[-24,-16],[24,-16],[-24,46],[24,46]].map(([dx,dy])=>({x:(cx+dx*scale)*sx+tx,y:(cy+dy*scale)*sy+ty}));
-   const left=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.y))));
-   const right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...pts.map(p=>p.x)))),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...pts.map(p=>p.y))));
+   const t=ctx.getTransform?ctx.getTransform():null;
+   const sx=Number(t?.a)||1,sy=Number(t?.d)||1,tx=Number(t?.e)||0,ty=Number(t?.f)||0;
+   const xs=polygon.map(p=>(cx+p[0]*scale)*sx+tx),ys=polygon.map(p=>(cy+p[1]*scale)*sy+ty);
+   const left=Math.max(0,Math.floor(Math.min(...xs))),top=Math.max(0,Math.floor(Math.min(...ys)));
+   const right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...xs))),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...ys)));
    if(right<=left||bottom<=top)return false;
    const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data;
-   const hex=String(color||'#557da8').replace('#',''),target=[parseInt(hex.slice(0,2),16)||85,parseInt(hex.slice(2,4),16)||125,parseInt(hex.slice(4,6),16)||168];
-   for(let i=0;i<p.length;i+=4){
-    const r=p[i],g=p[i+1],b=p[i+2],alpha=p[i+3];
-    if(alpha<24)continue;
-    const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max-min;
-    if(sat<28)continue;
-    // Keep exposed skin tones intact; recolor only the chromatic clothing and trim.
-    if(r>105&&g>58&&b>38&&r>g*1.08&&g>b*1.02&&(r-g)<72)continue;
-    const lum=(r*.30+g*.59+b*.11)/255;
-    const factor=.48+lum*.78;
+   const hex=String(color||BASE[id]?.c||'#557da8').replace('#','');
+   const target=[parseInt(hex.slice(0,2),16)||85,parseInt(hex.slice(2,4),16)||125,parseInt(hex.slice(4,6),16)||168];
+   let changed=0;
+   for(let y=0;y<bottom-top;y++)for(let x=0;x<right-left;x++){
+    const userX=(left+x+.5-tx)/sx,userY=(top+y+.5-ty)/sy;
+    if(!insidePolygon((userX-cx)/scale,(userY-cy)/scale,polygon))continue;
+    const i=(y*(right-left)+x)*4,r=p[i],g=p[i+1],b=p[i+2];
+    if(p[i+3]<24||!nearGarmentColor(r,g,b,sources))continue;
+    const lum=(r*.30+g*.59+b*.11)/255,factor=.48+lum*.78;
     p[i]=Math.min(255,Math.round(target[0]*factor));
     p[i+1]=Math.min(255,Math.round(target[1]*factor));
-    p[i+2]=Math.min(255,Math.round(target[2]*factor));
+    p[i+2]=Math.min(255,Math.round(target[2]*factor));changed++;
    }
+   if(!changed)return false;
    ctx.putImageData(image,left,top);return true;
   }catch(_){return false;}
  }
@@ -235,21 +288,7 @@
   ctx.restore();
  }
  function recolorIdoraRobe(ctx,cx,foot,scale,color){
-  if(!ctx||typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
-  try{
-   const left=Math.max(0,Math.floor(cx-25*scale)),top=Math.max(0,Math.floor(foot+5*scale));
-   const right=Math.min(ctx.canvas.width,Math.ceil(cx+25*scale)),bottom=Math.min(ctx.canvas.height,Math.ceil(foot+44*scale));
-   if(right<=left||bottom<=top)return false;
-   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data,hex=String(color||'#7063a2').replace('#','');
-   const target=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
-   for(let i=0;i<p.length;i+=4){
-    const r=p[i],g=p[i+1],b=p[i+2],sat=Math.max(r,g,b)-Math.min(r,g,b);
-    if(p[i+3]<24||sat<20||b<r*.92||b<g*.78)continue;
-    const lum=(r*.30+g*.59+b*.11)/255,factor=.48+lum*.78;
-    p[i]=Math.min(255,Math.round(target[0]*factor));p[i+1]=Math.min(255,Math.round(target[1]*factor));p[i+2]=Math.min(255,Math.round(target[2]*factor));
-   }
-   ctx.putImageData(image,left,top);return true;
-  }catch(_){return false;}
+  return recolorRegion(ctx,cx,foot,scale,color,'idora');
  }
  function drawPreview(canvas,id,item){
   if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
@@ -269,7 +308,7 @@
   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
    if(!isDefault){
     if(id==='itako')recolorItakoPreview(ctx,w,h);
-    else recolorRegion(ctx,w/2,h*.66,1.42,colorFor(id,item));
+    else recolorRegion(ctx,w/2,h*.66,1.42,colorFor(id,item),id);
    }
    return;
   }
@@ -284,7 +323,8 @@
   // Preserve the exact character silhouette and recolor existing garment pixels.
   // Itako uses a narrow hakama-only mask so the white shrine-maiden top stays intact.
   if(id==='itako'){recolorItakoHakama(ctx,x,y);return;}
-  recolorRegion(ctx,x,y,scale,colorFor(id,item));
+  if(id==='idora'){recolorIdoraRobe(ctx,x,y,scale,colorFor(id,item));return;}
+  recolorRegion(ctx,x,y,scale,colorFor(id,item),id);
  }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
 })();

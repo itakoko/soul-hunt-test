@@ -36,13 +36,17 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawPreview(canvas,id,{id:'default_'+id,is_default:true});
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
-    assert.ok(ctx.calls.includes('putImageData'),id+' R outfit should recolor existing garment pixels instead of drawing a central badge');
+    if(id!=='itako'&&id!=='idora')assert.ok(!ctx.calls.includes('putImageData'),id+' must leave unrelated/background pixels untouched when no original garment pixels are present');
   }
   assert.deepEqual(basePreviewCalls,characters.filter(id=>id!=='idora').flatMap(id=>[id,id]),'every non-Idora preview reuses the original in-game renderer');
   const idoraCtx=makeContext();art.drawPreview({width:180,height:210,getContext:()=>idoraCtx},'idora',{id:'r_idora',is_default:false,style:{color:'#7063a2',accent:'#ddd4ff'}});
   assert.ok(idoraCtx.calls.filter(x=>x==='save').length>=2,'Idora preview must draw both Idora and a follower');
   assert.match(source,/function drawIdoraFigure\(ctx,cx,foot,scale,isBody\)/,'Idora preview must use the same robe, silver hair and follower design as the in-game renderer');
   assert.match(source,/recolorIdoraRobe\(ctx,bodyX,bodyFoot,bodyScale,colorFor\(id,item\)\)/);
+  assert.ok(source.includes('const GARMENT_MASKS='),'R recolors must be restricted to character-specific garment silhouettes');
+  assert.ok(source.includes('function nearGarmentColor('),'only original garment colors may be recolored');
+  assert.ok(source.includes('insidePolygon((userX-cx)/scale,(userY-cy)/scale,polygon)'),'recoloring must stay inside the garment mask');
+  assert.ok(source.includes("if(id==='idora'){recolorIdoraRobe(ctx,x,y,scale,colorFor(id,item));return;}"),'Idora R robe must also be applied to the in-match model');
   const defaultIdora=makeContext();art.drawPreview({width:180,height:210,getContext:()=>defaultIdora},'idora',{id:'default_idora',is_default:true});
   assert.ok(!defaultIdora.calls.includes('putImageData'),'Idora initial costume must not be recolored or receive an R mark');
 });

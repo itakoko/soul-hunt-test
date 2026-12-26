@@ -7,6 +7,7 @@ const css = await readFile(new URL('../cosmetics.css', import.meta.url), 'utf8')
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
 const characterOutfitMigration = await readFile(new URL('../supabase/migrations/20261226151600_soul_hunt_character_specific_outfits.sql', import.meta.url), 'utf8');
+const rPaletteMigration = await readFile(new URL('../supabase/migrations/20261226193000_soul_hunt_r_outfit_character_palette.sql', import.meta.url), 'utf8');
 const seedMigration = await readFile(new URL('../supabase/migrations/20261226000200_soul_hunt_cosmetics_new_player_seed.sql', import.meta.url), 'utf8');
 const capMigration = await readFile(new URL('../supabase/migrations/20261226000300_soul_hunt_reward_cap_zero_safe.sql', import.meta.url), 'utf8');
 const characterMigration = await readFile(new URL('../supabase/migrations/20261226000400_soul_hunt_test_character_ownership_constraints.sql', import.meta.url), 'utf8');
@@ -96,7 +97,12 @@ test('outfit display preserves the original character artwork and does not draw 
   assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
   const outfitArt = await readFile(new URL('../outfit-art.js', import.meta.url), 'utf8');
   assert.match(outfitArt, /recolorItakoHakama\(ctx,x,y\)/);
-  assert.match(outfitArt, /recolorRegion\(ctx,x,y,scale,colorFor\(id,item\)\)/);
+  assert.match(outfitArt, /const GARMENT_MASKS=/);
+  assert.match(outfitArt, /nearGarmentColor\(r,g,b,sources\)/);
+  assert.match(rPaletteMigration, /'gambler','#7b2948'/);
+  assert.match(rPaletteMigration, /'marie','#ad4779'/);
+  assert.doesNotMatch(rPaletteMigration, /'itako'/,'the approved blue Itako R palette must remain unchanged');
+  assert.match(outfitArt, /recolorRegion\(ctx,x,y,scale,colorFor\(id,item\),id\)/);
   assert.doesNotMatch(outfitArt, /ctx\.arc\(0,-17,2\.1/);
   assert.doesNotMatch(outfitArt, /A fitted clothing overlay/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
