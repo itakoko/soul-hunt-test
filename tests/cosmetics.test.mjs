@@ -15,7 +15,7 @@ const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url),
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('home menu exposes a dedicated cosmetics screen with all equipment categories', () => {
-  assert.match(index, /cosmetics\.js\?v=20261226-fullbody-rarity-2/);
+  assert.match(index, /cosmetics\.js\?v=20261226-original-outfits-1/);
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
   assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
@@ -89,17 +89,18 @@ test('test-server character ownership constraints include Knight and Nurse for c
 });
 
 test('outfit display preserves the original character artwork and does not draw facial features', () => {
-  assert.doesNotMatch(cosmetics, /function outfitSvg\\(item\\)/);
-  assert.doesNotMatch(cosmetics, /ctx\\.drawImage\\(sprite\\.img/);
-  assert.match(cosmetics, /ctx\\.ellipse\\(px,py\\+9,18,22/);
+  assert.doesNotMatch(cosmetics, /function outfitSvg\s*\(/);
+  assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
+  assert.match(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
 });
 
-test('full-body costume rendering replaces the old ring-only effect and rarity is exposed by the catalog RPC', async () => {
-  assert.doesNotMatch(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
-  assert.match(cosmetics, /ctx\.drawImage\(sprite\.img/);
+test('restored outfit rendering keeps the original character sprite and rarity metadata', async () => {
+  assert.match(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
+  assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
+  assert.doesNotMatch(cosmetics, /function outfitSvg\s*\(/);
   assert.match(cosmetics, /item\.rarity\|\|'R'/);
   const rarityMigration = await readFile(new URL('../supabase/migrations/20261226180000_soul_hunt_cosmetic_rarity.sql', import.meta.url), 'utf8');
   assert.match(rarityMigration, /check \(rarity in \('R','SR','SSR','UR'\)\)/);
