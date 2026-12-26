@@ -62,7 +62,7 @@ test('AI accounts persist shard balances, default outfits and only equip owned c
   assert.match(aiAccounts, /a\.equipped\.cosmetics=a\.equipped\.cosmetics\|\|\{\}/);
 });
 
-test('new accounts are seeded with the common initial outfits and test-server character ownership', () => {
+test('new accounts are seeded with character-specific initial outfits and test-server character ownership', () => {
   assert.match(seedMigration, /private\.create_soul_hunt_player_account/);
   assert.match(seedMigration, /owned_cosmetics,equipped_cosmetics/);
   assert.match(seedMigration, /array\['itako','gambler','doctor'/);
@@ -97,6 +97,6 @@ test('each outfit is character-specific and the UI never labels outfits as share
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
   for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {
-    assert.ok(migration.includes("'"+id+"'"), 'missing character-specific outfit design: '+id);
+    assert.ok(characterOutfitMigration.includes("'"+id+"'"), 'missing character-specific outfit design: '+id);
   }
 });
