@@ -174,7 +174,7 @@ declare
   period_start timestamptz;
   period_key text;
   progress_count integer;
-  event_key text;
+  claim_event_key text;
   day_start timestamptz := (date_trunc('day', timezone('Asia/Tokyo', now())) at time zone 'Asia/Tokyo');
   week_start timestamptz := (date_trunc('week', timezone('Asia/Tokyo', now())) at time zone 'Asia/Tokyo');
   daily_clues integer;
@@ -194,9 +194,9 @@ begin
     else raise exception 'unknown mission';
   end case;
   period_key:=to_char(period_start at time zone 'Asia/Tokyo','YYYY-MM-DD');
-  event_key:='mission:'||scope||':'||period_key||':'||p_mission_id;
+  claim_event_key:='mission:'||scope||':'||period_key||':'||p_mission_id;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(uid::text||':mission:'||scope||':'||period_key,0));
-  if exists(select 1 from private.soul_hunt_clue_events where user_id=uid and event_key=event_key) then
+  if exists(select 1 from private.soul_hunt_clue_events where user_id=uid and e.event_key=claim_event_key) then
     raise exception 'mission already claimed';
   end if;
   select count(*) into progress_count from private.soul_hunt_clue_events
@@ -208,7 +208,7 @@ begin
   shard_reward:=least(shard_reward,greatest(0,6000-daily_shards));
   if clue_reward=0 and shard_reward=0 then raise exception 'daily reward cap reached'; end if;
   insert into private.soul_hunt_clue_events(user_id,event_key,reward_type,amount,shard_amount)
-    values(uid,event_key,'mission',clue_reward,shard_reward);
+    values(uid,claim_event_key,'mission',clue_reward,shard_reward);
   update public.soul_hunt_player_accounts set clue_fragments=clue_fragments+clue_reward,
     shards=shards+shard_reward,shard_total_earned=shard_total_earned+shard_reward,updated_at=now()
     where user_id=uid returning * into a;
