@@ -178,7 +178,7 @@
  function drawCosmetics(){
   if(typeof state==='undefined'||state!=='play'||typeof x==='undefined'||!x?.canvas)return;
   const cs=window.soulHuntCameraState;if(!cs||!Number.isFinite(Number(cs.zoom)))return;
-  const ctx=x,zoom=Number(cs.zoom)||1,cw=ctx.canvas.width,ch=ctx.canvas.height;
+  const ctx=x,zoom=Number(cs.zoom)||1,dpr=Number(window.devicePixelRatio)||1,cw=ctx.canvas.width/dpr,ch=ctx.canvas.height/dpr;
   const paint=(actor,charId,isPlayer)=>{
    if(!actor||!charId)return;const loadout=actorLoadout(actor,charId,isPlayer);if(!loadout)return;
    const get=id=>loadout.owned.includes(id)?itemById(id):null;
@@ -186,11 +186,11 @@
    if(!outfit&&!accessory&&!pet&&!carry)return;
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-70||py<-70||px>cw+70||py>ch+70)return;
-   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit){const sprite=outfitSprite(outfit);if(sprite.ready){ctx.globalAlpha=1;ctx.drawImage(sprite.img,px-34*zoom,py-57*zoom,68*zoom,114*zoom);}}
-   if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-66);}
-   if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+29,py+35);}
-   if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-29,py+35);}
+   ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
+   if(outfit){const sprite=outfitSprite(outfit);if(sprite.ready){ctx.globalAlpha=1;ctx.drawImage(sprite.img,px-20*zoom,py-29*zoom,40*zoom,58*zoom);}}
+   if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-35);}
+   if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+20,py+18);}
+   if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-20,py+18);}
    ctx.restore();
   };
   try{
