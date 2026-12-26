@@ -7,8 +7,19 @@
   gambler:{c:'#20242d',a:'#9e3044',skin:'#ddd0c5',kind:'tailcoat'},
   doctor:{c:'#e7edf0',a:'#4d9a91',skin:'#e8cfc1',kind:'coat'},
   mercenary:{c:'#59634f',a:'#b49a65',skin:'#d9bda9',kind:'armor'},
+  traveler:{c:'#9b6844',a:'#ead2a7',skin:'#e8cbb8',kind:'cloak'},
+  helper:{c:'#36545a',a:'#e6bd72',skin:'#e8cbb8',kind:'lantern'},
+  magician:{c:'#503c6e',a:'#d9c4f0',skin:'#e8cbb8',kind:'tailcoat'},
+  collector:{c:'#725d4b',a:'#d9bd91',skin:'#e8cbb8',kind:'patch'},
+  offense:{c:'#a84d45',a:'#f0d58c',skin:'#e8cbb8',kind:'sport'},
+  farmer:{c:'#65764a',a:'#e0cf93',skin:'#dcb99a',kind:'farm'},
+  dopagagi:{c:'#28718a',a:'#9ce5ef',skin:'#e8cbb8',kind:'tech'},
+  knight:{c:'#687a96',a:'#e9dcb6',skin:'#e8cbb8',kind:'armor'},
   flab:{c:'#4b334e',a:'#8b5a9b',skin:'#e2d6d2',kind:'jester'},
-  ivy:{c:'#d8d0c9',a:'#5b6a4f',skin:'#ead8d2',kind:'vine'}
+  ivy:{c:'#d8d0c9',a:'#5b6a4f',skin:'#ead8d2',kind:'vine'},
+  marie:{c:'#a77d9e',a:'#f4dce7',skin:'#e8cbb8',kind:'royal'},
+  idora:{c:'#5a518b',a:'#d8d0ff',skin:'#e8cbb8',kind:'hood'},
+  nurse:{c:'#85b0c1',a:'#eff8fa',skin:'#e8cbb8',kind:'nurse'}
  };
  const BASE={
   itako:{c:'#7662a8',a:'#e7dcff',skin:'#e8cbb8',kind:'shrine'},
