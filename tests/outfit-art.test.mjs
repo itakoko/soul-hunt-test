@@ -16,7 +16,7 @@ function makeContext(){
     getImageData(_x,_y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){calls.push('putImageData');},
     save(){calls.push('save');},restore(){calls.push('restore');},
     translate(){},scale(){},clearRect(){},fillRect(){},beginPath(){},
-    ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},closePath(){},arc(){},
+    ellipse(){},fill(){},stroke(){},moveTo(){},lineTo(){},closePath(){},arc(){},quadraticCurveTo(){},fillText(){},
     createLinearGradient(){return {addColorStop(){}}}
   };
   return ctx;
@@ -36,7 +36,9 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawPreview(canvas,id,{id:'default_'+id,is_default:true});
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
-    assert.ok(ctx.calls.includes('putImageData'),id+' should recolor existing sprite pixels without replacing its silhouette');
+    assert.ok(ctx.calls.includes('save')&&ctx.calls.includes('restore'),id+' should render without pixel-region recoloring');
   }
-  assert.deepEqual(basePreviewCalls,characters.flatMap(id=>[id,id]),'both initial and R previews must reuse the same real in-game character renderer');
+  assert.deepEqual(basePreviewCalls,characters.filter(id=>!['offense','dopagagi','knight','ivy','traveler','helper','magician','collector','farmer','idora'].includes(id)).flatMap(id=>[id,id]),'available base renderers remain in use for supported characters');
+  const idoraCtx=makeContext();art.drawPreview({width:180,height:210,getContext:()=>idoraCtx},'idora',{id:'r_idora',is_default:false,style:{color:'#7063a2',accent:'#ddd4ff'}});
+  assert.ok(idoraCtx.calls.filter(x=>x==='save').length>=2,'Idora preview must draw both Idora and a follower');
 });
