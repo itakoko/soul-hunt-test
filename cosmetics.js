@@ -123,7 +123,7 @@
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-70||py<-70||px>cw+70||py>ch+70)return;
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit&&window.SoulHuntOutfitRenderer){ctx.globalAlpha=1;window.SoulHuntOutfitRenderer.draw(ctx,outfit,px,py,zoom);}
+   if(outfit&&!outfit.is_default&&window.SoulHuntOutfitRenderer){ctx.globalAlpha=1;window.SoulHuntOutfitRenderer.draw(ctx,outfit,px,py,zoom);}
    if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-35);}
    if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+20,py+18);}
    if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-20,py+18);}
