@@ -128,25 +128,39 @@
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#24364b');g.addColorStop(1,'#101a29');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#ffffff16';ctx.lineWidth=1;for(let y=12;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
   const isDefault=item?.is_default===true||String(item?.id||'').startsWith('default_');
-  // Idora's body is hidden during matches, but the wardrobe is an explicit
-  // character-art preview: show her true form together with one follower.
+  // Idora is normally hidden in a match, but her wardrobe explicitly previews
+  // the true body together with one follower. This does not affect match rendering.
   if(id==='idora'){
    drawModel(ctx,w*.43,h*.91,1.02,'idora',item);
    drawModel(ctx,w*.76,h*.93,.68,'flab',{...item,style:{...(item?.style||{}),color:isDefault?'#a16b58':(item?.style?.accent||'#ddd4ff'),accent:isDefault?'#f4d1b2':(item?.style?.color||'#7063a2')}});
    ctx.fillStyle='#e8dcff';ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillText('イドーラ ＋ 信者',w/2,13);
    return;
   }
-  // Keep renderers that genuinely exist in the game. Characters without a
-  // dedicated standing renderer use their own keyed silhouette, never Itako's.
-  const keyed=['offense','dopagagi','knight','ivy','traveler','helper','magician','collector','farmer'];
-  if(keyed.includes(id)){drawModel(ctx,w/2,h*.91,1.08,id,item);return;}
+  // Initial costumes must always use the original in-game standing artwork.
+  // Never route defaults through the generic silhouette renderer.
+  if(isDefault){
+   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h))return;
+   ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
+   ctx.fillText('既存の立ち絵を読み込めません',w/2,h/2);
+   return;
+  }
+  // R wardrobe preview: retain the original character art and apply a fitted
+  // garment panel, not horns or detached decorative shapes.
   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
-   if(!isDefault){
-    ctx.save();ctx.translate(w/2,h*.66);ctx.scale(1.42,1.42);
-    const c=item?.style?.accent||BASE[id]?.a||'#e8d49b';
-    ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-12,-48);ctx.lineTo(-7,-44);ctx.moveTo(12,-48);ctx.lineTo(7,-44);ctx.moveTo(-8,-12);ctx.lineTo(0,-9);ctx.lineTo(8,-12);ctx.stroke();
-    ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-34,2.4,0,Math.PI*2);ctx.fill();ctx.restore();
+   const accent=item?.style?.accent||BASE[id]?.a||'#e8d49b';
+   const fabric=item?.style?.color||BASE[id]?.c||'#596b80';
+   ctx.save();ctx.translate(w/2,h*.66);ctx.scale(1.42,1.42);
+   ctx.globalAlpha=.88;
+   path(ctx,[[-10,-12],[-7,-16],[7,-16],[10,-12],[8,9],[0,14],[-8,9]],fabric,accent,1.5);
+   line(ctx,-6,-12,0,-5,accent,1.4);line(ctx,6,-12,0,-5,accent,1.4);
+   if(item?.style?.motif==='star'||item?.style?.motif==='diamond'){
+    path(ctx,[[0,-3],[3,1],[0,5],[-3,1]],accent,null);
+   }else if(item?.style?.motif==='cross'){
+    line(ctx,0,-2,0,6,accent,1.5);line(ctx,-3,2,3,2,accent,1.5);
+   }else{
+    line(ctx,-4,3,4,3,accent,1.2);line(ctx,-3,7,3,7,accent,1.2);
    }
+   ctx.restore();
    return;
   }
   drawModel(ctx,w/2,h*.91,1.08,id,item);
@@ -155,18 +169,22 @@
   if(!ctx||!item)return;
   const isDefault=item.is_default===true||String(item.id||'').startsWith('default_');
   if(isDefault)return;
-  // No surrounding ellipse, cape, panel, or pixel-region recoloring. Add only
-  // small character-specific R trim directly over the existing game sprite.
-  const accent=item.style?.accent||BASE[id]?.a||'#e8d49b';
-  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
-  ctx.strokeStyle=accent;ctx.lineWidth=1.8;ctx.lineCap='round';
-  ctx.beginPath();
-  if(id==='offense'){ctx.moveTo(-10,-22);ctx.lineTo(-5,-19);ctx.moveTo(10,-22);ctx.lineTo(5,-19);ctx.moveTo(-7,-9);ctx.lineTo(7,-9);}
-  else if(id==='dopagagi'){ctx.moveTo(-9,-24);ctx.lineTo(0,-20);ctx.lineTo(9,-24);ctx.moveTo(0,-18);ctx.lineTo(0,-11);}
-  else if(id==='knight'){ctx.moveTo(-10,-23);ctx.lineTo(-5,-19);ctx.moveTo(10,-23);ctx.lineTo(5,-19);ctx.moveTo(0,-18);ctx.lineTo(0,-10);}
-  else if(id==='ivy'){ctx.moveTo(-9,-20);ctx.quadraticCurveTo(-3,-26,0,-19);ctx.quadraticCurveTo(5,-13,10,-20);}
-  else {ctx.moveTo(-9,-21);ctx.lineTo(-5,-18);ctx.moveTo(9,-21);ctx.lineTo(5,-18);ctx.moveTo(-6,-9);ctx.lineTo(0,-7);ctx.lineTo(6,-9);}
-  ctx.stroke();ctx.fillStyle=accent;ctx.beginPath();ctx.arc(0,-17,2.1,0,Math.PI*2);ctx.fill();ctx.restore();
+  // A fitted clothing overlay changes the garment area itself while staying inside the character silhouette. No horns, halo, cape, or outer ellipse.
+  const cfg=BASE[id]||BASE.itako,st=item.style||{};
+  const fabric=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(fabric,-24);
+  ctx.save();ctx.translate(x,y);ctx.scale(scale*1.08,scale*1.08);
+  ctx.globalAlpha=.94;ctx.lineJoin='round';ctx.lineCap='round';
+  path(ctx,[[-11,-9],[-7,-13],[7,-13],[11,-9],[9,15],[4,22],[0,17],[-4,22],[-9,15]],fabric,dark,1.2);
+  path(ctx,[[-7,-10],[0,-4],[7,-10],[4,3],[0,8],[-4,3]],shade(fabric,18),dark,.8);
+  line(ctx,-8,8,8,8,accent,1.8);
+  line(ctx,-6,14,6,14,accent,1.3);
+  const motif=String(st.motif||cfg.kind);
+  if(motif==='cross'||motif==='nurse'){line(ctx,0,-2,0,7,accent,1.7);line(ctx,-3,2,3,2,accent,1.7);}
+  else if(motif==='leaf'||motif==='vine'||motif==='farm'){path(ctx,[[-1,-2],[4,-6],[5,0],[0,4]],accent,dark,.7);}
+  else if(motif==='diamond'||motif==='star'){path(ctx,[[0,-5],[4,0],[0,5],[-4,0]],accent,dark,.8);}
+  else if(motif==='moon'){ctx.beginPath();ctx.arc(0,0,4,.35,Math.PI*1.65);ctx.strokeStyle=accent;ctx.lineWidth=1.7;ctx.stroke();}
+  else {circle(ctx,0,0,2.4,accent);}
+  ctx.restore();
  }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
 })();

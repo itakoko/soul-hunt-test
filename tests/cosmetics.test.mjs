@@ -95,7 +95,7 @@ test('outfit display preserves the original character artwork and does not draw 
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch\(ctx,px,py,\.52,charId,outfit\)/);
   const outfitArt = await readFile(new URL('../outfit-art.js', import.meta.url), 'utf8');
-  assert.match(outfitArt, /No surrounding ellipse, cape, panel, or pixel-region recoloring/);
+  assert.match(outfitArt, /A fitted clothing overlay changes the garment area itself while staying inside the character silhouette/);
   assert.doesNotMatch(outfitArt, /function recolorRegion/);
   assert.doesNotMatch(outfitArt, /Tailored front panels and sleeves make the new outfit visible/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);

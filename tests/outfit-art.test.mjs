@@ -38,7 +38,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
     assert.ok(ctx.calls.includes('save')&&ctx.calls.includes('restore'),id+' should render without pixel-region recoloring');
   }
-  assert.deepEqual(basePreviewCalls,characters.filter(id=>!['offense','dopagagi','knight','ivy','traveler','helper','magician','collector','farmer','idora'].includes(id)).flatMap(id=>[id,id]),'available base renderers remain in use for supported characters');
+  assert.deepEqual(basePreviewCalls,characters.filter(id=>id!=='idora').flatMap(id=>[id,id]),'available base renderers remain in use for supported characters');
   const idoraCtx=makeContext();art.drawPreview({width:180,height:210,getContext:()=>idoraCtx},'idora',{id:'r_idora',is_default:false,style:{color:'#7063a2',accent:'#ddd4ff'}});
   assert.ok(idoraCtx.calls.filter(x=>x==='save').length>=2,'Idora preview must draw both Idora and a follower');
 });
