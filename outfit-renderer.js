@@ -69,7 +69,7 @@
   ctx.fillStyle='#303743';ctx.beginPath();ctx.moveTo(-14,-31);ctx.quadraticCurveTo(-10,-47,3,-44);ctx.quadraticCurveTo(16,-40,14,-21);ctx.lineTo(8,-18);ctx.lineTo(1,-35);ctx.lineTo(-8,-18);ctx.closePath();ctx.fill();
   ctx.fillStyle='#c9c2b9';ctx.fillRect(-5,-14,10,9);
   path(ctx,[[-11,-8],[-17,13],[-13,42],[13,42],[17,13],[11,-8]],'#b9b1a8',null);
-  draw(ctx,item,0,0,1.35);
+  if(item&&!item.is_default)draw(ctx,item,0,0,1.35);
   ctx.restore();
  }
  window.SoulHuntOutfitRenderer={draw,drawMannequin};
