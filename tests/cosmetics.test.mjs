@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const cosmetics = await readFile(new URL('../cosmetics.js', import.meta.url), 'utf8');
+const outfitRenderer = await readFile(new URL('../outfit-renderer.js', import.meta.url), 'utf8');
+const visibleOutfits = await readFile(new URL('../supabase/migrations/20261226200000_soul_hunt_visible_rarity_outfits.sql', import.meta.url), 'utf8');
 const css = await readFile(new URL('../cosmetics.css', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
@@ -93,6 +95,7 @@ test('outfit display preserves the original character artwork and does not draw 
   assert.doesNotMatch(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.match(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
+  assert.match(cosmetics, /drawMannequin/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
 });
@@ -106,4 +109,13 @@ test('restored outfit rendering keeps the original character sprite and rarity m
   assert.match(rarityMigration, /check \(rarity in \('R','SR','SSR','UR'\)\)/);
   assert.match(rarityMigration, /when slot='outfit' and price_shards=120 then 'R'/);
   assert.match(rarityMigration, /'rarity',c\.rarity/);
+});
+
+test('visible rarity outfits use a shared faceless renderer and define SR SSR UR designs for all characters', () => {
+  assert.match(index, /outfit-renderer\\.js\\?v=20261226-rarity-outfits-1/);
+  assert.match(outfitRenderer, /window\\.SoulHuntOutfitRenderer/);
+  assert.match(outfitRenderer, /function drawMannequin/);
+  assert.doesNotMatch(outfitRenderer, /fillText|strokeText/);
+  for (const tier of ['SR','SSR','UR']) assert.ok(visibleOutfits.includes("'"+tier+"'"));
+  for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) assert.ok(visibleOutfits.includes("'"+id+"'"));
 });
