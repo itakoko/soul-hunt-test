@@ -7,6 +7,7 @@ const css = await readFile(new URL('../cosmetics.css', import.meta.url), 'utf8')
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
 const characterOutfitMigration = await readFile(new URL('../supabase/migrations/20261226151600_soul_hunt_character_specific_outfits.sql', import.meta.url), 'utf8');
+const rPaletteMigration = await readFile(new URL('../supabase/migrations/20261226193000_soul_hunt_r_outfit_character_palette.sql', import.meta.url), 'utf8');
 const seedMigration = await readFile(new URL('../supabase/migrations/20261226000200_soul_hunt_cosmetics_new_player_seed.sql', import.meta.url), 'utf8');
 const capMigration = await readFile(new URL('../supabase/migrations/20261226000300_soul_hunt_reward_cap_zero_safe.sql', import.meta.url), 'utf8');
 const characterMigration = await readFile(new URL('../supabase/migrations/20261226000400_soul_hunt_test_character_ownership_constraints.sql', import.meta.url), 'utf8');
