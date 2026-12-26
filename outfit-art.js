@@ -3,7 +3,7 @@
  'use strict';
  if(window.SoulHuntOutfitArt)return;
  const BASE={
-  itako:{c:'#7662a8',a:'#e7dcff',skin:'#e8cbb8',kind:'shrine'},
+  itako:{c:'#3978d4',a:'#9fcaff',skin:'#e8cbb8',kind:'shrine'},
   gambler:{c:'#527e8a',a:'#f1d88a',skin:'#e8cbb8',kind:'tailcoat'},
   doctor:{c:'#789b91',a:'#f3e3ce',skin:'#e8cbb8',kind:'coat'},
   mercenary:{c:'#586777',a:'#d5b18b',skin:'#dcbca5',kind:'armor'},
@@ -134,12 +134,28 @@
    ctx.fillText(id==='idora'?'本体は通常時に非表示':'既存の立ち絵を読み込めません',w/2,h/2);
    return;
   }
+  if(id==='itako'&&window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
+   try{
+    const image=ctx.getImageData(0,0,w,h),p=image.data;
+    for(let i=0;i<p.length;i+=4){
+     const r=p[i],g0=p[i+1],b=p[i+2];
+     if(r>75&&r>g0*1.22&&r>b*1.18){
+      const l=(r+g0+b)/3;
+      p[i]=Math.min(255,Math.round(35+l*.22));
+      p[i+1]=Math.min(255,Math.round(82+l*.48));
+      p[i+2]=Math.min(255,Math.round(150+l*.72));
+     }
+    }
+    ctx.putImageData(image,0,0);
+   }catch(_){}
+   return;
+  }
   drawModel(ctx,w/2,h-9,1.38,id,item);
   ctx.strokeStyle=item?.style?.accent||'#e8d39b';ctx.globalAlpha=.55;ctx.beginPath();ctx.arc(w/2,h-83,64,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.globalAlpha=1;
  }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
-  const cfg=BASE[id]||BASE.itako,st=item.style||{},base=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(base,-30),light=shade(base,24);
+  const cfg=BASE[id]||BASE.itako,st=item.style||{},base=id==='itako'?'#3978d4':(st.color||cfg.c),accent=id==='itako'?'#9fcaff':(st.accent||cfg.a),dark=shade(base,-30),light=shade(base,24);
   const motif=String(st.motif||cfg.kind),design=String(st.design||'');
   ctx.save();ctx.translate(x,y);ctx.scale(scale*1.18,scale*1.18);ctx.globalAlpha=.98;ctx.lineJoin='round';ctx.lineCap='round';
   // Replace the original clothing area (not just add a small badge); leave the
