@@ -123,68 +123,104 @@
   }
   ctx.restore();
  }
+ function colorFor(id,item){return item?.style?.color||BASE[id]?.c||'#557da8';}
+ function recolorRegion(ctx,cx,cy,scale,color){
+  if(!ctx||typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const m=ctx.getTransform?ctx.getTransform():null;
+   const sx=Math.abs(m?.a||1),sy=Math.abs(m?.d||1);
+   const tx=m?.e||0,ty=m?.f||0;
+   const pts=[[-24,-16],[24,-16],[-24,46],[24,46]].map(([dx,dy])=>({x:(cx+dx*scale)*sx+tx,y:(cy+dy*scale)*sy+ty}));
+   const left=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.y))));
+   const right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...pts.map(p=>p.x)))),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...pts.map(p=>p.y))));
+   if(right<=left||bottom<=top)return false;
+   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data;
+   const hex=String(color||'#557da8').replace('#',''),target=[parseInt(hex.slice(0,2),16)||85,parseInt(hex.slice(2,4),16)||125,parseInt(hex.slice(4,6),16)||168];
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2],alpha=p[i+3];
+    if(alpha<24)continue;
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max-min;
+    if(sat<28)continue;
+    // Keep exposed skin tones intact; recolor only the chromatic clothing and trim.
+    if(r>105&&g>58&&b>38&&r>g*1.08&&g>b*1.02&&(r-g)<72)continue;
+    const lum=(r*.30+g*.59+b*.11)/255;
+    const factor=.48+lum*.78;
+    p[i]=Math.min(255,Math.round(target[0]*factor));
+    p[i+1]=Math.min(255,Math.round(target[1]*factor));
+    p[i+2]=Math.min(255,Math.round(target[2]*factor));
+   }
+   ctx.putImageData(image,left,top);return true;
+  }catch(_){return false;}
+ }
+ function recolorItakoPreview(ctx,w,h){
+  if(typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const image=ctx.getImageData(0,0,w,h),p=image.data;
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    if(p[i+3]>0&&r>75&&r>g*1.22&&r>b*1.18){
+     const lum=(r+g+b)/3;
+     p[i]=Math.min(255,Math.round(30+lum*.18));
+     p[i+1]=Math.min(255,Math.round(82+lum*.48));
+     p[i+2]=Math.min(255,Math.round(155+lum*.68));
+    }
+   }
+   ctx.putImageData(image,0,0);return true;
+  }catch(_){return false;}
+ }
+ function recolorItakoHakama(ctx,x,y){
+  if(typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const tr=ctx.getTransform?ctx.getTransform():null,sx=Math.abs(tr?.a||1),sy=Math.abs(tr?.d||1),tx=tr?.e||0,ty=tr?.f||0;
+   const left=Math.max(0,Math.floor((x-17)*sx+tx)),top=Math.max(0,Math.floor((y+8)*sy+ty));
+   const right=Math.min(ctx.canvas.width,Math.ceil((x+17)*sx+tx)),bottom=Math.min(ctx.canvas.height,Math.ceil((y+51)*sy+ty));
+   if(right<=left||bottom<=top)return false;
+   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data;
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    if(p[i+3]>0&&r>75&&r>g*1.22&&r>b*1.18){
+     const lum=(r+g+b)/3;
+     p[i]=Math.min(255,Math.round(30+lum*.18));
+     p[i+1]=Math.min(255,Math.round(82+lum*.48));
+     p[i+2]=Math.min(255,Math.round(155+lum*.68));
+    }
+   }
+   ctx.putImageData(image,left,top);return true;
+  }catch(_){return false;}
+ }
  function drawPreview(canvas,id,item){
   if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#24364b');g.addColorStop(1,'#101a29');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#ffffff16';ctx.lineWidth=1;for(let y=12;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
   const isDefault=item?.is_default===true||String(item?.id||'').startsWith('default_');
-  // Idora is normally hidden in a match, but her wardrobe explicitly previews
-  // the true body together with one follower. This does not affect match rendering.
+  // Idora has no visible match body; wardrobe still previews her established true-form
+  // concept with one follower. Do not add a badge or extra ornament to either figure.
   if(id==='idora'){
    drawModel(ctx,w*.43,h*.91,1.02,'idora',item);
    drawModel(ctx,w*.76,h*.93,.68,'flab',{...item,style:{...(item?.style||{}),color:isDefault?'#a16b58':(item?.style?.accent||'#ddd4ff'),accent:isDefault?'#f4d1b2':(item?.style?.color||'#7063a2')}});
    ctx.fillStyle='#e8dcff';ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillText('イドーラ ＋ 信者',w/2,13);
+   if(!isDefault)recolorRegion(ctx,w*.43,h*.91,1.02,colorFor(id,item));
    return;
   }
-  // Initial costumes must always use the original in-game standing artwork.
-  // Never route defaults through the generic silhouette renderer.
-  if(isDefault){
-   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h))return;
-   ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
-   ctx.fillText('既存の立ち絵を読み込めません',w/2,h/2);
-   return;
-  }
-  // R wardrobe preview: retain the original character art and apply a fitted
-  // garment panel, not horns or detached decorative shapes.
   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
-   const accent=item?.style?.accent||BASE[id]?.a||'#e8d49b';
-   const fabric=item?.style?.color||BASE[id]?.c||'#596b80';
-   ctx.save();ctx.translate(w/2,h*.66);ctx.scale(1.42,1.42);
-   ctx.globalAlpha=.88;
-   path(ctx,[[-10,-12],[-7,-16],[7,-16],[10,-12],[8,9],[0,14],[-8,9]],fabric,accent,1.5);
-   line(ctx,-6,-12,0,-5,accent,1.4);line(ctx,6,-12,0,-5,accent,1.4);
-   if(item?.style?.motif==='star'||item?.style?.motif==='diamond'){
-    path(ctx,[[0,-3],[3,1],[0,5],[-3,1]],accent,null);
-   }else if(item?.style?.motif==='cross'){
-    line(ctx,0,-2,0,6,accent,1.5);line(ctx,-3,2,3,2,accent,1.5);
-   }else{
-    line(ctx,-4,3,4,3,accent,1.2);line(ctx,-3,7,3,7,accent,1.2);
+   if(!isDefault){
+    if(id==='itako')recolorItakoPreview(ctx,w,h);
+    else recolorRegion(ctx,w/2,h*.66,1.42,colorFor(id,item));
    }
-   ctx.restore();
    return;
   }
-  drawModel(ctx,w/2,h*.91,1.08,id,item);
+  // If a base renderer is unavailable, never substitute a generic costume.
+  ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
+  ctx.fillText('既存の立ち絵を読み込めません',w/2,h/2);
  }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
   const isDefault=item.is_default===true||String(item.id||'').startsWith('default_');
   if(isDefault)return;
-  // A fitted clothing overlay changes the garment area itself while staying inside the character silhouette. No horns, halo, cape, or outer ellipse.
-  const cfg=BASE[id]||BASE.itako,st=item.style||{};
-  const fabric=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(fabric,-24);
-  ctx.save();ctx.translate(x,y);ctx.scale(scale*1.08,scale*1.08);
-  ctx.globalAlpha=.94;ctx.lineJoin='round';ctx.lineCap='round';
-  path(ctx,[[-11,-9],[-7,-13],[7,-13],[11,-9],[9,15],[4,22],[0,17],[-4,22],[-9,15]],fabric,dark,1.2);
-  path(ctx,[[-7,-10],[0,-4],[7,-10],[4,3],[0,8],[-4,3]],shade(fabric,18),dark,.8);
-  line(ctx,-8,8,8,8,accent,1.8);
-  line(ctx,-6,14,6,14,accent,1.3);
-  const motif=String(st.motif||cfg.kind);
-  if(motif==='cross'||motif==='nurse'){line(ctx,0,-2,0,7,accent,1.7);line(ctx,-3,2,3,2,accent,1.7);}
-  else if(motif==='leaf'||motif==='vine'||motif==='farm'){path(ctx,[[-1,-2],[4,-6],[5,0],[0,4]],accent,dark,.7);}
-  else if(motif==='diamond'||motif==='star'){path(ctx,[[0,-5],[4,0],[0,5],[-4,0]],accent,dark,.8);}
-  else if(motif==='moon'){ctx.beginPath();ctx.arc(0,0,4,.35,Math.PI*1.65);ctx.strokeStyle=accent;ctx.lineWidth=1.7;ctx.stroke();}
-  else {circle(ctx,0,0,2.4,accent);}
-  ctx.restore();
+  // Preserve the exact character silhouette and recolor existing garment pixels.
+  // Itako uses a narrow hakama-only mask so the white shrine-maiden top stays intact.
+  if(id==='itako'){recolorItakoHakama(ctx,x,y);return;}
+  recolorRegion(ctx,x,y,scale,colorFor(id,item));
  }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
 })();
