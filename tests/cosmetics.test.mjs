@@ -93,7 +93,12 @@ test('each outfit is character-specific and the UI never labels outfits as share
   assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
   assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
   assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
-  assert.match(cosmetics, /function outfitSvg\(item\)/);\n  assert.match(cosmetics, /ctx\.drawImage\(sprite\.img/);\n  assert.match(cosmetics, /sh-cosmetic-rarity/);\n  assert.match(cosmetics, /'knight':\{kind:'armor'/);\n  assert.match(cosmetics, /'nurse':\{kind:'uniform'/);\n  assert.match(css, /sh-cosmetic-preview/);
+  assert.match(cosmetics, /function outfitSvg\(item\)/);
+  assert.match(cosmetics, /ctx\.drawImage\(sprite\.img/);
+  assert.match(cosmetics, /sh-cosmetic-rarity/);
+  assert.match(cosmetics, /'knight':\{kind:'armor'/);
+  assert.match(cosmetics, /'nurse':\{kind:'uniform'/);
+  assert.match(css, /sh-cosmetic-preview/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
   for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {
