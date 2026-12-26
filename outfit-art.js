@@ -312,7 +312,7 @@
   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
    if(!isDefault){
     if(id==='itako')recolorItakoPreview(ctx,w,h);
-    else if(const usesItakoRenderer=['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id);)recolorItakoPreview(ctx,w,h,colorFor(id,item));
+    else if(['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id))recolorItakoPreview(ctx,w,h,colorFor(id,item));
     else recolorRegion(ctx,w/2,h*.66,1.42,colorFor(id,item),id);
    }
    return;
@@ -328,7 +328,7 @@
   // Preserve the exact character silhouette and recolor existing garment pixels.
   // Itako uses a narrow hakama-only mask so the white shrine-maiden top stays intact.
   if(id==='itako'){recolorItakoHakama(ctx,x,y);return;}
-  if(const usesItakoRenderer=['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id);){recolorItakoHakama(ctx,x,y,colorFor(id,item));return;}
+  if(['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id)){recolorItakoHakama(ctx,x,y,colorFor(id,item));return;}
   if(id==='idora'){recolorIdoraRobe(ctx,x,y,scale,colorFor(id,item));return;}
   recolorRegion(ctx,x,y,scale,colorFor(id,item),id);
  }
