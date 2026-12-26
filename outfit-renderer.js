@@ -20,6 +20,39 @@
   else {line(ctx,[[-4,5],[4,5]],accent,1);}
   ctx.restore();
  }
+ function characterDetails(ctx,char,rarity,accent,trim){
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  if(['itako','idora','marie'].includes(char)){
+   path(ctx,[[-17,34],[-11,42],[0,47],[11,42],[17,34]],null,trim,1.4);
+   line(ctx,[[-7,8],[0,17],[7,8]],trim,1.2);
+   if(rarity!=='R'){ctx.fillStyle=accent;ctx.fillRect(-2,19,4,12);ctx.fillStyle=trim;ctx.beginPath();ctx.arc(0,17,3,0,Math.PI*2);ctx.fill();}
+  }else if(['gambler','magician','collector'].includes(char)){
+   line(ctx,[[-11,-5],[-3,8],[0,18]],trim,1.6);line(ctx,[[11,-5],[3,8],[0,18]],trim,1.6);
+   ctx.fillStyle=trim;ctx.fillRect(-13,25,5,3);ctx.fillRect(8,25,5,3);
+   if(rarity==='UR'){path(ctx,[[-18,4],[-24,28],[-18,35]],null,trim,1.5);path(ctx,[[18,4],[24,28],[18,35]],null,trim,1.5);}
+  }else if(['doctor','nurse'].includes(char)){
+   path(ctx,[[-8,-7],[0,1],[8,-7],[5,7],[0,12],[-5,7]],accent,trim,1);
+   line(ctx,[[0,14],[0,42]],trim,1.1);
+   for(const yy of [20,29,38]){ctx.fillStyle=trim;ctx.beginPath();ctx.arc(0,yy,1.4,0,Math.PI*2);ctx.fill();}
+  }else if(['mercenary','knight','offense'].includes(char)){
+   path(ctx,[[-14,-5],[-23,2],[-19,13],[-9,8]],accent,trim,1.2);path(ctx,[[14,-5],[23,2],[19,13],[9,8]],accent,trim,1.2);
+   line(ctx,[[-17,18],[17,18]],trim,1.5);line(ctx,[[-15,34],[15,34]],trim,1.1);
+   if(rarity!=='R'){ctx.fillStyle=trim;ctx.fillRect(-3,20,6,6);}
+  }else if(['traveler','helper','farmer','ivy'].includes(char)){
+   line(ctx,[[-17,2],[-13,27],[-9,44]],trim,1.2);line(ctx,[[17,2],[13,27],[9,44]],trim,1.2);
+   path(ctx,[[-18,40],[-11,47],[0,50],[11,47],[18,40]],null,trim,1.2);
+   if(rarity==='UR'){path(ctx,[[-22,5],[-28,31],[-21,43]],null,trim,1.6);path(ctx,[[22,5],[28,31],[21,43]],null,trim,1.6);}
+  }else if(char==='dopagagi'){
+   ctx.fillStyle=trim;ctx.fillRect(-11,5,4,3);ctx.fillRect(7,5,4,3);ctx.fillRect(-11,14,4,3);ctx.fillRect(7,14,4,3);
+   line(ctx,[[-8,23],[8,23]],trim,1.4);line(ctx,[[-8,31],[8,31]],trim,1.4);
+   if(rarity!=='R'){ctx.fillStyle=accent;ctx.fillRect(-3,9,6,18);}
+  }else if(char==='flab'){
+   path(ctx,[[-18,30],[-12,36],[-7,30],[0,37],[7,30],[12,36],[18,30]],null,trim,1.5);
+   path(ctx,[[-15,2],[-9,9],[-15,16]],null,trim,1.2);path(ctx,[[15,2],[9,9],[15,16]],null,trim,1.2);
+   ctx.fillStyle=trim;path(ctx,[[-3,24],[0,19],[3,24],[0,29]],trim,null);
+  }
+  ctx.restore();
+ }
  function draw(ctx,item,x,y,scale=1){
   if(!ctx||!item)return;
   const style=item.style||{},rarity=String(item.rarity||'R').toUpperCase(),tier=PALETTE[rarity]||PALETTE.R;
@@ -57,12 +90,13 @@
    ctx.fillStyle=trim;ctx.beginPath();ctx.arc(0,26,4,0,Math.PI*2);ctx.fill();
    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-18+i*18,56+(i%2)*3,1.8,0,Math.PI*2);ctx.fill();}
   }
+  characterDetails(ctx,char,rarity,accent,trim);
   const m=String(style.motif||'');if(m){const positions=rarity==='R'?[[0,17]]:rarity==='SR'?[[-8,22],[8,22]]:rarity==='SSR'?[[-10,28],[10,28],[0,38]]:[[-16,35],[0,31],[16,35],[0,47]];positions.forEach(([mx,my])=>{ctx.save();ctx.translate(mx,my);motif(ctx,m,trim,scale);ctx.restore();});}
   if(rarity==='UR'){ctx.strokeStyle=trim;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(0,-5,17,Math.PI*.12,Math.PI*.88);ctx.stroke();ctx.fillStyle=trim;ctx.fillRect(-2,-17,4,5);}
   ctx.restore();
  }
  function drawMannequin(ctx,item,w=180,h=210){
-  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h*.68);
+  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h*.59);
   ctx.fillStyle='#111a27';ctx.beginPath();ctx.ellipse(0,62,42,7,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#c9c2b9';ctx.fillRect(-8,35,6,27);ctx.fillRect(2,35,6,27);
   ctx.fillStyle='#b9b1a8';ctx.beginPath();ctx.arc(0,-28,14,0,Math.PI*2);ctx.fill();
