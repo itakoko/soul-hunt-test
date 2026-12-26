@@ -19,3 +19,10 @@
 #sh-cosmetics-daily{margin:8px auto 0;padding:8px 10px;max-width:760px;border:1px solid #ffffff20;border-radius:9px;background:#0c1524;color:#e7d39b;text-align:center;font-size:11px;line-height:1.6}
 @media(max-width:650px){#sh-cosmetics-items{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-cosmetic-card{padding:9px}}
 @media(max-width:360px){#sh-cosmetics-items{grid-template-columns:1fr}}
+/* Full-body costume previews and rarity labels */
+.sh-cosmetic-card .sh-cosmetic-preview{display:block;width:76px;height:102px;object-fit:contain;filter:drop-shadow(0 4px 5px #0008)}
+.sh-cosmetic-card .sh-cosmetic-rarity{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:3px 8px;border:1px solid currentColor;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.04em}
+.sh-cosmetic-rarity.rarity-r{color:#c6cbd4;background:#65708022}
+.sh-cosmetic-rarity.rarity-sr{color:#73b9ff;background:#2875b522}
+.sh-cosmetic-rarity.rarity-ssr{color:#d5a0ff;background:#8142b822}
+.sh-cosmetic-rarity.rarity-ur{color:#ffd477;background:#a66a1f33;box-shadow:0 0 10px #e9bd5c55}
