@@ -6,6 +6,7 @@ const cosmetics = await readFile(new URL('../cosmetics.js', import.meta.url), 'u
 const css = await readFile(new URL('../cosmetics.css', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
+const characterOutfitMigration = await readFile(new URL('../supabase/migrations/20261226151600_soul_hunt_character_specific_outfits.sql', import.meta.url), 'utf8');
 const seedMigration = await readFile(new URL('../supabase/migrations/20261226000200_soul_hunt_cosmetics_new_player_seed.sql', import.meta.url), 'utf8');
 const capMigration = await readFile(new URL('../supabase/migrations/20261226000300_soul_hunt_reward_cap_zero_safe.sql', import.meta.url), 'utf8');
 const characterMigration = await readFile(new URL('../supabase/migrations/20261226000400_soul_hunt_test_character_ownership_constraints.sql', import.meta.url), 'utf8');
@@ -14,7 +15,7 @@ const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url),
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('home menu exposes a dedicated cosmetics screen with all equipment categories', () => {
-  assert.match(index, /cosmetics\.js\?v=20261226-cosmetics-1/);
+  assert.match(index, /cosmetics\.js\?v=20261226-character-outfits-1/);
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
   assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
@@ -61,7 +62,7 @@ test('AI accounts persist shard balances, default outfits and only equip owned c
   assert.match(aiAccounts, /a\.equipped\.cosmetics=a\.equipped\.cosmetics\|\|\{\}/);
 });
 
-test('new accounts are seeded with the common initial outfits and test-server character ownership', () => {
+test('new accounts are seeded with character-specific initial outfits and test-server character ownership', () => {
   assert.match(seedMigration, /private\.create_soul_hunt_player_account/);
   assert.match(seedMigration, /owned_cosmetics,equipped_cosmetics/);
   assert.match(seedMigration, /array\['itako','gambler','doctor'/);
@@ -85,4 +86,17 @@ test('test-server character ownership constraints include Knight and Nurse for c
   assert.match(characterMigration, /'nurse'/);
   assert.match(characterMigration, /owned_hunter_characters_check/);
   assert.match(characterMigration, /equip_soul_hunt_survivor_character/);
+});
+
+test('each outfit is character-specific and the UI never labels outfits as shared', () => {
+  assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
+  assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
+  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
+  assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
+  assert.match(cosmetics, /style\.motif/);
+  assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
+  assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
+  for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {
+    assert.ok(characterOutfitMigration.includes("'"+id+"'"), 'missing character-specific outfit design: '+id);
+  }
 });
