@@ -5,8 +5,6 @@ import { readFile } from 'node:fs/promises';
 const cosmetics = await readFile(new URL('../cosmetics.js', import.meta.url), 'utf8');
 const outfitRenderer = await readFile(new URL('../outfit-renderer.js', import.meta.url), 'utf8');
 const visibleOutfits = await readFile(new URL('../supabase/migrations/20261226200000_soul_hunt_visible_rarity_outfits.sql', import.meta.url), 'utf8');
-const outfitRenderer = await readFile(new URL('../outfit-renderer.js', import.meta.url), 'utf8');
-const visibleOutfits = await readFile(new URL('../supabase/migrations/20261226200000_soul_hunt_visible_rarity_outfits.sql', import.meta.url), 'utf8');
 const css = await readFile(new URL('../cosmetics.css', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql', import.meta.url), 'utf8');
@@ -122,11 +120,3 @@ test('visible rarity outfits use a shared faceless renderer and define SR SSR UR
   for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) assert.ok(visibleOutfits.includes("'"+id+"'"));
 });
 
-test('visible rarity outfits use a shared faceless renderer and define SR SSR UR designs for all characters', () => {
-  assert.match(index, /outfit-renderer\.js\?v=20261226-rarity-outfits-1/);
-  assert.match(outfitRenderer, /window\.SoulHuntOutfitRenderer/);
-  assert.match(outfitRenderer, /function drawMannequin/);
-  assert.doesNotMatch(outfitRenderer, /fillText|strokeText/);
-  for (const tier of ['SR','SSR','UR']) assert.ok(visibleOutfits.includes("'"+tier+"'"));
-  for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) assert.ok(visibleOutfits.includes("'"+id+"'"));
-});
