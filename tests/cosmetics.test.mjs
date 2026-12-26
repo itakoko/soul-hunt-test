@@ -86,3 +86,16 @@ test('test-server character ownership constraints include Knight and Nurse for c
   assert.match(characterMigration, /owned_hunter_characters_check/);
   assert.match(characterMigration, /equip_soul_hunt_survivor_character/);
 });
+
+test('each outfit is character-specific and the UI never labels outfits as shared', () => {
+  assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
+  assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
+  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
+  assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
+  assert.match(cosmetics, /style\.motif/);
+  assert.match(migration, /soul_hunt_outfit_character_required/);
+  assert.match(migration, /soul_hunt_one_default_outfit_per_character/);
+  for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {
+    assert.ok(migration.includes("'"+id+"'"), 'missing character-specific outfit design: '+id);
+  }
+});
