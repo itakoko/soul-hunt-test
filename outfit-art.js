@@ -123,68 +123,168 @@
   }
   ctx.restore();
  }
+ function colorFor(id,item){return item?.style?.color||BASE[id]?.c||'#557da8';}
+ function recolorRegion(ctx,cx,cy,scale,color){
+  if(!ctx||typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const m=ctx.getTransform?ctx.getTransform():null;
+   const sx=Math.abs(m?.a||1),sy=Math.abs(m?.d||1);
+   const tx=m?.e||0,ty=m?.f||0;
+   const pts=[[-24,-16],[24,-16],[-24,46],[24,46]].map(([dx,dy])=>({x:(cx+dx*scale)*sx+tx,y:(cy+dy*scale)*sy+ty}));
+   const left=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.y))));
+   const right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...pts.map(p=>p.x)))),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...pts.map(p=>p.y))));
+   if(right<=left||bottom<=top)return false;
+   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data;
+   const hex=String(color||'#557da8').replace('#',''),target=[parseInt(hex.slice(0,2),16)||85,parseInt(hex.slice(2,4),16)||125,parseInt(hex.slice(4,6),16)||168];
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2],alpha=p[i+3];
+    if(alpha<24)continue;
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max-min;
+    if(sat<28)continue;
+    // Keep exposed skin tones intact; recolor only the chromatic clothing and trim.
+    if(r>105&&g>58&&b>38&&r>g*1.08&&g>b*1.02&&(r-g)<72)continue;
+    const lum=(r*.30+g*.59+b*.11)/255;
+    const factor=.48+lum*.78;
+    p[i]=Math.min(255,Math.round(target[0]*factor));
+    p[i+1]=Math.min(255,Math.round(target[1]*factor));
+    p[i+2]=Math.min(255,Math.round(target[2]*factor));
+   }
+   ctx.putImageData(image,left,top);return true;
+  }catch(_){return false;}
+ }
+ function recolorItakoPreview(ctx,w,h){
+  if(typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const image=ctx.getImageData(0,0,w,h),p=image.data;
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    if(p[i+3]>0&&r>75&&r>g*1.22&&r>b*1.18){
+     const lum=(r+g+b)/3;
+     p[i]=Math.min(255,Math.round(30+lum*.18));
+     p[i+1]=Math.min(255,Math.round(82+lum*.48));
+     p[i+2]=Math.min(255,Math.round(155+lum*.68));
+    }
+   }
+   ctx.putImageData(image,0,0);return true;
+  }catch(_){return false;}
+ }
+ function recolorItakoHakama(ctx,x,y){
+  if(typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const tr=ctx.getTransform?ctx.getTransform():null,sx=Math.abs(tr?.a||1),sy=Math.abs(tr?.d||1),tx=tr?.e||0,ty=tr?.f||0;
+   const left=Math.max(0,Math.floor((x-17)*sx+tx)),top=Math.max(0,Math.floor((y+8)*sy+ty));
+   const right=Math.min(ctx.canvas.width,Math.ceil((x+17)*sx+tx)),bottom=Math.min(ctx.canvas.height,Math.ceil((y+51)*sy+ty));
+   if(right<=left||bottom<=top)return false;
+   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data;
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    if(p[i+3]>0&&r>75&&r>g*1.22&&r>b*1.18){
+     const lum=(r+g+b)/3;
+     p[i]=Math.min(255,Math.round(30+lum*.18));
+     p[i+1]=Math.min(255,Math.round(82+lum*.48));
+     p[i+2]=Math.min(255,Math.round(155+lum*.68));
+    }
+   }
+   ctx.putImageData(image,left,top);return true;
+  }catch(_){return false;}
+ }
+ function drawIdoraFigure(ctx,cx,foot,scale,isBody){
+  ctx.save();ctx.translate(cx,foot);ctx.scale(scale,scale);ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,14,isBody?21:14,5,0,0,Math.PI*2);ctx.fill();
+  if(isBody){
+   const rear=ctx.createLinearGradient(-28,-18,28,44);
+   rear.addColorStop(0,'#d8c7e6');rear.addColorStop(.28,'#766082');rear.addColorStop(.68,'#34253f');rear.addColorStop(1,'#171321');
+   ctx.fillStyle=rear;ctx.beginPath();ctx.moveTo(-11,-12);ctx.quadraticCurveTo(-28,4,-30,39);ctx.quadraticCurveTo(-17,47,-4,37);ctx.lineTo(0,18);ctx.lineTo(5,39);ctx.quadraticCurveTo(21,49,31,37);ctx.quadraticCurveTo(26,5,11,-12);ctx.closePath();ctx.fill();
+   const dress=ctx.createLinearGradient(-18,-8,18,43);
+   dress.addColorStop(0,'#d9cbe2');dress.addColorStop(.22,'#92789e');dress.addColorStop(.58,'#4c365b');dress.addColorStop(1,'#21182e');
+   ctx.fillStyle=dress;ctx.beginPath();ctx.moveTo(-10,-12);ctx.quadraticCurveTo(-17,2,-22,34);ctx.quadraticCurveTo(-12,43,0,40);ctx.quadraticCurveTo(12,43,22,34);ctx.quadraticCurveTo(17,2,10,-12);ctx.closePath();ctx.fill();
+   path(ctx,[[-3,-7],[0,38],[7,39],[4,-8]],'#c7b1d4');
+   path(ctx,[[-13,2],[-7,19],[-12,39],[-19,34]],'#382541');path(ctx,[[13,2],[7,19],[12,39],[19,34]],'#382541');
+   path(ctx,[[-9,-13],[-13,-4],[0,4],[13,-4],[9,-13]],'#24192f');
+   ctx.strokeStyle='#cbb7d9';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(-10,-7);ctx.quadraticCurveTo(-24,-2,-25,20);ctx.moveTo(10,-7);ctx.quadraticCurveTo(24,-2,25,20);ctx.stroke();
+   circle(ctx,-25,21,4,'#d7c8df');circle(ctx,25,21,4,'#d7c8df');
+   path(ctx,[[-4,-20],[4,-20],[4,-10],[-4,-10]],'#c9b7d0');
+   ctx.fillStyle='#eadfeb';ctx.beginPath();ctx.ellipse(0,-29,10,12,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#30233a';ctx.beginPath();ctx.ellipse(0,-33,11,10,0,Math.PI,Math.PI*2);ctx.fill();
+   const hair=ctx.createLinearGradient(-13,-43,13,2);hair.addColorStop(0,'#fff5ff');hair.addColorStop(.42,'#c7b7d5');hair.addColorStop(1,'#756783');
+   ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(-9,-39);ctx.quadraticCurveTo(-20,-31,-16,-10);ctx.lineTo(-12,8);ctx.quadraticCurveTo(-7,-2,-7,-20);ctx.lineTo(0,-29);ctx.quadraticCurveTo(8,-19,9,-7);ctx.lineTo(15,8);ctx.quadraticCurveTo(20,-18,9,-40);ctx.quadraticCurveTo(0,-48,-9,-39);ctx.fill();
+   path(ctx,[[-8,-40],[0,-47],[9,-39],[1,-25]],'#eee4f2');
+   ctx.strokeStyle='#f7efff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-13,-28);ctx.quadraticCurveTo(-18,-6,-11,3);ctx.moveTo(12,-28);ctx.quadraticCurveTo(18,-5,13,5);ctx.stroke();
+   ctx.strokeStyle='#c9a8e7';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,-35,17,19,0,Math.PI*1.04,Math.PI*1.96);ctx.stroke();
+   for(let i=0;i<9;i++){const a=Math.PI*1.08+i*(Math.PI*.84/8),sx=Math.cos(a)*17,sy=-35+Math.sin(a)*19;line(ctx,sx,sy,sx+Math.cos(a)*7,sy+Math.sin(a)*7,'#c9a8e7',2.5);}
+   circle(ctx,0,-53,3.2,'#ead8ff');circle(ctx,0,-53,1.4,'#a77bd0');
+   ctx.strokeStyle='rgba(171,132,210,.9)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-14,5);ctx.bezierCurveTo(-34,10,-38,27,-28,42);ctx.moveTo(14,5);ctx.bezierCurveTo(34,10,38,27,28,42);ctx.stroke();
+   ctx.strokeStyle='rgba(226,210,242,.72)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-14,8);ctx.quadraticCurveTo(-29,22,-26,39);ctx.moveTo(14,8);ctx.quadraticCurveTo(29,22,26,39);ctx.stroke();
+   ctx.strokeStyle='rgba(239,220,250,.82)';ctx.lineWidth=1.05;ctx.beginPath();ctx.moveTo(-15,24);ctx.quadraticCurveTo(-8,31,-5,38);ctx.moveTo(15,24);ctx.quadraticCurveTo(8,31,5,38);ctx.moveTo(-8,4);ctx.quadraticCurveTo(-4,19,-7,34);ctx.moveTo(8,4);ctx.quadraticCurveTo(4,19,7,34);ctx.stroke();
+   ctx.strokeStyle='rgba(183,145,211,.95)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-17,35);ctx.quadraticCurveTo(0,43,17,35);ctx.stroke();circle(ctx,0,3,3.1,'#f0d9ff');
+  }else{
+   const coat=ctx.createLinearGradient(-13,-8,13,31);coat.addColorStop(0,'#d8c9e2');coat.addColorStop(.35,'#78617f');coat.addColorStop(1,'#211927');
+   ctx.fillStyle=coat;ctx.beginPath();ctx.moveTo(-7,-11);ctx.lineTo(-12,2);ctx.lineTo(-14,27);ctx.quadraticCurveTo(0,34,14,27);ctx.lineTo(12,2);ctx.lineTo(7,-11);ctx.closePath();ctx.fill();
+   path(ctx,[[-8,-5],[-14,13],[-9,26],[-3,19]],'#cdb9d9');path(ctx,[[8,-5],[14,13],[9,26],[3,19]],'#392840');
+   ctx.fillStyle='#d9c9e0';ctx.beginPath();ctx.ellipse(0,-20,8.5,10,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#28202f';ctx.beginPath();ctx.arc(0,-24,9,Math.PI,Math.PI*2);ctx.fill();
+   const hair=ctx.createLinearGradient(-10,-32,10,-4);hair.addColorStop(0,'#fff7ff');hair.addColorStop(1,'#8c7b9d');ctx.fillStyle=hair;
+   ctx.beginPath();ctx.moveTo(-8,-29);ctx.quadraticCurveTo(-16,-18,-11,-5);ctx.lineTo(-5,-12);ctx.lineTo(0,-22);ctx.lineTo(6,-10);ctx.lineTo(12,-4);ctx.quadraticCurveTo(16,-24,7,-31);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#241a2d';ctx.fillRect(-5,-21,10,4);
+   ctx.strokeStyle='#d9c4ec';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-25,12,13,0,Math.PI*1.08,Math.PI*1.92);ctx.stroke();
+   circle(ctx,0,-38,2.2,'#e9dcf2');
+   ctx.strokeStyle='#bda8ca';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(-13,15);ctx.moveTo(7,-5);ctx.lineTo(13,15);ctx.stroke();
+   ctx.strokeStyle='rgba(245,228,255,.78)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-9,2);ctx.quadraticCurveTo(-3,10,-6,25);ctx.moveTo(9,2);ctx.quadraticCurveTo(3,10,6,25);ctx.moveTo(-11,26);ctx.quadraticCurveTo(0,31,11,26);ctx.stroke();
+   circle(ctx,0,1,2.1,'#e8d5f5');
+  }
+  ctx.restore();
+ }
+ function recolorIdoraRobe(ctx,cx,foot,scale,color){
+  if(!ctx||typeof ctx.getImageData!=='function'||typeof ctx.putImageData!=='function')return false;
+  try{
+   const left=Math.max(0,Math.floor(cx-25*scale)),top=Math.max(0,Math.floor(foot+5*scale));
+   const right=Math.min(ctx.canvas.width,Math.ceil(cx+25*scale)),bottom=Math.min(ctx.canvas.height,Math.ceil(foot+44*scale));
+   if(right<=left||bottom<=top)return false;
+   const image=ctx.getImageData(left,top,right-left,bottom-top),p=image.data,hex=String(color||'#7063a2').replace('#','');
+   const target=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
+   for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2],sat=Math.max(r,g,b)-Math.min(r,g,b);
+    if(p[i+3]<24||sat<20||b<r*.92||b<g*.78)continue;
+    const lum=(r*.30+g*.59+b*.11)/255,factor=.48+lum*.78;
+    p[i]=Math.min(255,Math.round(target[0]*factor));p[i+1]=Math.min(255,Math.round(target[1]*factor));p[i+2]=Math.min(255,Math.round(target[2]*factor));
+   }
+   ctx.putImageData(image,left,top);return true;
+  }catch(_){return false;}
+ }
  function drawPreview(canvas,id,item){
   if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#24364b');g.addColorStop(1,'#101a29');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#ffffff16';ctx.lineWidth=1;for(let y=12;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
   const isDefault=item?.is_default===true||String(item?.id||'').startsWith('default_');
-  // Idora is normally hidden in a match, but her wardrobe explicitly previews
-  // the true body together with one follower. This does not affect match rendering.
+  // Idora has no visible match body; wardrobe still previews her established true-form
+  // concept with one follower. Do not add a badge or extra ornament to either figure.
   if(id==='idora'){
-   drawModel(ctx,w*.43,h*.91,1.02,'idora',item);
-   drawModel(ctx,w*.76,h*.93,.68,'flab',{...item,style:{...(item?.style||{}),color:isDefault?'#a16b58':(item?.style?.accent||'#ddd4ff'),accent:isDefault?'#f4d1b2':(item?.style?.color||'#7063a2')}});
+   const bodyX=w*.39,bodyFoot=h*.91,bodyScale=1.05;
+   drawIdoraFigure(ctx,bodyX,bodyFoot,bodyScale,true);
+   drawIdoraFigure(ctx,w*.79,h*.88,.78,false);
    ctx.fillStyle='#e8dcff';ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillText('イドーラ ＋ 信者',w/2,13);
+   if(!isDefault)recolorIdoraRobe(ctx,bodyX,bodyFoot,bodyScale,colorFor(id,item));
    return;
   }
-  // Initial costumes must always use the original in-game standing artwork.
-  // Never route defaults through the generic silhouette renderer.
-  if(isDefault){
-   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h))return;
-   ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
-   ctx.fillText('既存の立ち絵を読み込めません',w/2,h/2);
-   return;
-  }
-  // R wardrobe preview: retain the original character art and apply a fitted
-  // garment panel, not horns or detached decorative shapes.
   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
-   const accent=item?.style?.accent||BASE[id]?.a||'#e8d49b';
-   const fabric=item?.style?.color||BASE[id]?.c||'#596b80';
-   ctx.save();ctx.translate(w/2,h*.66);ctx.scale(1.42,1.42);
-   ctx.globalAlpha=.88;
-   path(ctx,[[-10,-12],[-7,-16],[7,-16],[10,-12],[8,9],[0,14],[-8,9]],fabric,accent,1.5);
-   line(ctx,-6,-12,0,-5,accent,1.4);line(ctx,6,-12,0,-5,accent,1.4);
-   if(item?.style?.motif==='star'||item?.style?.motif==='diamond'){
-    path(ctx,[[0,-3],[3,1],[0,5],[-3,1]],accent,null);
-   }else if(item?.style?.motif==='cross'){
-    line(ctx,0,-2,0,6,accent,1.5);line(ctx,-3,2,3,2,accent,1.5);
-   }else{
-    line(ctx,-4,3,4,3,accent,1.2);line(ctx,-3,7,3,7,accent,1.2);
+   if(!isDefault){
+    if(id==='itako')recolorItakoPreview(ctx,w,h);
+    else recolorRegion(ctx,w/2,h*.66,1.42,colorFor(id,item));
    }
-   ctx.restore();
    return;
   }
-  drawModel(ctx,w/2,h*.91,1.08,id,item);
+  // If a base renderer is unavailable, never substitute a generic costume.
+  ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
+  ctx.fillText('既存の立ち絵を読み込めません',w/2,h/2);
  }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
   const isDefault=item.is_default===true||String(item.id||'').startsWith('default_');
   if(isDefault)return;
-  // A fitted clothing overlay changes the garment area itself while staying inside the character silhouette. No horns, halo, cape, or outer ellipse.
-  const cfg=BASE[id]||BASE.itako,st=item.style||{};
-  const fabric=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(fabric,-24);
-  ctx.save();ctx.translate(x,y);ctx.scale(scale*1.08,scale*1.08);
-  ctx.globalAlpha=.94;ctx.lineJoin='round';ctx.lineCap='round';
-  path(ctx,[[-11,-9],[-7,-13],[7,-13],[11,-9],[9,15],[4,22],[0,17],[-4,22],[-9,15]],fabric,dark,1.2);
-  path(ctx,[[-7,-10],[0,-4],[7,-10],[4,3],[0,8],[-4,3]],shade(fabric,18),dark,.8);
-  line(ctx,-8,8,8,8,accent,1.8);
-  line(ctx,-6,14,6,14,accent,1.3);
-  const motif=String(st.motif||cfg.kind);
-  if(motif==='cross'||motif==='nurse'){line(ctx,0,-2,0,7,accent,1.7);line(ctx,-3,2,3,2,accent,1.7);}
-  else if(motif==='leaf'||motif==='vine'||motif==='farm'){path(ctx,[[-1,-2],[4,-6],[5,0],[0,4]],accent,dark,.7);}
-  else if(motif==='diamond'||motif==='star'){path(ctx,[[0,-5],[4,0],[0,5],[-4,0]],accent,dark,.8);}
-  else if(motif==='moon'){ctx.beginPath();ctx.arc(0,0,4,.35,Math.PI*1.65);ctx.strokeStyle=accent;ctx.lineWidth=1.7;ctx.stroke();}
-  else {circle(ctx,0,0,2.4,accent);}
-  ctx.restore();
+  // Preserve the exact character silhouette and recolor existing garment pixels.
+  // Itako uses a narrow hakama-only mask so the white shrine-maiden top stays intact.
+  if(id==='itako'){recolorItakoHakama(ctx,x,y);return;}
+  recolorRegion(ctx,x,y,scale,colorFor(id,item));
  }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
 })();
