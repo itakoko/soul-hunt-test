@@ -66,3 +66,46 @@ set search_path = ''
 as $$ select private.get_soul_hunt_cosmetics_state(); $$;
 revoke all on function public.get_soul_hunt_cosmetics_state() from public, anon;
 grant execute on function public.get_soul_hunt_cosmetics_state() to authenticated;
+
+
+-- Test project only: grant every catalog item to every player, including new accounts.
+create or replace function private.create_soul_hunt_player_account()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  all_owned jsonb;
+  default_equipped jsonb;
+begin
+  select
+    coalesce(jsonb_agg(to_jsonb(c.id) order by c.id),'[]'::jsonb),
+    coalesce(jsonb_object_agg(c.character_id,jsonb_build_object('outfit',c.id))
+      filter (where c.slot='outfit' and c.is_default),'{}'::jsonb)
+  into all_owned,default_equipped
+  from private.soul_hunt_cosmetic_catalog c;
+
+  insert into public.soul_hunt_player_accounts(
+    user_id,owned_survivor_characters,owned_hunter_characters,
+    owned_cosmetics,equipped_cosmetics
+  ) values (
+    new.id,
+    array['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight']::text[],
+    array['flab','ivy','marie','idora','nurse']::text[],
+    all_owned,default_equipped
+  )
+  on conflict(user_id) do update
+    set owned_cosmetics=excluded.owned_cosmetics,
+        updated_at=now();
+  return new;
+end;
+$$;
+revoke all on function private.create_soul_hunt_player_account() from public, anon, authenticated;
+
+-- Existing test accounts receive the complete catalog as well.
+update public.soul_hunt_player_accounts p
+set owned_cosmetics=(
+  select coalesce(jsonb_agg(to_jsonb(c.id) order by c.id),'[]'::jsonb)
+  from private.soul_hunt_cosmetic_catalog c
+), updated_at=now();
