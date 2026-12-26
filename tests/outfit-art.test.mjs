@@ -32,7 +32,8 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     const canvas={width:180,height:210,getContext:()=>ctx};
     art.drawPreview(canvas,id,{id:'default_'+id,is_default:true});
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
-    art.drawMatch(ctx,90,200,.43,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
+    art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
     assert.ok(ctx.calls.length>0,id+' should draw preview and match artwork');
+    assert.ok(ctx.calls.filter(call=>call==='save').length>=3,id+' should draw both previews and a full outfit overlay');
   }
 });

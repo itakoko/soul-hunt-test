@@ -37,7 +37,7 @@
   const overlay=document.createElement('section');overlay.id='sh-cosmetics-overlay';
   overlay.innerHTML='<div class="sh-cosmetics-panel"><header><div><h2>👗 衣装・携帯品</h2><p>衣装はキャラクターごとに専用です。テストサーバーでは全衣装・携帯品・ペットを所持済みです。</p></div><div id="sh-cosmetics-wallet"></div></header><div class="sh-cosmetics-controls"><label>キャラクター<select id="sh-cosmetics-character"></select></label><div id="sh-cosmetics-tabs"></div></div><div id="sh-cosmetics-items"></div><p id="sh-cosmetics-message" role="status"></p><button type="button" id="sh-cosmetics-back">← ホーム画面へ戻る</button></div>';
   document.body.appendChild(overlay);
-  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261226-r-outfits-3';document.head.appendChild(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261226-r-outfits-4';document.head.appendChild(css);
   const select=$('sh-cosmetics-character');
   CHARACTERS.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;select.appendChild(o);});
   select.value=selectedCharacter;select.addEventListener('change',()=>{selectedCharacter=select.value;render();});
@@ -124,7 +124,7 @@
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-70||py<-70||px>cw+70||py>ch+70)return;
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit&&!outfit.is_default){ctx.strokeStyle=outfit.style?.color||'#d8c17d';ctx.globalAlpha=.82;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(px,py+9,18,22,0,0,Math.PI*2);ctx.stroke();if(window.SoulHuntOutfitArt)window.SoulHuntOutfitArt.drawMatch(ctx,px,py+23,.43,charId,outfit);}
+   if(outfit&&!outfit.is_default){ctx.strokeStyle=outfit.style?.color||'#d8c17d';ctx.globalAlpha=.82;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(px,py+9,18,22,0,0,Math.PI*2);ctx.stroke();if(window.SoulHuntOutfitArt)window.SoulHuntOutfitArt.drawMatch(ctx,px,py,.52,charId,outfit);}
    if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-35);}
    if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+20,py+18);}
    if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-20,py+18);}

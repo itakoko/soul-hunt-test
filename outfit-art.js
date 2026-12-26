@@ -7,19 +7,19 @@
   gambler:{c:'#20242d',a:'#9e3044',skin:'#ddd0c5',kind:'tailcoat'},
   doctor:{c:'#e7edf0',a:'#4d9a91',skin:'#e8cfc1',kind:'coat'},
   mercenary:{c:'#59634f',a:'#b49a65',skin:'#d9bda9',kind:'armor'},
-  traveler:{c:'#9b6844',a:'#ead2a7',skin:'#e8cbb8',kind:'cloak'},
-  helper:{c:'#36545a',a:'#e6bd72',skin:'#e8cbb8',kind:'lantern'},
-  magician:{c:'#503c6e',a:'#d9c4f0',skin:'#e8cbb8',kind:'tailcoat'},
-  collector:{c:'#725d4b',a:'#d9bd91',skin:'#e8cbb8',kind:'patch'},
-  offense:{c:'#a84d45',a:'#f0d58c',skin:'#e8cbb8',kind:'sport'},
-  farmer:{c:'#65764a',a:'#e0cf93',skin:'#dcb99a',kind:'farm'},
-  dopagagi:{c:'#28718a',a:'#9ce5ef',skin:'#e8cbb8',kind:'tech'},
-  knight:{c:'#687a96',a:'#e9dcb6',skin:'#e8cbb8',kind:'armor'},
+  traveler:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  helper:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  magician:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  collector:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  offense:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  farmer:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  dopagagi:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  knight:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
   flab:{c:'#4b334e',a:'#8b5a9b',skin:'#e2d6d2',kind:'jester'},
   ivy:{c:'#d8d0c9',a:'#5b6a4f',skin:'#ead8d2',kind:'vine'},
-  marie:{c:'#a77d9e',a:'#f4dce7',skin:'#e8cbb8',kind:'royal'},
-  idora:{c:'#5a518b',a:'#d8d0ff',skin:'#e8cbb8',kind:'hood'},
-  nurse:{c:'#85b0c1',a:'#eff8fa',skin:'#e8cbb8',kind:'nurse'}
+  marie:{c:'#3b263e',a:'#e8d7cb',skin:'#e8cbb8',kind:'royal'},
+  idora:{c:'#9e3348',a:'#f4eee7',skin:'#e8cbb8',kind:'shrine'},
+  nurse:{c:'#e8e1da',a:'#a94d55',skin:'#e8d6ce',kind:'nurse'}
  };
  const BASE={
   itako:{c:'#7662a8',a:'#e7dcff',skin:'#e8cbb8',kind:'shrine'},
@@ -152,25 +152,43 @@
  }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
-  const cfg=BASE[id]||BASE.itako,st=item.style||{},base=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(base,-28);
-  ctx.save();ctx.translate(x,y+3);ctx.scale(scale,scale);ctx.globalAlpha=.88;ctx.lineJoin='round';
-  // Clothing-only overlay: preserve the game's original head, limbs and character sprite.
-  if(['shrine','royal','jester','vine'].includes(cfg.kind)){
-   path(ctx,[[-11,-61],[11,-61],[15,-42],[24,-7],[0,-3],[-24,-7],[-15,-42]],base,dark,1.6);
-  }else if(['cloak','hood','lantern'].includes(cfg.kind)){
-   path(ctx,[[-10,-62],[-19,-54],[-22,-7],[0,-3],[22,-7],[19,-54],[10,-62]],base,dark,1.6);
+  const cfg=BASE[id]||BASE.itako,st=item.style||{},base=st.color||cfg.c,accent=st.accent||cfg.a,dark=shade(base,-30),light=shade(base,24);
+  const motif=String(st.motif||cfg.kind),design=String(st.design||'');
+  ctx.save();ctx.translate(x,y);ctx.scale(scale*1.18,scale*1.18);ctx.globalAlpha=.98;ctx.lineJoin='round';ctx.lineCap='round';
+  // Replace the original clothing area (not just add a small badge); leave the
+  // existing head and face artwork untouched. This matches the in-game sprite scale.
+  if(['cloak','hood','lantern','vine','royal','shrine','jester'].includes(cfg.kind)){
+   path(ctx,[[-12,-9],[-18,-3],[-25,36],[-17,44],[0,47],[17,44],[25,36],[18,-3],[12,-9]],dark,accent,1.6);
   }else{
-   path(ctx,[[-11,-62],[11,-62],[15,-43],[12,-24],[-12,-24],[-15,-43]],base,dark,1.6);
-   path(ctx,[[-12,-28],[12,-28],[16,-7],[4,-5],[0,-20],[-4,-5],[-16,-7]],dark,dark,1);
+   path(ctx,[[-13,-9],[13,-9],[19,8],[16,44],[4,47],[0,30],[-4,47],[-16,44],[-19,8]],base,dark,1.6);
   }
-  line(ctx,-14,-48,-9,-43,accent,2.2);line(ctx,14,-48,9,-43,accent,2.2);
-  line(ctx,-18,-10,0,-7,accent,2);line(ctx,18,-10,0,-7,accent,2);
-  if(cfg.kind==='armor'){path(ctx,[[-12,-60],[-20,-54],[-11,-43],[0,-48],[11,-43],[20,-54],[12,-60]],shade(base,22),dark,1.3);path(ctx,[[0,-55],[4,-49],[0,-43],[-4,-49]],accent,dark,1);}
-  else if(cfg.kind==='nurse'||cfg.kind==='coat'){line(ctx,0,-56,0,-25,accent,2);line(ctx,-4,-38,4,-38,accent,2);}
-  else if(cfg.kind==='tech'){line(ctx,-9,-52,9,-52,accent,2);circle(ctx,0,-35,4,accent);}
-  else if(cfg.kind==='vine'||cfg.kind==='farm'){for(let i=0;i<3;i++)circle(ctx,(i-1)*9,-42+i*7,2.2,accent);}
-  else if(cfg.kind==='royal'||cfg.kind==='jester'){circle(ctx,0,-43,3,accent);line(ctx,-7,-22,7,-22,accent,2);}
-  else {circle(ctx,0,-40,2.8,accent);}
+  // Tailored front panels and sleeves make the new outfit visible at normal play zoom.
+  path(ctx,[[-11,-8],[0,-3],[11,-8],[8,18],[0,26],[-8,18]],base,dark,1.1);
+  path(ctx,[[-15,-4],[-22,4],[-19,25],[-12,23],[-9,7]],light,dark,1);
+  path(ctx,[[15,-4],[22,4],[19,25],[12,23],[9,7]],light,dark,1);
+  path(ctx,[[-16,27],[-2,28],[-5,43],[-18,42]],dark,dark,1);
+  path(ctx,[[16,27],[2,28],[5,43],[18,42]],dark,dark,1);
+  line(ctx,-12,5,12,5,accent,2.4);line(ctx,-15,30,15,30,accent,2);
+  if(cfg.kind==='armor'){path(ctx,[[-14,-8],[-22,-2],[-13,13],[0,8],[13,13],[22,-2],[14,-8]],light,dark,1.5);path(ctx,[[0,1],[5,9],[0,17],[-5,9]],accent,dark,1);}
+  else if(cfg.kind==='nurse'||cfg.kind==='coat'){path(ctx,[[-4,-5],[4,-5],[3,22],[-3,22]],light,dark,.8);line(ctx,0,-3,0,21,accent,2);line(ctx,-4,9,4,9,accent,2);}
+  else if(cfg.kind==='tech'){line(ctx,-10,-2,10,-2,accent,2.5);circle(ctx,0,12,5,'#a7eff4');line(ctx,-17,2,-22,16,accent,2);line(ctx,17,2,22,16,accent,2);}
+  else if(cfg.kind==='vine'||cfg.kind==='farm'){for(let i=0;i<4;i++){line(ctx,-12+i*8,1,-8+i*7,30,accent,1.8);circle(ctx,-8+i*7,30,2.5,light);}}
+  else if(cfg.kind==='royal'){path(ctx,[[-7,-5],[0,2],[7,-5],[5,12],[0,17],[-5,12]],accent,dark,1);for(let i=0;i<3;i++)circle(ctx,-8+i*8,36,2,light);}
+  else if(cfg.kind==='jester'){path(ctx,[[-13,4],[0,16],[13,4],[6,32],[0,38],[-6,32]],accent,dark,1);circle(ctx,-15,16,3,light);circle(ctx,15,16,3,light);}
+  else if(cfg.kind==='shrine'){path(ctx,[[-5,-6],[0,1],[5,-6],[3,26],[-3,26]],light,dark,1);line(ctx,-18,22,18,22,accent,2.5);}
+  else if(cfg.kind==='tailcoat'){path(ctx,[[-5,-7],[0,0],[5,-7],[2,10],[-2,10]],accent,dark,1);for(let yy of [14,22,30])circle(ctx,0,yy,1.8,light);}
+  else if(cfg.kind==='sport'){line(ctx,-14,12,14,12,accent,3);line(ctx,-13,22,13,22,accent,2);path(ctx,[[-3,-6],[0,0],[3,-6],[0,9]],light,dark,1);}
+  else if(cfg.kind==='patch'){path(ctx,[[-14,3],[-4,0],[-2,13],[-13,17]],accent,dark,1);path(ctx,[[14,25],[5,22],[3,35],[13,37]],light,dark,1);}
+  else {circle(ctx,0,13,4,accent);}
+  // R rarity gets a distinct upper-body mark tied to the stored design/motif.
+  if(motif==='moon'||design.includes('moon')){ctx.beginPath();ctx.arc(0,-1,5,.35,Math.PI*1.65);ctx.strokeStyle=light;ctx.lineWidth=2.4;ctx.stroke();}
+  else if(motif==='diamond'||motif==='star'){path(ctx,[[0,-4],[5,3],[0,10],[-5,3]],light,accent,1);}
+  else if(motif==='cross'){line(ctx,0,-5,0,5,light,2.2);line(ctx,-5,0,5,0,light,2.2);}
+  else if(motif==='leaf'){path(ctx,[[-1,-5],[5,-1],[1,6],[-5,2]],light,accent,1);line(ctx,-4,4,4,-3,accent,1);}
+  else if(motif==='shield'){path(ctx,[[-5,-5],[5,-5],[4,3],[0,8],[-4,3]],light,accent,1);}
+  else if(motif==='wave'){line(ctx,-6,-2,-2,2,light,1.8);line(ctx,-2,2,2,-2,light,1.8);line(ctx,2,-2,6,2,light,1.8);}
+  else if(motif==='rune'||motif==='lantern'){path(ctx,[[-4,-5],[4,-5],[3,5],[-3,5]],light,accent,1);line(ctx,0,-4,0,4,accent,1);}
+  else if(motif==='dots'||motif==='patch'){circle(ctx,-4,0,1.8,light);circle(ctx,0,0,1.8,light);circle(ctx,4,0,1.8,light);}
   ctx.restore();
  }
  window.SoulHuntOutfitArt={drawPreview,drawMatch,characters:Object.keys(BASE)};
