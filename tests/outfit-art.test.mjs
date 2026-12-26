@@ -36,9 +36,11 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
     art.drawPreview(canvas,id,{id:'default_'+id,is_default:true});
     art.drawPreview(canvas,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star'}});
     art.drawMatch(ctx,90,200,.52,id,{id:'mist_'+id,is_default:false,style:{color:'#26384b',accent:'#e8d49b',motif:'star',design:'unique-r'}});
-    assert.ok(ctx.calls.includes('save')&&ctx.calls.includes('restore'),id+' should render without pixel-region recoloring');
+    assert.ok(ctx.calls.includes('putImageData'),id+' R outfit should recolor existing garment pixels instead of drawing a central badge');
   }
-  assert.deepEqual(basePreviewCalls,characters.filter(id=>id!=='idora').flatMap(id=>[id,id]),'available base renderers remain in use for supported characters');
+  assert.deepEqual(basePreviewCalls,characters.filter(id=>id!=='idora').flatMap(id=>[id,id]),'every non-Idora preview reuses the original in-game renderer');
   const idoraCtx=makeContext();art.drawPreview({width:180,height:210,getContext:()=>idoraCtx},'idora',{id:'r_idora',is_default:false,style:{color:'#7063a2',accent:'#ddd4ff'}});
   assert.ok(idoraCtx.calls.filter(x=>x==='save').length>=2,'Idora preview must draw both Idora and a follower');
+  const defaultIdora=makeContext();art.drawPreview({width:180,height:210,getContext:()=>defaultIdora},'idora',{id:'default_idora',is_default:true});
+  assert.ok(!defaultIdora.calls.includes('putImageData'),'Idora initial costume must not be recolored or receive an R mark');
 });
