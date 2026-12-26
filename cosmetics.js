@@ -57,8 +57,7 @@
   if(!list.length){host.textContent='このカテゴリのアイテムはまだありません。';return;}
   list.forEach(item=>{
    const own=ownedItem(item.id),active=equipped[selectedSlot]===item.id,card=document.createElement('article');card.className='sh-cosmetic-card';
-   const icon=document.createElement('div');icon.className='icon';icon.textContent=item.slot==='outfit'?'':(item.icon||'✨');
-   if(item.slot==='outfit'&&window.SoulHuntOutfitRenderer){const preview=document.createElement('canvas');preview.className='sh-outfit-preview';preview.width=180;preview.height=210;preview.setAttribute('aria-label',item.name+'の衣装プレビュー');window.SoulHuntOutfitRenderer.drawMannequin(preview.getContext('2d'),item,180,210);card.appendChild(preview);}
+   const icon=document.createElement('div');icon.className='icon';icon.textContent=item.icon||'✨';
    const title=document.createElement('b');title.textContent=item.name;
    const rarity=document.createElement('span');rarity.className='sh-cosmetic-rarity rarity-'+String(item.rarity||'R').toLowerCase();rarity.textContent=String(item.rarity||'R');
    const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?characterName(item.character_id)+'専用の初期衣装':characterName(item.character_id)+'専用の衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
@@ -123,7 +122,7 @@
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-70||py<-70||px>cw+70||py>ch+70)return;
    ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit&&!outfit.is_default&&window.SoulHuntOutfitRenderer){ctx.globalAlpha=1;window.SoulHuntOutfitRenderer.draw(ctx,outfit,px,py,zoom);}
+   if(outfit){ctx.strokeStyle=outfit.style?.color||'#d8c17d';ctx.globalAlpha=.82;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(px,py+9,18,22,0,0,Math.PI*2);ctx.stroke();}
    if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-35);}
    if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+20,py+18);}
    if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-20,py+18);}

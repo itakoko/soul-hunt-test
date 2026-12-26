@@ -25,9 +25,3 @@
 .sh-cosmetic-rarity.rarity-sr{color:#73b9ff;background:#2875b522}
 .sh-cosmetic-rarity.rarity-ssr{color:#d5a0ff;background:#8142b822}
 .sh-cosmetic-rarity.rarity-ur{color:#ffd477;background:#a66a1f33;box-shadow:0 0 10px #e9bd5c55}
-
-/* Large, legible outfit previews use the same faceless renderer as match sprites. */
-.sh-cosmetic-card .sh-outfit-preview{display:block;width:min(100%,150px);height:auto;aspect-ratio:6/7;object-fit:contain;border:1px solid #ffffff20;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,#34445c,#101a2a 72%);box-shadow:inset 0 0 18px #0005}
-.sh-cosmetic-card .icon:empty{display:none}
-.sh-cosmetic-card .sh-cosmetic-rarity{margin-top:2px}
-@media(max-width:650px){.sh-cosmetic-card .sh-outfit-preview{width:min(100%,130px)}}
