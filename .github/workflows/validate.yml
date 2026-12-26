@@ -5,6 +5,7 @@ on:
     branches: [main, deploy/personality-complete-20261209]
     paths:
       - "index.html"
+      - "currency-missions.js"
       - "ai-accounts.js"
       - "character-runtime.js"
       - "survivor-skill-handlers.js"
