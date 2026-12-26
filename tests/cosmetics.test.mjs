@@ -96,8 +96,8 @@ test('each outfit is character-specific and the UI never labels outfits as share
   assert.match(cosmetics, /function outfitSvg\(item\)/);
   assert.match(cosmetics, /ctx\.drawImage\(sprite\.img/);
   assert.match(cosmetics, /sh-cosmetic-rarity/);
-  assert.match(cosmetics, /'knight':\{kind:'armor'/);
-  assert.match(cosmetics, /'nurse':\{kind:'uniform'/);
+  assert.match(cosmetics, /knight:\{kind:'armor'/);
+  assert.match(cosmetics, /nurse:\{kind:'uniform'/);
   assert.match(css, /sh-cosmetic-preview/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
@@ -109,7 +109,7 @@ test('each outfit is character-specific and the UI never labels outfits as share
 test('full-body costume rendering replaces the old ring-only effect and rarity is exposed by the catalog RPC', async () => {
   assert.doesNotMatch(cosmetics, /ctx\.ellipse\(px,py\+9,18,22/);
   assert.match(cosmetics, /ctx\.drawImage\(sprite\.img/);
-  assert.match(cosmetics, /rarity-\+String\(item\.rarity/);
+  assert.match(cosmetics, /item\.rarity\|\|'R'/);
   const rarityMigration = await readFile(new URL('../supabase/migrations/20261226180000_soul_hunt_cosmetic_rarity.sql', import.meta.url), 'utf8');
   assert.match(rarityMigration, /check \(rarity in \('R','SR','SSR','UR'\)\)/);
   assert.match(rarityMigration, /when slot='outfit' and price_shards=120 then 'R'/);
