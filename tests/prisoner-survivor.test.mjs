@@ -22,10 +22,10 @@ test("Prisoner is registered as an independently scoped test-server survivor", (
 
 test("Prisoner module exposes a single exclusive transmission mode", () => {
   assert.match(moduleSource, /mode:null,machines:\[\]/);
-  assert.match(moduleSource, /fieldState\\.mode='yellow'/);
-  assert.match(moduleSource, /fieldState\\.mode=mode/);
-  assert.match(moduleSource, /fieldState\\.mode=null;fieldState\\.machines=\\[\\]/);
-  assert.match(moduleSource, /state\.mode!=='red'&&fieldState\.mode!=='blue'/);
+  assert.match(moduleSource, /fieldState\.mode='yellow'/);
+  assert.match(moduleSource, /fieldState\.mode=mode/);
+  assert.match(moduleSource, /fieldState\.mode=null;fieldState\.machines=\[\]/);
+  assert.match(moduleSource, /fieldState\.mode!=='red'&&fieldState\.mode!=='blue'/);
 });
 
 test("triangle field, dwell tiers, transfer and cumulative decode work", () => {
