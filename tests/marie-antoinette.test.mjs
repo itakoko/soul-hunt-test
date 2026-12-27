@@ -70,9 +70,22 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 
 test('Hunter runtime modules use explicit cache versions', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261220-faceless-1/);
-  assert.match(index, /ai-accounts\.js\?v=20261227-prisoner-1/);
+  assert.match(index, /ai-accounts\.js\?v=20261228-prisoner-ai-2/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261222-nurse-clean-2/);
   assert.match(index, /nurse\.js\?v=20261222-clean-rebuild-3/);
+});
+
+test('Prisoner soul decode progress is visible while the player controls the soul', () => {
+  assert.match(index, /const prisonerSoulActive=survivorVisual==='prisoner'&&S\.soul/);
+  assert.match(index, /name:'魂の解読'/);
+  assert.match(index, /soulTarget\.p/);
+});
+
+test('all persistent AI accounts own Prisoner and personality fit increases its selection weight', () => {
+  const ai = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
+  assert.match(ai, /function reconcilePrisonerOwnership\(\)/);
+  assert.match(ai, /reconcilePrisonerOwnership\(\);/);
+  assert.match(ai, /if\(id==='prisoner'\)weight\+=1\.8/);
 });
 
 test('Marie soldiers show a fixed 280-degree attack fan and never auto-turn toward survivors', () => {
