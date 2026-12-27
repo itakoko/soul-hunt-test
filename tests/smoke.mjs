@@ -10,6 +10,10 @@ async function checkCosmeticsScreen() {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://jqbjklpujhpglsyqyoby.supabase.co/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+    id:"prisoner-smoke-account",clues:3508,owned:[],claimed:[]
+  })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-menu-cosmetics", { state: "visible", timeout: 8000 });
@@ -559,6 +563,8 @@ async function checkPrisonerSurvivor() {
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
   await page.waitForSelector("#sh-pick-prisoner");
+  await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
+  await page.waitForFunction(() => document.getElementById("sh-pick-prisoner")?.innerText.includes("選択"));
   await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
   await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("囚人"));
   await page.locator("#pickFlab").evaluate(el => el.click());
