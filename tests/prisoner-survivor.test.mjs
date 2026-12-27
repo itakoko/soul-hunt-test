@@ -34,8 +34,8 @@ test("Prisoner transmission selection uses a clickable full-map canvas, not numb
   assert.match(moduleSource, /querySelector\('#sh-prisoner-map'\)\.addEventListener\('click'/);
   assert.match(moduleSource, /ctx\.lineWidth=8/);
   assert.match(moduleSource, /接続状態　/);
-  assert.match(moduleSource, /position:sticky;bottom:-12px/);
-  assert.match(moduleSource, /max-height:34dvh/);
+  assert.match(moduleSource, /position:sticky;bottom:0/);
+  assert.match(moduleSource, /max-height:25dvh/);
   assert.match(index, /⚡ 囚人（ルカ・バルサー）/);
   assert.match(moduleSource, /rgba\(216,75,85,\.22\)/);
   assert.match(moduleSource, /rgba\(77,145,229,\.22\)/);
@@ -103,4 +103,35 @@ test("Prisoner penalties and yellow transmission are wired into match rules", ()
   assert.match(moduleSource, /return 1\.10/);
   assert.match(index, /__shPrisonerYellowActive\?\.\(\)\?1\.1/);
   assert.match(moduleSource, /actor\.soul/);
+});
+
+test("Prisoner soul decoding uses shared decode checks and normal completion handling", () => {
+  const S = {id:"s1",role:"prisoner",x:0,y:0,soul:true,sx:100,sy:100,decodeTarget:null,shPrisonerTotalDecode:0};
+  const HN = {id:"hunter",x:900,y:900,soul:false};
+  const cps = [{x:0,y:0,p:0},{x:100,y:100,p:99.9},{x:400,y:400,p:0}];
+  const calls=[];
+  const window = {SOUL_HUNT_BALANCE:{survivor:{decodeBaseSeconds:53}},__shDecodeProgress(actor,machine,amount,dt,isPlayer){calls.push({actor,machine,amount,dt,isPlayer});machine.p=Math.min(100,machine.p+amount);return machine.p;}};
+  let completed=0,announced=0;
+  const context = {window,document:{readyState:"loading",addEventListener(){}},S,HN,cps,
+    SURVIVORS:()=>[S],playerRole:"survivor",survivorVisual:"prisoner",state:"play",
+    performance:{now:()=>0},W:800,H:600,grantWellEarned:()=>completed++,say:()=>announced++};
+  vm.runInNewContext(moduleSource,context,{filename:"prisoner-survivor.js"});
+  window.__shPrisoner.updateSoulDecode(1,S);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].machine,cps[1]);
+  assert.equal(calls[0].isPlayer,true);
+  assert.ok(Math.abs(calls[0].amount-(100/53*.85))<0.00001);
+  assert.equal(cps[1].done,true);
+  assert.equal(S.shPrisonerSoulTarget,null);
+  assert.equal(completed,1);
+  assert.equal(announced,1);
+});
+
+test("Prisoner panel keeps action buttons visible in landscape and preserves the other field on activation", () => {
+  assert.match(moduleSource,/position:sticky;bottom:0/);
+  assert.match(moduleSource,/fieldState\[mode\+'Machines'\]=linked/);
+  assert.doesNotMatch(moduleSource,/if\(fieldState\.machines\.length!==3\)return say\('暗号機の接続を確認できません'\)/);
+  assert.match(moduleSource,/max-height:calc\(100dvh - 6px\)!important/);
+  assert.match(index,/⚡ 囚人（ルカ・バルサー）/);
+  assert.match(index,/赤・青の伝送：それぞれ暗号機3台を接続し同時展開可能/);
 });
