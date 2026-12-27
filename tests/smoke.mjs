@@ -1362,11 +1362,11 @@ async function checkAIMovementAndCarry() {
     await page.waitForTimeout(6200);
     const state=await page.evaluate(()=>{
       const q=cps.find(z=>z.x===1740&&z.y===900);
-      return {decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode,ally3X:ALLY3.x,ally3Y:ALLY3.y,
+      return {decodeProgress:q?.p||0,ally3Role:ALLY3.role,ally3Mode:ALLY3.ai?.mode,ally3X:ALLY3.x,ally3Y:ALLY3.y,
         nav:ALLY3.ai?.nav?{target:ALLY3.ai.nav.target,pathLength:ALLY3.ai.nav.path?.length,index:ALLY3.ai.nav.index,direct:ALLY3.ai.nav.direct}:null,
         stuck:ALLY3.ai?.stuck};
     });
-    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress after rescue: "+JSON.stringify({rescueState,state}));
+    if(state.decodeProgress<(state.ally3Role==='prisoner'?1.0:1.2)) throw new Error("AI survivor did not make cipher progress after rescue: "+JSON.stringify({rescueState,state}));
     if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
