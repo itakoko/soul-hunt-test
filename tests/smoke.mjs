@@ -609,6 +609,7 @@ async function checkPrisonerSurvivor() {
   }
   await page.locator("#skill").evaluate(el => el.click());
   await page.evaluate(() => { S.shPrisonerTotalDecode=150;S.shPrisonerYellowUnlocked=true; });
+  await page.waitForFunction(() => !document.querySelector('[data-mode="yellow"]')?.disabled);
   await page.locator('[data-mode="yellow"]').click();
   await page.locator("#sh-prisoner-activate").click();
   const yellow = await page.evaluate(() => {
