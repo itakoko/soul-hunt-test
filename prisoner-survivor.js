@@ -76,15 +76,6 @@
     nodes.forEach(q=>{x.save();x.strokeStyle='#f6d56c';x.lineWidth=3;x.beginPath();x.arc(q.x,q.y,25,0,Math.PI*2);x.stroke();x.fillStyle='#ffe38a';x.font='bold 12px sans-serif';x.fillText('端子',q.x-13,q.y-31);x.restore();});
     SURVIVORS().filter(v=>v.soul&&!v.down).forEach(v=>{const p=point(v);x.save();x.translate(p.x+19,p.y-20);x.strokeStyle='#ffe18a';x.fillStyle='rgba(255,220,105,.2)';x.lineWidth=2;x.beginPath();x.arc(0,0,9,0,Math.PI*2);x.fill();x.stroke();x.beginPath();x.moveTo(-5,0);x.lineTo(5,0);x.moveTo(0,-5);x.lineTo(0,5);x.stroke();x.restore();});
    }else{for(const mode of ['red','blue']){const linked=machinesFor(mode);if(linked.length!==3)continue;const [a,b,c]=linked,color=COLORS[mode];x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();x.fillStyle=mode==='red'?'rgba(216,75,85,.16)':'rgba(77,145,229,.16)';x.fill();x.strokeStyle=color;x.globalAlpha=.92;x.lineWidth=9;x.setLineDash([]);x.shadowColor=color;x.shadowBlur=13;x.stroke();x.shadowBlur=0;[a,b,c].forEach(q=>{x.globalAlpha=1;x.fillStyle=color;x.beginPath();x.arc(q.x,q.y,13,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();});x.restore();const affected=mode==='red'?SURVIVORS():[HN];affected.forEach(v=>{const pos=point(v);if(!inField(pos,mode))return;const seconds=dwellFor(v,mode),tier=seconds>=12?2:seconds>=7?1:0;x.save();x.globalAlpha=.35+tier*.18;x.strokeStyle=color;x.lineWidth=2+tier*2;x.beginPath();x.arc(pos.x,pos.y,30+tier*7,0,Math.PI*2);x.stroke();x.restore();});}}
-    const [a,b,c]=fieldState.machines, color=COLORS[fieldState.mode]||'#fff';
-    x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();
-    x.fillStyle=fieldState.mode==='red'?'rgba(216,75,85,.16)':'rgba(77,145,229,.16)';x.fill();
-    x.strokeStyle=color;x.globalAlpha=.92;x.lineWidth=9;x.setLineDash([]);x.shadowColor=color;x.shadowBlur=13;x.stroke();x.shadowBlur=0;
-    [a,b,c].forEach(q=>{x.globalAlpha=1;x.fillStyle=color;x.beginPath();x.arc(q.x,q.y,13,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();});
-    x.restore();
-    const affected=fieldState.mode==='red'?SURVIVORS():[HN];
-    affected.forEach(v=>{const p=point(v);if(!inField(p))return;const seconds=dwellFor(v),tier=seconds>=12?2:seconds>=7?1:0;x.save();x.globalAlpha=.35+tier*.18;x.strokeStyle=color;x.lineWidth=2+tier*2;x.beginPath();x.arc(p.x,p.y,30+tier*7,0,Math.PI*2);x.stroke();x.restore();});
-   }
    const actors=Array.from(new Set([S,...SURVIVORS()])).filter(v=>isPrisoner(v)&&!v.down&&!v.carried);
    actors.forEach(v=>{
     const bodyTarget=decodeMachine(v);
