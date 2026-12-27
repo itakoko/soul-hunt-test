@@ -57,7 +57,7 @@ test("triangle field, dwell tiers, in-field teammate transfer and cumulative dec
   const api = window.__shPrisoner;
   assert.equal(api.pointInTriangle({x:2,y:2},cps.slice(0,3)),true);
   assert.equal(api.pointInTriangle({x:20,y:20},cps.slice(0,3)),false);
-  api.state.mode="red";api.state.machines=cps.slice(0,3);
+  api.state.mode=null;api.state.redMachines=cps.slice(0,3);
   api.trackProgress(S,cps[0],10);
   assert.equal(S.shPrisonerTotalDecode,10);
   assert.equal(cps[1].p,1.5);
@@ -66,12 +66,15 @@ test("triangle field, dwell tiers, in-field teammate transfer and cumulative dec
   api.trackProgress(teammate,cps[0],10);
   assert.equal(cps[1].p,3);
   assert.equal(cps[2].p,3);
-  api.state.dwell.set("s1",{inside:true,seconds:12});
+  api.state.dwell.set("s1:red",{inside:true,seconds:12});
   assert.equal(api.speedMultiplier(S),1.13);
-  api.state.mode="blue";
-  api.state.dwell.set("hunter",{inside:true,seconds:12});
+  api.state.blueMachines=cps.slice(0,3);
+  api.state.dwell.set("hunter:blue",{inside:true,seconds:12});
   assert.equal(api.speedMultiplier(HN),0.82);
-  assert.equal(api.state.mode,"blue");
+  assert.equal(api.state.redMachines.length,3);
+  assert.equal(api.state.blueMachines.length,3);
+  assert.equal(api.speedMultiplier(S),1.13);
+  assert.equal(api.state.mode,null);
   api.state.mode="yellow";
   assert.equal(window.__shPrisonerYellowActive(),true);
 });
