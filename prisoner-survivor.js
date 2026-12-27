@@ -199,7 +199,9 @@
   const oldDecode=root.__shDecodeProgress;
   if(oldDecode&&!oldDecode.__shPrisonerTrack){
    const wrapped=function(actor,machine,amount,dt,isPlayer){
-    const before=Math.max(0,Number(machine?.p)||0),adjusted=actor!==S&&yellow()?amount*1.10:amount;
+    const before=Math.max(0,Number(machine?.p)||0);
+    if(isPlayer&&actor===S&&playerRole==='survivor'&&survivorVisual===ID&&actor.soul){return Math.min(100,before+Number(amount||0));}
+    const adjusted=actor!==S&&yellow()?amount*1.10:amount;
     const result=oldDecode.call(this,actor,machine,adjusted,dt,isPlayer);
     const delta=Math.max(0,Math.min(100,Number(result)||0)-before);
     if(delta>0)trackProgress(actor,machine,delta);
@@ -207,6 +209,8 @@
    };
    wrapped.__shPrisonerTrack=true;root.__shDecodeProgress=wrapped;
   }
+  const oldStart=root.startMatch;
+  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
   const oldRate=root.playerDecodeRateMultiplier;
   if(oldRate&&!oldRate.__shPrisonerYellow){
    const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID){if(yellow())return 1.10;return oldRate.apply(this,arguments)*(!S.soul?1:.90);}return oldRate.apply(this,arguments);};
