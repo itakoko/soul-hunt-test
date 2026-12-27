@@ -600,9 +600,9 @@ async function checkPrisonerSurvivor() {
     p.updateDwell(5);
     const twelve=p.speedMultiplier(S);
     p.trackProgress(S,c[0],10);
-    return {mode:p.state.mode,machines:p.state.machines.length,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
+    return {mode:p.state.mode,machines:p.state.redMachines.length,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
   });
-  if (red.mode !== "red" || red.machines !== 3 ||
+  if (red.mode !== null || red.machines !== 3 ||
       Math.abs(red.immediate-1.04)>.001 || Math.abs(red.seven-1.08)>.001 ||
       Math.abs(red.twelve-1.13)>.001 || red.bonus.some(v => Math.abs(v-1.5)>.001) ||
       red.total < 10) {
@@ -610,7 +610,9 @@ async function checkPrisonerSurvivor() {
   }
   await page.locator("#skill").evaluate(el => el.click());
   await page.locator('[data-mode="blue"]').click();
-  for (const id of [0, 1, 2]) {
+  const redVisibleWhileBlueEditing=await page.locator("#sh-prisoner-status").innerText();
+  if(!redVisibleWhileBlueEditing.includes("赤：接続済み"))throw new Error("Existing red transmission was not shown while editing blue");
+  for (const id of [3, 4, 5]) {
     await page.locator("#sh-prisoner-map").evaluate((canvas, cipherId) => {
       const q=cps[cipherId],rect=canvas.getBoundingClientRect();
       canvas.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:rect.left+q.x/M.w*rect.width,clientY:rect.top+q.y/M.h*rect.height}));
@@ -620,12 +622,12 @@ async function checkPrisonerSurvivor() {
   if(selectedBlue!=="選択 3 / 3")throw new Error("Prisoner map selection did not select three ciphers for blue: "+selectedBlue);
   await page.locator("#sh-prisoner-activate").click();
   const blue = await page.evaluate(() => {
-    const p=window.__shPrisoner,H=HN,c=cps.slice(0,3);
+    const p=window.__shPrisoner,H=HN,c=cps.slice(3,6);
     H.x=(c[0].x+c[1].x+c[2].x)/3;H.y=(c[0].y+c[1].y+c[2].y)/3;
     p.updateDwell(0);p.updateDwell(7);const seven=p.speedMultiplier(H);
-    p.updateDwell(5);return {mode:p.state.mode,seven,twelve:p.speedMultiplier(H)};
+    p.updateDwell(5);return {mode:p.state.mode,machines:p.state.blueMachines.length,redMachines:p.state.redMachines.length,seven,twelve:p.speedMultiplier(H)};
   });
-  if (blue.mode !== "blue" || Math.abs(blue.seven-.88)>.001 || Math.abs(blue.twelve-.82)>.001) {
+  if (blue.mode !== null || blue.machines !== 3 || blue.redMachines !== 3 || Math.abs(blue.seven-.88)>.001 || Math.abs(blue.twelve-.82)>.001) {
     throw new Error("Prisoner blue transmission failed: " + JSON.stringify(blue));
   }
   await page.locator("#skill").evaluate(el => el.click());
