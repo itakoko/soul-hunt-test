@@ -7153,7 +7153,7 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  #sh-decode-check .shdc-title{font-weight:800;font-size:16px;letter-spacing:.08em;margin-bottom:7px}
  #sh-decode-check .shdc-sub{font-size:12px;color:#d9d4c6;margin-bottom:12px}
  #sh-decode-check .shdc-track{height:28px;border-radius:8px;background:#343a46;position:relative;overflow:hidden;border:1px solid #ffffff55}
- #sh-decode-check .shdc-zone{position:absolute;left:68%;width:13%;top:0;bottom:0;background:#4bbd83aa;border-left:2px solid #a7ffd0;border-right:2px solid #a7ffd0}
+ #sh-decode-check .shdc-zone{position:absolute;left:65%;width:18%;top:0;bottom:0;background:#4bbd83aa;border-left:2px solid #a7ffd0;border-right:2px solid #a7ffd0}
  #sh-decode-check .shdc-marker{position:absolute;left:0;top:2px;bottom:2px;width:5px;border-radius:4px;background:#fff4bd;box-shadow:0 0 9px #ffe7a0;animation:shdc-sweep 1.4s linear infinite;will-change:left}@keyframes shdc-sweep{from{left:0}to{left:98%}}
  #sh-decode-check .shdc-hit{position:static!important;display:block;width:100%;box-sizing:border-box;margin:12px auto 0;min-width:0;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:#b98b48;color:#17120a;font-size:16px;font-weight:800;line-height:1.2;touch-action:manipulation}
  #sh-decode-check .shdc-hit:active{filter:brightness(1.18);transform:scale(.99)}
@@ -7167,22 +7167,30 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  const marker=panel.querySelector('.shdc-marker'),hit=panel.querySelector('.shdc-hit'),timeLabel=panel.querySelector('.shdc-time');
  let active=null;
  const now=()=>performance.now();
- function hide(){panel.style.display='none';active=null;}
+ function hide(options={}){
+  const previous=active;
+  panel.style.display='none';active=null;
+  if(previous&&options.cancel){
+   previous.actor._shDecodeCheckPending=false;
+   previous.actor._shDecodeCheckNext=now()+7000;
+  }
+ }
  function resolve(success){
   if(!active)return;
   const q=active.machine,actor=active.actor;
-  if(success){q.p=Math.min(100,(Number(q.p)||0)+1.2);actor._shDecodePerfectCount=(actor._shDecodePerfectCount||0)+1;if(actor===S&&typeof say==='function')say('解読チェック成功！ 解読進捗 +1.2%');}
-  else{q.p=Math.max(0,(Number(q.p)||0)-2.5);q._shDecodeNoiseUntil=now()+4500;q._shDecodeNoiseX=q.x;q._shDecodeNoiseY=q.y;if(actor===S&&typeof say==='function')say('解読チェック失敗！進捗が後退しました');}
+  if(success){q.p=Math.min(100,(Number(q.p)||0)+2.0);actor._shDecodePerfectCount=(actor._shDecodePerfectCount||0)+1;if(actor===S&&typeof say==='function')say('解読チェック成功！ 解読進捗 +1.2%');}
+  else{q.p=Math.max(0,(Number(q.p)||0)-1.0);q._shDecodeNoiseUntil=now()+4500;q._shDecodeNoiseX=q.x;q._shDecodeNoiseY=q.y;if(actor===S&&typeof say==='function')say('解読チェック失敗！進捗が後退しました');}
   actor._shDecodeCheckPending=false;actor._shDecodeCheckNext=now()+(success?10500:8500)+Math.random()*6500;
   hide();
  }
  function open(actor,machine){
   if(active)return false;
   active={actor,machine,started:now()};
+  marker.style.animation='none';void marker.offsetWidth;marker.style.animation='';
   panel.style.display='block';
   return true;
  }
- hit.addEventListener('pointerdown',e=>{e.preventDefault();if(!active)return;const elapsed=(now()-active.started)%1400;const pos=elapsed/1400;resolve(pos>=.68&&pos<=.81);});
+ hit.addEventListener('pointerdown',e=>{e.preventDefault();if(!active)return;const elapsed=(now()-active.started)%1400;const pos=elapsed/1400;resolve(pos>=.65&&pos<=.83);});
  window.__shDecodeProgress=function(actor,machine,amount,dt,isPlayer){
   if(!actor||!machine)return Math.min(100,(Number(machine&&machine.p)||0)+(Number(amount)||0));
   const current=Math.max(0,Math.min(100,Number(machine.p)||0));
@@ -7211,7 +7219,23 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  const oldStart=window.startMatch;
  if(typeof oldStart==='function'&&!oldStart.__shDecodeCheckWrapped){const wrapped=function(){hide();return oldStart.apply(this,arguments);};wrapped.__shDecodeCheckWrapped=true;window.startMatch=wrapped;}
  window.__shCloseDecodeCheck=hide;
+ // 解読ループが止まるダウン中も、チェック画面が残らないよう独立監視する。
+ setInterval(()=>{
+  if(!active)return;
+  const {actor,machine}=active;
+  const invalid=!actor||!machine||actor.down||
+   actor.decodeTarget!==machine||
+   (Number(machine.p)||0)>=100||
+   (actor.soul&&!(actor===S&&playerRole==='survivor'&&survivorVisual==='prisoner'))||
+   (actor===S&&playerRole!=='survivor');
+  if(invalid){hide({cancel:true});return;}
+  if(now()-active.started>=3500)resolve(false);
+ },100);
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&active){e.preventDefault();hide({cancel:true});}
+ });
 })();
+
 </script>
 
 
