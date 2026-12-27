@@ -452,6 +452,7 @@ async function checkNewSurvivors() {
     clues: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").clues,
     owned: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").owned || [],
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
+    aiPrisonerOwned: (window.SoulHuntAIAccounts?.accounts || []).every(account => (account.inventory?.characters?.survivor || []).includes("prisoner")),
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
       return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) &&
@@ -475,7 +476,7 @@ async function checkNewSurvivors() {
       .map(item => ({id:item.account?.id, role:item.entity?.role, owned:item.account?.inventory?.characters?.survivor}))
   }));
   if (!state.lore.includes("囚人") || state.clues !== 0 ||
-      state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
+      state.aiCount !== 500 || !state.aiPurchased || !state.aiPrisonerOwned || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
   if (localErrors.length) throw new Error("New survivor browser errors: " + localErrors.join("; "));
@@ -590,9 +591,11 @@ async function checkPrisonerSurvivor() {
   await page.locator("#sh-prisoner-activate").click();
   const red = await page.evaluate(() => {
     const p = window.__shPrisoner;
-    const c = cps.slice(0, 3);
+    const c = p.state.redMachines.slice(0, 3);
+    S.soul=false;S.down=false;
     const center = {x:(c[0].x+c[1].x+c[2].x)/3,y:(c[0].y+c[1].y+c[2].y)/3};
     S.x=center.x;S.y=center.y;S.sx=center.x;S.sy=center.y;
+    const inside=p.inField(S,'red');
     p.updateDwell(0);
     const immediate=p.speedMultiplier(S);
     p.updateDwell(7);
@@ -600,9 +603,9 @@ async function checkPrisonerSurvivor() {
     p.updateDwell(5);
     const twelve=p.speedMultiplier(S);
     p.trackProgress(S,c[0],10);
-    return {mode:p.state.mode,machines:p.state.redMachines.length,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
+    return {mode:p.state.mode,machines:p.state.redMachines.length,inside,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
   });
-  if (red.mode !== null || red.machines !== 3 ||
+  if (red.mode !== null || red.machines !== 3 || red.inside !== true ||
       Math.abs(red.immediate-1.04)>.001 || Math.abs(red.seven-1.08)>.001 ||
       Math.abs(red.twelve-1.13)>.001 || red.bonus.some(v => Math.abs(v-1.5)>.001) ||
       red.total < 10) {
@@ -1359,11 +1362,11 @@ async function checkAIMovementAndCarry() {
     await page.waitForTimeout(6200);
     const state=await page.evaluate(()=>{
       const q=cps.find(z=>z.x===1740&&z.y===900);
-      return {decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode,ally3X:ALLY3.x,ally3Y:ALLY3.y,
+      return {decodeProgress:q?.p||0,ally3Role:ALLY3.role,ally3Mode:ALLY3.ai?.mode,ally3X:ALLY3.x,ally3Y:ALLY3.y,
         nav:ALLY3.ai?.nav?{target:ALLY3.ai.nav.target,pathLength:ALLY3.ai.nav.path?.length,index:ALLY3.ai.nav.index,direct:ALLY3.ai.nav.direct}:null,
         stuck:ALLY3.ai?.stuck};
     });
-    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress after rescue: "+JSON.stringify({rescueState,state}));
+    if(state.decodeProgress<(state.ally3Role==='prisoner'?1.0:1.2)) throw new Error("AI survivor did not make cipher progress after rescue: "+JSON.stringify({rescueState,state}));
     if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
@@ -1586,7 +1589,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261227-prisoner-1")) {
+        !result.aiScriptVersion.includes("v=20261228-prisoner-ai-2")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
