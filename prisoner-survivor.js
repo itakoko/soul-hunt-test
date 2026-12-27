@@ -5,13 +5,13 @@
  root.__SH_PRISONER_V1__=true;
  const ID='prisoner', COLORS={red:'#d84b55',blue:'#4d91e5',yellow:'#e7bd42'};
  const KEY='__shPrisonerState';
- const state=root[KEY]||(root[KEY]={mode:null,machines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
+ const fieldState=root[KEY]||(root[KEY]={mode:null,machines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const isPrisoner=v=>!!v&&(v===S?playerRole==='survivor'&&survivorVisual===ID:v.role===ID);
  const point=v=>v===HN&&HN.soul?{x:HN.sx,y:HN.sy}:v&&v.soul&&Number.isFinite(v.sx)?{x:v.sx,y:v.sy}:{x:v?.x||0,y:v?.y||0};
  const ciphers=()=>Array.isArray(cps)?cps:[];
- const active=()=>!!state.mode;
- const yellow=()=>state.mode==='yellow';
+ const active=()=>!!fieldState.mode;
+ const yellow=()=>fieldState.mode==='yellow';
  const pointInTriangle=(p,pts)=>{
   if(!p||!Array.isArray(pts)||pts.length!==3)return false;
   const [a,b,c]=pts;
@@ -19,26 +19,26 @@
   const d1=cross(p,a,b),d2=cross(p,b,c),d3=cross(p,c,a);
   return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));
  };
- const inField=p=>state.mode!=='yellow'&&state.machines.length===3&&pointInTriangle(p,state.machines);
+ const inField=p=>fieldState.mode!=='yellow'&&fieldState.machines.length===3&&pointInTriangle(p,fieldState.machines);
  const dwellFor=v=>{
-  const key=v===HN?'hunter':String(v?.id??'actor'),d=state.dwell.get(key);
+  const key=v===HN?'hunter':String(v?.id??'actor'),d=fieldState.dwell.get(key);
   return d&&d.inside?d.seconds:0;
  };
  const speedMultiplier=(v,p=point(v))=>{
   if(!active()||!inField(p))return 1;
   const seconds=dwellFor(v);
-  if(state.mode==='red'&&v!==HN)return seconds>=12?1.13:seconds>=7?1.08:1.04;
-  if(state.mode==='blue'&&v===HN)return seconds>=12?.82:seconds>=7?.88:.92;
+  if(fieldState.mode==='red'&&v!==HN)return seconds>=12?1.13:seconds>=7?1.08:1.04;
+  if(fieldState.mode==='blue'&&v===HN)return seconds>=12?.82:seconds>=7?.88:.92;
   return 1;
  };
  const decodeMachine=(v)=>v&&v.decodeTarget&&!v.decodeTarget.done?v.decodeTarget:null;
  function updateDwell(dt){
-  if(state.mode!=='red'&&state.mode!=='blue'){state.dwell.clear();return;}
+  if(fieldState.mode!=='red'&&fieldState.mode!=='blue'){fieldState.dwell.clear();return;}
   const actors=[...SURVIVORS(),HN];
   for(const actor of actors){
    const key=actor===HN?'hunter':String(actor.id??'actor'),inside=inField(point(actor));
-   const prev=state.dwell.get(key)||{inside:false,seconds:0};
-   state.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});
+   const prev=fieldState.dwell.get(key)||{inside:false,seconds:0};
+   fieldState.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});
   }
  }
  function addProgress(machine,amount,actor){
@@ -49,9 +49,10 @@
   return next-before;
  }
  function transfer(actor,machine,delta){
-  if(!delta||!['red','blue'].includes(state.mode)||!state.machines.includes(machine))return;
-  if(!inField(point(actor)))return;
-  for(const target of state.machines){
+  if(!delta||!['red','blue'].includes(fieldState.mode)||!fieldState.machines.includes(machine))return;
+  const actorPoint=actor===S&&actor.soul&&actor.decodeTarget===machine?{x:actor.x,y:actor.y}:point(actor);
+  if(!inField(actorPoint))return;
+  for(const target of fieldState.machines){
    if(target===machine||target.done)continue;
    addProgress(target,delta*.15,actor);
   }
@@ -61,7 +62,7 @@
   if(isPrisoner(actor)){
    actor.shPrisonerTotalDecode=Math.max(0,Number(actor.shPrisonerTotalDecode)||0)+delta;
    if(actor.shPrisonerTotalDecode>=150)actor.shPrisonerYellowUnlocked=true;
-   if(actor===S){state.total=actor.shPrisonerTotalDecode;state.unlocked=!!actor.shPrisonerYellowUnlocked;}
+   if(actor===S){fieldState.total=actor.shPrisonerTotalDecode;fieldState.unlocked=!!actor.shPrisonerYellowUnlocked;}
   }
   transfer(actor,machine,delta);
  }
@@ -78,9 +79,7 @@
   if(!target)return;
   const rate=.85*(yellow()?1.10:1);
   const delta=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*rate*dt;
-  const before=Number(target.p)||0,after=window.__shDecodeProgress?window.__shDecodeProgress(actor,target,delta,dt,false):Math.min(100,before+delta);
-  target.p=clamp(Number(after)||0,0,100);
-  const gained=Math.max(0,target.p-before);
+  const gained=addProgress(target,delta,actor);
   if(gained)trackProgress(actor,target,gained);
   if(target.p>=100){target.p=100;target.done=true;actor.shPrisonerSoulTarget=null;}
  }
@@ -90,16 +89,16 @@
   x.save();
   try{
    x.translate(W/2,H/2);x.scale(cs.zoom,cs.zoom);x.translate(-(cs.cx+W/cs.zoom/2),-(cs.cy+H/cs.zoom/2));
-   if(state.mode==='yellow'){
+   if(fieldState.mode==='yellow'){
     const nodes=ciphers().filter(q=>!q.done);
     x.save();x.strokeStyle='rgba(245,199,75,.42)';x.lineWidth=5;x.shadowColor='#f3ca56';x.shadowBlur=12;
     for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){x.beginPath();x.moveTo(nodes[i].x,nodes[i].y);x.lineTo(nodes[j].x,nodes[j].y);x.stroke();}
     x.restore();
     nodes.forEach(q=>{x.save();x.strokeStyle='#f6d56c';x.lineWidth=3;x.beginPath();x.arc(q.x,q.y,25,0,Math.PI*2);x.stroke();x.fillStyle='#ffe38a';x.font='bold 12px sans-serif';x.fillText('端子',q.x-13,q.y-31);x.restore();});
-   }else if(state.machines.length===3){
-    const [a,b,c]=state.machines, color=COLORS[state.mode]||'#fff';
+   }else if(fieldState.machines.length===3){
+    const [a,b,c]=fieldState.machines, color=COLORS[fieldState.mode]||'#fff';
     x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();
-    x.fillStyle=state.mode==='red'?'rgba(216,75,85,.075)':'rgba(77,145,229,.075)';x.fill();
+    x.fillStyle=fieldState.mode==='red'?'rgba(216,75,85,.075)':'rgba(77,145,229,.075)';x.fill();
     x.strokeStyle=color;x.globalAlpha=.55;x.lineWidth=4;x.setLineDash([12,9]);x.stroke();x.setLineDash([]);
     [a,b,c].forEach((q,i)=>{x.globalAlpha=.9;x.fillStyle=color;x.beginPath();x.arc(q.x,q.y,7,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.font='bold 12px sans-serif';x.fillText(String(i+1),q.x+10,q.y-10);});
     x.restore();
@@ -115,51 +114,51 @@
   panel.querySelector('#sh-prisoner-close').addEventListener('click',()=>panel.style.display='none');
   panel.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{
    const mode=btn.dataset.mode;if(mode==='yellow'&&!S.shPrisonerYellowUnlocked){say('累計解読150%で黄の伝送が解放されます');return;}
-   state.pendingMode=mode;state.pendingMachines=[];renderPanel();
+   fieldState.pendingMode=mode;fieldState.pendingMachines=[];renderPanel();
   }));
   panel.querySelector('#sh-prisoner-activate').addEventListener('click',()=>{
-   const mode=state.pendingMode||state.mode||'red';
+   const mode=fieldState.pendingMode||fieldState.mode||'red';
    if(mode==='yellow'){
     if(!S.shPrisonerYellowUnlocked)return say('累計解読150%が必要です');
-    state.mode='yellow';state.machines=ciphers().slice();state.owner='s1';
+    fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.owner='s1';
    }else{
-    if((state.pendingMachines||[]).length!==3)return say('暗号機を3台選択してください');
-    state.mode=mode;state.machines=state.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);state.owner='s1';
-    if(state.machines.length!==3)return say('暗号機の接続を確認できません');
+    if((fieldState.pendingMachines||[]).length!==3)return say('暗号機を3台選択してください');
+    fieldState.mode=mode;fieldState.machines=fieldState.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);fieldState.owner='s1';
+    if(fieldState.machines.length!==3)return say('暗号機の接続を確認できません');
    }
-   state.pendingMode=state.mode;state.pendingMachines=[];state.dwell.clear();renderPanel();say(({red:'赤の伝送領域を展開！',blue:'青の伝送領域を展開！',yellow:'黄の伝送！全回路接続！'})[state.mode]);
+   fieldState.pendingMode=fieldState.mode;fieldState.pendingMachines=[];fieldState.dwell.clear();renderPanel();say(({red:'赤の伝送領域を展開！',blue:'青の伝送領域を展開！',yellow:'黄の伝送！全回路接続！'})[fieldState.mode]);
   });
-  panel.querySelector('#sh-prisoner-off').addEventListener('click',()=>{state.mode=null;state.machines=[];state.owner=null;state.dwell.clear();renderPanel();say('伝送を解除しました');});
+  panel.querySelector('#sh-prisoner-off').addEventListener('click',()=>{fieldState.mode=null;fieldState.machines=[];fieldState.owner=null;fieldState.dwell.clear();renderPanel();say('伝送を解除しました');});
   return panel;
  }
  function renderPanel(){
   const panel=ensurePanel(),help=panel.querySelector('#sh-prisoner-help'),machines=panel.querySelector('#sh-prisoner-machines'),progress=panel.querySelector('#sh-prisoner-progress'),status=panel.querySelector('#sh-prisoner-status');
   const total=Number(S.shPrisonerTotalDecode)||0,unlocked=!!S.shPrisonerYellowUnlocked;
   progress.textContent='解読 '+Math.floor(total)+'%'+(unlocked?'・黄解放':'');
-  panel.querySelectorAll('[data-mode]').forEach(btn=>{const mode=btn.dataset.mode;btn.setAttribute('aria-pressed',String((state.pendingMode||state.mode)===mode));btn.disabled=mode==='yellow'&&!unlocked;});
-  const mode=state.pendingMode||state.mode||'red';
+  panel.querySelectorAll('[data-mode]').forEach(btn=>{const mode=btn.dataset.mode;btn.setAttribute('aria-pressed',String((fieldState.pendingMode||fieldState.mode)===mode));btn.disabled=mode==='yellow'&&!unlocked;});
+  const mode=fieldState.pendingMode||fieldState.mode||'red';
   help.textContent=mode==='yellow'?'黄の伝送：全暗号機を接続します。':'暗号機を3台選択してください（赤・青は同時に展開できません）。';
   machines.style.display=mode==='yellow'?'none':'grid';
-  machines.innerHTML=mode==='yellow'?'':ciphers().map((q,i)=>'<button type="button" data-cipher="'+i+'" aria-pressed="'+String((state.pendingMachines||[]).includes(i))+'" '+(q.done?'disabled':'')+'>暗号機 '+(i+1)+(q.done?' 完了':'')+'</button>').join('');
+  machines.innerHTML=mode==='yellow'?'':ciphers().map((q,i)=>'<button type="button" data-cipher="'+i+'" aria-pressed="'+String((fieldState.pendingMachines||[]).includes(i))+'" '+(q.done?'disabled':'')+'>暗号機 '+(i+1)+(q.done?' 完了':'')+'</button>').join('');
   machines.querySelectorAll('[data-cipher]').forEach(btn=>btn.addEventListener('click',()=>{
-   const i=Number(btn.dataset.cipher),selected=state.pendingMachines||[],at=selected.indexOf(i);
+   const i=Number(btn.dataset.cipher),selected=fieldState.pendingMachines||[],at=selected.indexOf(i);
    if(at>=0)selected.splice(at,1);else if(selected.length<3)selected.push(i);
-   state.pendingMachines=selected;renderPanel();
+   fieldState.pendingMachines=selected;renderPanel();
   }));
-  status.textContent=active()?'現在：'+({red:'赤の伝送',blue:'青の伝送',yellow:'黄の伝送'}[state.mode]||'停止'):'現在：停止';
+  status.textContent=active()?'現在：'+({red:'赤の伝送',blue:'青の伝送',yellow:'黄の伝送'}[fieldState.mode]||'停止'):'現在：停止';
   panel.querySelector('#sh-prisoner-activate').textContent=mode==='yellow'?'黄の伝送を発動':'選択した3台を接続';
  }
  function openPanel(){
   if(playerRole!=='survivor'||survivorVisual!==ID||state!=='play')return false;
-  const panel=ensurePanel();state.pendingMode=state.mode||'red';state.pendingMachines=[];
+  const panel=ensurePanel();fieldState.pendingMode=fieldState.mode||'red';fieldState.pendingMachines=[];
   renderPanel();panel.style.display='block';return true;
  }
  function tickPlayer(dt){
   if(playerRole!=='survivor'||survivorVisual!==ID||state!=='play')return;
-  updateDwell(dt);updateSoulDecode(dt,S);
+  updateSoulDecode(dt,S);
   const rate=document.getElementById('sh-new-status');
   if(rate&&rate.style.display!=='none'){
-   const mode=state.mode?({red:'赤',blue:'青',yellow:'黄'}[state.mode]):'未展開';
+   const mode=fieldState.mode?({red:'赤',blue:'青',yellow:'黄'}[fieldState.mode]):'未展開';
    rate.innerHTML='累計解読：'+Math.floor(Number(S.shPrisonerTotalDecode)||0)+'%<br>伝送：'+mode+'<br>魂の解読：85%'+(S.shPrisonerSoulTarget?'（稼働中）':'');
   }
   const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
@@ -170,7 +169,7 @@
   actor.shPrisonerYellowUnlocked=actor.shPrisonerTotalDecode>=150;
   if(!active()){
    const available=ciphers().filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y));
-   if(available.length>=3){state.mode=actor.shPrisonerYellowUnlocked?'yellow':'red';state.machines=state.mode==='yellow'?ciphers().slice():available.slice(0,3);state.owner=String(actor.id);state.dwell.clear();}
+   if(available.length>=3){fieldState.mode=actor.shPrisonerYellowUnlocked?'yellow':'red';fieldState.machines=fieldState.mode==='yellow'?ciphers().slice():available.slice(0,3);fieldState.owner=String(actor.id);fieldState.dwell.clear();}
   }
  }
  function aiPost(actor,dt){
@@ -210,7 +209,7 @@
   }
   const oldRate=root.playerDecodeRateMultiplier;
   if(oldRate&&!oldRate.__shPrisonerYellow){
-   const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID&&yellow())return 1.10;return oldRate.apply(this,arguments);};
+   const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID){if(yellow())return 1.10;return oldRate.apply(this,arguments)*(!S.soul?1:.90);}return oldRate.apply(this,arguments);};
    wrapped.__shPrisonerYellow=true;root.playerDecodeRateMultiplier=wrapped;
   }
   const oldAct=root.act;
@@ -230,9 +229,10 @@
   setInterval(()=>{
    if(state!=='play'||playerRole!=='survivor'||survivorVisual!==ID){const p=document.getElementById('sh-prisoner-panel');if(p)p.style.display='none';return;}
    const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
-   if(state.mode==='red'||state.mode==='blue')updateDwell(0);
+   if(fieldState.mode==='red'||fieldState.mode==='blue')updateDwell(0);
   },250);
  }
- root.__shPrisoner={state,openPanel,pointInTriangle,inField,speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
+ root.__shPrisoner={state:fieldState,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
+ root.__shPrisonerMoveMultiplier=(actor,p)=>speedMultiplier(actor,p);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);
