@@ -450,8 +450,8 @@ async function checkNewSurvivors() {
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) &&
-        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) &&
+      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner","prisoner"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(account.equipped?.survivorCharacter) &&
         owned.includes(account.equipped.survivorCharacter);
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
@@ -459,8 +459,8 @@ async function checkNewSurvivors() {
       .every(item => (item.account.inventory?.characters?.survivor || []).includes(item.entity?.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) ||
-        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) ||
+      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) ||
+        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(account.equipped?.survivorCharacter) ||
         !owned.includes(account.equipped?.survivorCharacter);
     }).slice(0, 8).map(account => ({
       id: account.id, clues: account.clueFragments, owned: account.inventory?.characters?.survivor,
