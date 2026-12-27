@@ -75,7 +75,7 @@
     x.restore();
     nodes.forEach(q=>{x.save();x.strokeStyle='#f6d56c';x.lineWidth=3;x.beginPath();x.arc(q.x,q.y,25,0,Math.PI*2);x.stroke();x.fillStyle='#ffe38a';x.font='bold 12px sans-serif';x.fillText('端子',q.x-13,q.y-31);x.restore();});
     SURVIVORS().filter(v=>v.soul&&!v.down).forEach(v=>{const p=point(v);x.save();x.translate(p.x+19,p.y-20);x.strokeStyle='#ffe18a';x.fillStyle='rgba(255,220,105,.2)';x.lineWidth=2;x.beginPath();x.arc(0,0,9,0,Math.PI*2);x.fill();x.stroke();x.beginPath();x.moveTo(-5,0);x.lineTo(5,0);x.moveTo(0,-5);x.lineTo(0,5);x.stroke();x.restore();});
-   }else if(fieldState.machines.length===3){
+   }else{for(const mode of ['red','blue']){const linked=machinesFor(mode);if(linked.length!==3)continue;const [a,b,c]=linked,color=COLORS[mode];x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();x.fillStyle=mode==='red'?'rgba(216,75,85,.16)':'rgba(77,145,229,.16)';x.fill();x.strokeStyle=color;x.globalAlpha=.92;x.lineWidth=9;x.setLineDash([]);x.shadowColor=color;x.shadowBlur=13;x.stroke();x.shadowBlur=0;[a,b,c].forEach(q=>{x.globalAlpha=1;x.fillStyle=color;x.beginPath();x.arc(q.x,q.y,13,0,Math.PI*2);x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();});x.restore();const affected=mode==='red'?SURVIVORS():[HN];affected.forEach(v=>{const pos=point(v);if(!inField(pos,mode))return;const seconds=dwellFor(v,mode),tier=seconds>=12?2:seconds>=7?1:0;x.save();x.globalAlpha=.35+tier*.18;x.strokeStyle=color;x.lineWidth=2+tier*2;x.beginPath();x.arc(pos.x,pos.y,30+tier*7,0,Math.PI*2);x.stroke();x.restore();});}}
     const [a,b,c]=fieldState.machines, color=COLORS[fieldState.mode]||'#fff';
     x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();
     x.fillStyle=fieldState.mode==='red'?'rgba(216,75,85,.16)':'rgba(77,145,229,.16)';x.fill();
@@ -98,7 +98,7 @@
   panel=document.createElement('section');panel.id='sh-prisoner-panel';
   panel.style.cssText='display:none;position:fixed;left:50%;top:max(3px,env(safe-area-inset-top));transform:translateX(-50%);z-index:1800;width:min(620px,96vw);max-height:94dvh;overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #d8bd6d;border-radius:14px;background:#111b2bee;color:#fff;font:12px/1.45 sans-serif;box-shadow:0 12px 36px #0009;touch-action:pan-y';
   panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">囚人・伝送制御</b><span id="sh-prisoner-progress" style="margin-left:auto;color:#f5d778"></span><button type="button" id="sh-prisoner-close" style="min-height:32px;padding:4px 10px">閉じる</button></div><div id="sh-prisoner-modes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px"><button data-mode="red" type="button">赤の伝送</button><button data-mode="blue" type="button">青の伝送</button><button data-mode="yellow" type="button">黄の伝送</button></div><p id="sh-prisoner-help" style="margin:4px 0 8px;color:#cbd5e1">接続する暗号機を3台選択してください。</p><div id="sh-prisoner-map-wrap" style="width:100%;overflow:hidden;border:1px solid #ffffff44;border-radius:10px;background:#17251f"><canvas id="sh-prisoner-map" width="960" height="600" style="display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain;touch-action:manipulation"></canvas></div><div id="sh-prisoner-selection-count" style="text-align:center;color:#f5d778;margin-top:6px">選択 0 / 3</div><div id="sh-prisoner-actions" style="position:sticky;bottom:-12px;display:flex;gap:7px;margin:9px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#111b2bf5;border-top:1px solid #ffffff33"><button type="button" id="sh-prisoner-activate" style="flex:1;background:#725b27">伝送を展開</button><button type="button" id="sh-prisoner-off" style="flex:1">伝送解除</button></div><small id="sh-prisoner-status" style="display:block;margin-top:8px;color:#cbd5e1"></small>';
-  const style=document.createElement('style');style.id='sh-prisoner-style';style.textContent='#sh-prisoner-panel button{position:static!important;z-index:auto!important;pointer-events:auto;border:1px solid #ffffff55;border-radius:8px;background:#26364c;color:#fff;padding:7px 5px;min-height:36px;font-weight:800}#sh-prisoner-panel button:disabled{opacity:.38}#sh-prisoner-panel button[aria-pressed=true]{outline:2px solid #ffe28b;background:#584a2d}';document.head.appendChild(style);document.body.appendChild(panel);
+  const style=document.createElement('style');style.id='sh-prisoner-style';style.textContent='#sh-prisoner-panel button{position:static!important;z-index:auto!important;pointer-events:auto;border:1px solid #ffffff55;border-radius:8px;background:#26364c;color:#fff;padding:7px 5px;min-height:36px;font-weight:800}#sh-prisoner-panel button:disabled{opacity:.38}#sh-prisoner-panel button[aria-pressed=true]{outline:2px solid #ffe28b;background:#584a2d}@media (orientation:landscape) and (max-height:560px){#sh-prisoner-panel{top:3px!important;max-height:94dvh!important;padding:8px!important}#sh-prisoner-panel #sh-prisoner-map{max-height:31dvh!important;width:auto!important;max-width:100%!important;margin:auto}}';document.head.appendChild(style);document.body.appendChild(panel);
   panel.querySelector('#sh-prisoner-close').addEventListener('click',()=>panel.style.display='none');
   panel.querySelector('#sh-prisoner-map').addEventListener('click',event=>{
    const canvas=event.currentTarget,rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)/rect.width*960,py=(event.clientY-rect.top)/rect.height*600;
@@ -112,21 +112,21 @@
   });
   panel.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{
    const mode=btn.dataset.mode;if(mode==='yellow'&&!S.shPrisonerYellowUnlocked){say('累計解読150%で黄の伝送が解放されます');return;}
-   fieldState.pendingMode=mode;fieldState.pendingMachines=[];renderPanel();
+   fieldState.pendingMode=mode;fieldState.pendingMachines=mode==='red'?fieldState.redMachines.map(q=>ciphers().indexOf(q)).filter(i=>i>=0):mode==='blue'?fieldState.blueMachines.map(q=>ciphers().indexOf(q)).filter(i=>i>=0):[];renderPanel();
   }));
   panel.querySelector('#sh-prisoner-activate').addEventListener('click',()=>{
    const mode=fieldState.pendingMode||fieldState.mode||'red';
    if(mode==='yellow'){
     if(!S.shPrisonerYellowUnlocked)return say('累計解読150%が必要です');
-    fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.owner='s1';
+    fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner='s1';
    }else{
     if((fieldState.pendingMachines||[]).length!==3)return say('暗号機を3台選択してください');
-    fieldState.mode=mode;fieldState.machines=fieldState.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);fieldState.owner='s1';
+    const linked=fieldState.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);if(linked.length!==3)return say('暗号機の接続を確認できません');fieldState.mode=null;fieldState[mode+'Machines']=linked;fieldState.machines=[];fieldState.owner='s1';
     if(fieldState.machines.length!==3)return say('暗号機の接続を確認できません');
    }
-   fieldState.pendingMode=fieldState.mode;fieldState.pendingMachines=[];fieldState.dwell.clear();renderPanel();say(({red:'赤の伝送領域を展開！',blue:'青の伝送領域を展開！',yellow:'黄の伝送！全回路接続！'})[fieldState.mode]);
+   fieldState.pendingMode=mode;fieldState.pendingMachines=[];fieldState.dwell.clear();renderPanel();say(({red:'赤の伝送領域を展開！',blue:'青の伝送領域を展開！',yellow:'黄の伝送！全回路接続！'})[mode]);
   });
-  panel.querySelector('#sh-prisoner-off').addEventListener('click',()=>{fieldState.mode=null;fieldState.machines=[];fieldState.owner=null;fieldState.dwell.clear();renderPanel();say('伝送を解除しました');});
+  panel.querySelector('#sh-prisoner-off').addEventListener('click',()=>{const mode=fieldState.pendingMode||'red';if(mode==='yellow'){fieldState.mode=null;fieldState.machines=[];fieldState.redMachines=[];fieldState.blueMachines=[];}else fieldState[mode+'Machines']=[];fieldState.owner=null;fieldState.dwell.clear();renderPanel();say((mode==='red'?'赤':mode==='blue'?'青':'黄')+'の伝送を解除しました');});
   return panel;
  }
  function drawSelectionMap(){
@@ -139,8 +139,8 @@
   for(let gy=0;gy<=mh;gy+=200){ctx.beginPath();ctx.moveTo(0,gy*sy);ctx.lineTo(960,gy*sy);ctx.stroke();}
   try{if(Array.isArray(walls)){ctx.fillStyle='#77746a';ctx.strokeStyle='#c1b8a2';ctx.lineWidth=1.5;walls.forEach(w=>{ctx.fillRect(w.x*sx,w.y*sy,w.w*sx,w.h*sy);ctx.strokeRect(w.x*sx,w.y*sy,w.w*sx,w.h*sy);});}}catch(_){}
   try{if(Array.isArray(boards)){ctx.fillStyle='#986b43';boards.forEach(b=>{ctx.fillRect(b.x*sx,b.y*sy,b.w*sx,b.h*sy);});}}catch(_){}
-  const mode=fieldState.pendingMode||fieldState.mode||'red',color=COLORS[mode]||COLORS.red,selected=mode==='yellow'?ciphers().map((_,i)=>i):(fieldState.pendingMachines||[]);
-  const pts=selected.map(i=>ciphers()[i]).filter(Boolean);
+  const mode=fieldState.pendingMode||'red',color=COLORS[mode]||COLORS.red,selected=mode==='yellow'?ciphers().map((_,i)=>i):(fieldState.pendingMachines||[]);
+  const pts=selected.map(i=>ciphers()[i]).filter(Boolean);for(const other of ['red','blue']){const linked=machinesFor(other);if(linked.length!==3||other===mode)continue;ctx.beginPath();ctx.moveTo(linked[0].x*sx,linked[0].y*sy);ctx.lineTo(linked[1].x*sx,linked[1].y*sy);ctx.lineTo(linked[2].x*sx,linked[2].y*sy);ctx.closePath();ctx.fillStyle=other==='red'?'rgba(216,75,85,.12)':'rgba(77,145,229,.12)';ctx.fill();ctx.strokeStyle=COLORS[other];ctx.lineWidth=5;ctx.setLineDash([10,6]);ctx.stroke();ctx.setLineDash([]);linked.forEach(q=>{ctx.fillStyle=COLORS[other];ctx.beginPath();ctx.arc(q.x*sx,q.y*sy,12,0,Math.PI*2);ctx.fill();});}
   if(pts.length===3){
    ctx.beginPath();ctx.moveTo(pts[0].x*sx,pts[0].y*sy);ctx.lineTo(pts[1].x*sx,pts[1].y*sy);ctx.lineTo(pts[2].x*sx,pts[2].y*sy);ctx.closePath();
    ctx.fillStyle=mode==='red'?'rgba(216,75,85,.22)':mode==='blue'?'rgba(77,145,229,.22)':'rgba(231,189,66,.20)';ctx.fill();
