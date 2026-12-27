@@ -20,12 +20,12 @@ test("Prisoner is registered as an independently scoped test-server survivor", (
   assert.match(index, /prisoner-survivor\.js\?v=/);
 });
 
-test("Prisoner module exposes a single exclusive transmission mode", () => {
-  assert.match(moduleSource, /mode:null,machines:\[\]/);
+test("Prisoner supports independent simultaneous red and blue transmission fields", () => {
+  assert.match(moduleSource, /redMachines:\[\],blueMachines:\[\]/);
+  assert.match(moduleSource, /fieldState\[mode\+'Machines'\]=linked/);
+  assert.match(moduleSource, /for\(const mode of \['red','blue'\]\)/);
   assert.match(moduleSource, /fieldState\.mode='yellow'/);
-  assert.match(moduleSource, /fieldState\.mode=mode/);
-  assert.match(moduleSource, /fieldState\.mode=null;fieldState\.machines=\[\]/);
-  assert.match(moduleSource, /fieldState\.mode!=='red'&&fieldState\.mode!=='blue'/);
+  assert.match(moduleSource, /fieldState\.redMachines=\[\];fieldState\.blueMachines=\[\]/);
 });
 
 test("Prisoner transmission selection uses a clickable full-map canvas, not numbered cipher buttons", () => {
@@ -33,6 +33,10 @@ test("Prisoner transmission selection uses a clickable full-map canvas, not numb
   assert.match(moduleSource, /マップ上の暗号機をタップして選択/);
   assert.match(moduleSource, /querySelector\('#sh-prisoner-map'\)\.addEventListener\('click'/);
   assert.match(moduleSource, /ctx\.lineWidth=8/);
+  assert.match(moduleSource, /接続状態　/);
+  assert.match(moduleSource, /position:sticky;bottom:-12px/);
+  assert.match(moduleSource, /max-height:34dvh/);
+  assert.match(index, /⚡ 囚人（ルカ・バルサー）/);
   assert.match(moduleSource, /rgba\(216,75,85,\.22\)/);
   assert.match(moduleSource, /rgba\(77,145,229,\.22\)/);
   assert.doesNotMatch(moduleSource, /暗号機 '\+\(i\+1\)/);
