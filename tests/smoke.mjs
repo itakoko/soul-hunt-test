@@ -590,9 +590,11 @@ async function checkPrisonerSurvivor() {
   await page.locator("#sh-prisoner-activate").click();
   const red = await page.evaluate(() => {
     const p = window.__shPrisoner;
-    const c = cps.slice(0, 3);
+    const c = p.state.redMachines.slice(0, 3);
+    S.soul=false;S.down=false;
     const center = {x:(c[0].x+c[1].x+c[2].x)/3,y:(c[0].y+c[1].y+c[2].y)/3};
     S.x=center.x;S.y=center.y;S.sx=center.x;S.sy=center.y;
+    const inside=p.inField(S,'red');
     p.updateDwell(0);
     const immediate=p.speedMultiplier(S);
     p.updateDwell(7);
@@ -600,9 +602,9 @@ async function checkPrisonerSurvivor() {
     p.updateDwell(5);
     const twelve=p.speedMultiplier(S);
     p.trackProgress(S,c[0],10);
-    return {mode:p.state.mode,machines:p.state.redMachines.length,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
+    return {mode:p.state.mode,machines:p.state.redMachines.length,inside,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
   });
-  if (red.mode !== null || red.machines !== 3 ||
+  if (red.mode !== null || red.machines !== 3 || red.inside !== true ||
       Math.abs(red.immediate-1.04)>.001 || Math.abs(red.seven-1.08)>.001 ||
       Math.abs(red.twelve-1.13)>.001 || red.bonus.some(v => Math.abs(v-1.5)>.001) ||
       red.total < 10) {
