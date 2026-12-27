@@ -10,8 +10,10 @@
  const isPrisoner=v=>!!v&&(v===S?((playerRole==='survivor'&&survivorVisual===ID)||v.role===ID):v.role===ID);
  const point=v=>v===HN&&HN.soul?{x:HN.sx,y:HN.sy}:v&&v.soul&&Number.isFinite(v.sx)?{x:v.sx,y:v.sy}:{x:v?.x||0,y:v?.y||0};
  const ciphers=()=>Array.isArray(cps)?cps:[];
- const active=()=>!!fieldState.mode;
+ const active=()=>fieldState.mode==='yellow'||fieldState.redMachines.length===3||fieldState.blueMachines.length===3;
  const yellow=()=>fieldState.mode==='yellow';
+ const machinesFor=mode=>mode==='red'?fieldState.redMachines:mode==='blue'?fieldState.blueMachines:[];
+ const inField=(p,mode)=>!!p&&machinesFor(mode).length===3&&pointInTriangle(p,machinesFor(mode));
  const pointInTriangle=(p,pts)=>{
   if(!p||!Array.isArray(pts)||pts.length!==3)return false;
   const [a,b,c]=pts;
@@ -19,28 +21,10 @@
   const d1=cross(p,a,b),d2=cross(p,b,c),d3=cross(p,c,a);
   return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));
  };
- const inField=p=>fieldState.mode!=='yellow'&&fieldState.machines.length===3&&pointInTriangle(p,fieldState.machines);
- const dwellFor=v=>{
-  const key=v===HN?'hunter':String(v?.id??'actor'),d=fieldState.dwell.get(key);
-  return d&&d.inside?d.seconds:0;
- };
- const speedMultiplier=(v,p=point(v))=>{
-  if(!active()||!inField(p))return 1;
-  const seconds=dwellFor(v);
-  if(fieldState.mode==='red'&&v!==HN)return seconds>=12?1.13:seconds>=7?1.08:1.04;
-  if(fieldState.mode==='blue'&&v===HN)return seconds>=12?.82:seconds>=7?.88:.92;
-  return 1;
- };
+ const dwellFor=(v,mode)=>{const key=(v===HN?'hunter':String(v?.id??'actor'))+':'+mode,d=fieldState.dwell.get(key);return d&&d.inside?d.seconds:0;};
+ const speedMultiplier=(v,p=point(v))=>{if(yellow())return 1;let mult=1;if(v!==HN&&inField(p,'red')){const sec=dwellFor(v,'red');mult=Math.max(mult,sec>=12?1.13:sec>=7?1.08:1.04);}if(v===HN&&inField(p,'blue')){const sec=dwellFor(v,'blue');mult=Math.min(mult,sec>=12?.82:sec>=7?.88:.92);}return mult;};
  const decodeMachine=(v)=>{const target=v&&(v.decodeTarget||v.ai?.decodeTarget);return target&&!target.done?target:null;};
- function updateDwell(dt){
-  if(fieldState.mode!=='red'&&fieldState.mode!=='blue'){fieldState.dwell.clear();return;}
-  const actors=[...SURVIVORS(),HN];
-  for(const actor of actors){
-   const key=actor===HN?'hunter':String(actor.id??'actor'),inside=inField(point(actor));
-   const prev=fieldState.dwell.get(key)||{inside:false,seconds:0};
-   fieldState.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});
-  }
- }
+ function updateDwell(dt){if(yellow()){fieldState.dwell.clear();return;}const actors=[...SURVIVORS(),HN];for(const mode of ['red','blue'])for(const actor of actors){const key=(actor===HN?'hunter':String(actor.id??'actor'))+':'+mode,inside=inField(point(actor),mode);const prev=fieldState.dwell.get(key)||{inside:false,seconds:0};fieldState.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});}}
  function addProgress(machine,amount,actor){
   if(!machine||machine.done||!(amount>0))return 0;
   const before=clamp(Number(machine.p)||0,0,100),next=Math.min(100,before+amount);
@@ -49,13 +33,7 @@
   return next-before;
  }
  function transfer(actor,machine,delta){
-  if(!delta||!['red','blue'].includes(fieldState.mode)||!fieldState.machines.includes(machine))return;
-  const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);
-  if(!inField(actorPoint))return;
-  for(const target of fieldState.machines){
-   if(target===machine||target.done)continue;
-   addProgress(target,delta*.15,actor);
-  }
+  if(!delta||yellow())return;const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);for(const mode of ['red','blue']){const linked=machinesFor(mode);if(!linked.includes(machine)||!inField(actorPoint,mode))continue;for(const target of linked){if(target!==machine&&!target.done)addProgress(target,delta*.15,actor);}}
  }
  function trackProgress(actor,machine,delta){
   if(!actor||!machine||!(delta>0))return;
@@ -118,8 +96,8 @@
  function ensurePanel(){
   let panel=document.getElementById('sh-prisoner-panel');if(panel)return panel;
   panel=document.createElement('section');panel.id='sh-prisoner-panel';
-  panel.style.cssText='display:none;position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);z-index:1800;width:min(620px,96vw);max-height:min(84vh,760px);overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #d8bd6d;border-radius:14px;background:#111b2bee;color:#fff;font:12px/1.45 sans-serif;box-shadow:0 12px 36px #0009;touch-action:pan-y';
-  panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">囚人・伝送制御</b><span id="sh-prisoner-progress" style="margin-left:auto;color:#f5d778"></span><button type="button" id="sh-prisoner-close" style="min-height:32px;padding:4px 10px">閉じる</button></div><div id="sh-prisoner-modes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px"><button data-mode="red" type="button">赤の伝送</button><button data-mode="blue" type="button">青の伝送</button><button data-mode="yellow" type="button">黄の伝送</button></div><p id="sh-prisoner-help" style="margin:4px 0 8px;color:#cbd5e1">接続する暗号機を3台選択してください。</p><div id="sh-prisoner-map-wrap" style="width:100%;overflow:hidden;border:1px solid #ffffff44;border-radius:10px;background:#17251f"><canvas id="sh-prisoner-map" width="960" height="600" style="display:block;width:100%;height:auto;touch-action:manipulation"></canvas></div><div id="sh-prisoner-selection-count" style="text-align:center;color:#f5d778;margin-top:6px">選択 0 / 3</div><div style="display:flex;gap:7px;margin-top:9px"><button type="button" id="sh-prisoner-activate" style="flex:1;background:#725b27">伝送を展開</button><button type="button" id="sh-prisoner-off" style="flex:1">伝送解除</button></div><small id="sh-prisoner-status" style="display:block;margin-top:8px;color:#cbd5e1"></small>';
+  panel.style.cssText='display:none;position:fixed;left:50%;top:max(3px,env(safe-area-inset-top));transform:translateX(-50%);z-index:1800;width:min(620px,96vw);max-height:94dvh;overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #d8bd6d;border-radius:14px;background:#111b2bee;color:#fff;font:12px/1.45 sans-serif;box-shadow:0 12px 36px #0009;touch-action:pan-y';
+  panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">囚人・伝送制御</b><span id="sh-prisoner-progress" style="margin-left:auto;color:#f5d778"></span><button type="button" id="sh-prisoner-close" style="min-height:32px;padding:4px 10px">閉じる</button></div><div id="sh-prisoner-modes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px"><button data-mode="red" type="button">赤の伝送</button><button data-mode="blue" type="button">青の伝送</button><button data-mode="yellow" type="button">黄の伝送</button></div><p id="sh-prisoner-help" style="margin:4px 0 8px;color:#cbd5e1">接続する暗号機を3台選択してください。</p><div id="sh-prisoner-map-wrap" style="width:100%;overflow:hidden;border:1px solid #ffffff44;border-radius:10px;background:#17251f"><canvas id="sh-prisoner-map" width="960" height="600" style="display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain;touch-action:manipulation"></canvas></div><div id="sh-prisoner-selection-count" style="text-align:center;color:#f5d778;margin-top:6px">選択 0 / 3</div><div id="sh-prisoner-actions" style="position:sticky;bottom:-12px;display:flex;gap:7px;margin:9px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#111b2bf5;border-top:1px solid #ffffff33"><button type="button" id="sh-prisoner-activate" style="flex:1;background:#725b27">伝送を展開</button><button type="button" id="sh-prisoner-off" style="flex:1">伝送解除</button></div><small id="sh-prisoner-status" style="display:block;margin-top:8px;color:#cbd5e1"></small>';
   const style=document.createElement('style');style.id='sh-prisoner-style';style.textContent='#sh-prisoner-panel button{position:static!important;z-index:auto!important;pointer-events:auto;border:1px solid #ffffff55;border-radius:8px;background:#26364c;color:#fff;padding:7px 5px;min-height:36px;font-weight:800}#sh-prisoner-panel button:disabled{opacity:.38}#sh-prisoner-panel button[aria-pressed=true]{outline:2px solid #ffe28b;background:#584a2d}';document.head.appendChild(style);document.body.appendChild(panel);
   panel.querySelector('#sh-prisoner-close').addEventListener('click',()=>panel.style.display='none');
   panel.querySelector('#sh-prisoner-map').addEventListener('click',event=>{
@@ -191,13 +169,13 @@
   help.textContent=mode==='yellow'?'黄の伝送：全暗号機を接続します。':'マップ上の暗号機をタップして3台選択してください。選んだ3台を結ぶ線の内側が伝送エリアになります。';
   panel.querySelector('#sh-prisoner-map-wrap').style.display='block';
   drawSelectionMap();
-  status.textContent=active()?'現在：'+({red:'赤の伝送',blue:'青の伝送',yellow:'黄の伝送'}[fieldState.mode]||'停止'):'現在：停止';
+  status.textContent='接続状態　'+(fieldState.redMachines.length===3?'赤：接続済み':'赤：未接続')+' ／ '+(fieldState.blueMachines.length===3?'青：接続済み':'青：未接続')+' ／ '+(yellow()?'黄：接続済み':'黄：未接続');
   panel.querySelector('#sh-prisoner-activate').textContent=mode==='yellow'?'黄の伝送を発動':'選択した3台を接続';
   panel.querySelector('#sh-prisoner-activate').disabled=mode!=='yellow'&&(fieldState.pendingMachines||[]).length!==3;
  }
  function openPanel(){
   if(playerRole!=='survivor'||survivorVisual!==ID||state!=='play')return false;
-  const panel=ensurePanel();fieldState.pendingMode=fieldState.mode||'red';fieldState.pendingMachines=[];
+  const panel=ensurePanel();fieldState.pendingMode='red';fieldState.pendingMachines=fieldState.redMachines.map(q=>ciphers().indexOf(q)).filter(i=>i>=0);
   renderPanel();panel.style.display='block';return true;
  }
  function tickPlayer(dt){
@@ -262,7 +240,7 @@
    wrapped.__shPrisonerTrack=true;root.__shDecodeProgress=wrapped;
   }
   const oldStart=root.startMatch;
-  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
+  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
   const oldRate=root.playerDecodeRateMultiplier;
   if(oldRate&&!oldRate.__shPrisonerYellow){
    const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID){if(yellow())return 1.10;return oldRate.apply(this,arguments)*(!S.soul?1:.90);}return oldRate.apply(this,arguments);};
@@ -302,7 +280,7 @@
   if(skill&&playerRole==='survivor'&&survivorVisual===ID)skill.textContent='伝送回路';
   const panel=ensurePanel();panel.style.display='none';
   setInterval(()=>{
-   if(state==='play'&&(fieldState.mode==='red'||fieldState.mode==='blue'))updateDwell(.25);
+   if(state==='play'&&(fieldState.redMachines.length===3||fieldState.blueMachines.length===3))updateDwell(.25);
    if(state!=='play'||playerRole!=='survivor'||survivorVisual!==ID){const p=document.getElementById('sh-prisoner-panel');if(p)p.style.display='none';return;}
    const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
   },250);
