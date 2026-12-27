@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const root = new URL("../", import.meta.url);
+const read = path => fs.readFileSync(new URL(path, root), "utf8");
+const index = read("index.html");
+const registry = read("survivor-characters-v1.js");
+const moduleSource = read("prisoner-survivor.js");
+
+test("Prisoner is registered as an independently scoped test-server survivor", () => {
+  assert.match(registry, /ALL_IDS=\[[^\]]*'prisoner'/);
+  assert.match(registry, /prisoner:\['x','y','prevX','prevY'[\s\S]*?'shPrisonerTotalDecode'/);
+  assert.match(registry, /prisoner:\(\)=>window\.__shPrisoner\?\.openPanel/);
+  assert.match(index, /const SURVIVOR_ROLES=\[[^\]]*'prisoner'/);
+  assert.match(index, /const survivorIds=\[[^\]]*'prisoner'/);
+  assert.match(index, /'knight','prisoner'\]\.includes\(id\)/);
+  assert.match(index, /prisoner:1\}/);
+  assert.match(index, /prisoner-survivor\.js\?v=/);
+});
+
+test("Prisoner module exposes a single exclusive transmission mode", () => {
+  assert.match(moduleSource, /mode:null,machines:\[\]/);
+  assert.match(moduleSource, /state\.mode='yellow'/);
+  assert.match(moduleSource, /state\.mode=mode/);
+  assert.match(moduleSource, /state\.mode=null;state\.machines=\[\]/);
+  assert.match(moduleSource, /state\.mode!=='red'&&fieldState\.mode!=='blue'/);
+});
+
+test("triangle field, dwell tiers, transfer and cumulative decode work", () => {
+  const S = {id:"s1",role:"prisoner",x:5,y:5,soul:false,shPrisonerTotalDecode:0};
+  const HN = {id:"hunter",x:8,y:8,soul:false};
+  const cps = [{x:0,y:0,p:0},{x:10,y:0,p:0},{x:0,y:10,p:0},{x:20,y:20,p:0}];
+  const window = {};
+  const context = {
+    window, document:{readyState:"loading",addEventListener(){}},
+    S,HN,cps,SURVIVORS:()=>[S],playerRole:"survivor",survivorVisual:"prisoner",
+    state:"play",performance:{now:()=>0},W:800,H:600
+  };
+  vm.runInNewContext(moduleSource, context, {filename:"prisoner-survivor.js"});
+  const api = window.__shPrisoner;
+  assert.equal(api.pointInTriangle({x:2,y:2},cps.slice(0,3)),true);
+  assert.equal(api.pointInTriangle({x:20,y:20},cps.slice(0,3)),false);
+  api.state.mode="red";api.state.machines=cps.slice(0,3);
+  api.trackProgress(S,cps[0],10);
+  assert.equal(S.shPrisonerTotalDecode,10);
+  assert.equal(cps[1].p,1.5);
+  assert.equal(cps[2].p,1.5);
+  api.state.dwell.set("s1",{inside:true,seconds:12});
+  assert.equal(api.speedMultiplier(S),1.13);
+  api.state.mode="blue";
+  api.state.dwell.set("hunter",{inside:true,seconds:12});
+  assert.equal(api.speedMultiplier(HN),0.82);
+  assert.equal(api.state.mode,"blue");
+  api.state.mode="yellow";
+  assert.equal(window.__shPrisonerYellowActive(),true);
+});
+
+test("Prisoner soul independently decodes another cipher at 85% base rate", () => {
+  const S = {id:"s1",role:"prisoner",x:0,y:0,soul:true,sx:100,sy:100,decodeTarget:null,shPrisonerTotalDecode:0};
+  const HN = {id:"hunter",x:900,y:900,soul:false};
+  const cps = [{x:0,y:0,p:0},{x:100,y:100,p:0},{x:400,y:400,p:0}];
+  const window = {SOUL_HUNT_BALANCE:{survivor:{decodeBaseSeconds:53}}};
+  const context = {
+    window,document:{readyState:"loading",addEventListener(){}},S,HN,cps,
+    SURVIVORS:()=>[S],playerRole:"survivor",survivorVisual:"prisoner",
+    state:"play",performance:{now:()=>0},W:800,H:600
+  };
+  vm.runInNewContext(moduleSource,context,{filename:"prisoner-survivor.js"});
+  window.__shPrisoner.updateSoulDecode(1,S);
+  assert.ok(Math.abs(cps[1].p-(100/53*.85))<0.00001);
+  assert.ok(Math.abs(S.shPrisonerTotalDecode-(100/53*.85))<0.00001);
+  assert.equal(S.shPrisonerSoulTarget,cps[1]);
+});
+
+test("Prisoner penalties and yellow transmission are wired into match rules", () => {
+  assert.match(index, /rescuer\.rescueDuration=[^;]*prisoner[^;]*1\.8/);
+  assert.match(index, /chairBase=60[^;]*prisoner[^;]*\.75/);
+  assert.match(moduleSource, /duration\*=4\/3/);
+  assert.match(moduleSource, /return 1\.10/);
+  assert.match(index, /__shPrisonerYellowActive\?\(\)\?1\.1/);
+  assert.match(index, /actor\.soul&&survivorVisual==='prisoner'/);
+});
