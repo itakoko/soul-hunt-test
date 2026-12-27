@@ -50,7 +50,7 @@
  }
  function transfer(actor,machine,delta){
   if(!delta||!['red','blue'].includes(fieldState.mode)||!fieldState.machines.includes(machine))return;
-  const actorPoint=actor===S&&actor.soul&&(actor.decodeTarget===machine||actor.ai?.decodeTarget===machine)?{x:actor.x,y:actor.y}:point(actor);
+  const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);
   if(!inField(actorPoint))return;
   for(const target of fieldState.machines){
    if(target===machine||target.done)continue;
