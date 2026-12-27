@@ -201,8 +201,7 @@
    const wrapped=function(actor,machine,amount,dt,isPlayer){
     const before=Math.max(0,Number(machine?.p)||0);
     if(isPlayer&&actor===S&&playerRole==='survivor'&&survivorVisual===ID&&actor.soul){return Math.min(100,before+Number(amount||0));}
-    const adjusted=actor!==S&&yellow()?amount*1.10:amount;
-    const result=oldDecode.call(this,actor,machine,adjusted,dt,isPlayer);
+    const result=oldDecode.call(this,actor,machine,amount,dt,isPlayer);
     const delta=Math.max(0,Math.min(100,Number(result)||0)-before);
     if(delta>0)trackProgress(actor,machine,delta);
     return result;
