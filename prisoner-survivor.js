@@ -57,9 +57,19 @@
   if(!target)return;
   const rate=.85*(yellow()?1.10:1);
   const delta=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*rate*dt;
-  const gained=addProgress(target,delta,actor);
-  if(gained)trackProgress(actor,target,gained);
-  if(target.p>=100){target.p=100;target.done=true;actor.shPrisonerSoulTarget=null;}
+  const before=clamp(Number(target.p)||0,0,100);
+  const progressFn=root.__shDecodeProgress;
+  const next=typeof progressFn==='function'
+   ?progressFn(actor,target,delta,dt,actor===S&&playerRole==='survivor')
+   :Math.min(100,before+delta);
+  target.p=clamp(Number(next)||0,0,100);
+  const gained=Math.max(0,target.p-before);
+  if(gained&&typeof progressFn!=='function')trackProgress(actor,target,gained);
+  if(target.p>=100&&!target.done){
+   target.p=100;target.done=true;actor.shPrisonerSoulTarget=null;
+   if(typeof grantWellEarned==='function')grantWellEarned(actor);
+   if(actor===S&&playerRole==='survivor')say('魂で暗号機を完成！');
+  }
  }
  function drawField(){
   const prisonerPresent=(playerRole==='survivor'&&survivorVisual===ID)||SURVIVORS().some(v=>v.role===ID);
@@ -87,9 +97,9 @@
  function ensurePanel(){
   let panel=document.getElementById('sh-prisoner-panel');if(panel)return panel;
   panel=document.createElement('section');panel.id='sh-prisoner-panel';
-  panel.style.cssText='display:none;position:fixed;left:50%;top:max(3px,env(safe-area-inset-top));transform:translateX(-50%);z-index:1800;width:min(620px,96vw);max-height:94dvh;overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #d8bd6d;border-radius:14px;background:#111b2bee;color:#fff;font:12px/1.45 sans-serif;box-shadow:0 12px 36px #0009;touch-action:pan-y';
-  panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">囚人・伝送制御</b><span id="sh-prisoner-progress" style="margin-left:auto;color:#f5d778"></span><button type="button" id="sh-prisoner-close" style="min-height:32px;padding:4px 10px">閉じる</button></div><div id="sh-prisoner-modes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px"><button data-mode="red" type="button">赤の伝送</button><button data-mode="blue" type="button">青の伝送</button><button data-mode="yellow" type="button">黄の伝送</button></div><p id="sh-prisoner-help" style="margin:4px 0 8px;color:#cbd5e1">接続する暗号機を3台選択してください。</p><div id="sh-prisoner-map-wrap" style="width:100%;overflow:hidden;border:1px solid #ffffff44;border-radius:10px;background:#17251f"><canvas id="sh-prisoner-map" width="960" height="600" style="display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain;touch-action:manipulation"></canvas></div><div id="sh-prisoner-selection-count" style="text-align:center;color:#f5d778;margin-top:6px">選択 0 / 3</div><div id="sh-prisoner-actions" style="position:sticky;bottom:-12px;display:flex;gap:7px;margin:9px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#111b2bf5;border-top:1px solid #ffffff33"><button type="button" id="sh-prisoner-activate" style="flex:1;background:#725b27">伝送を展開</button><button type="button" id="sh-prisoner-off" style="flex:1">伝送解除</button></div><small id="sh-prisoner-status" style="display:block;margin-top:8px;color:#cbd5e1"></small>';
-  const style=document.createElement('style');style.id='sh-prisoner-style';style.textContent='#sh-prisoner-panel button{position:static!important;z-index:auto!important;pointer-events:auto;border:1px solid #ffffff55;border-radius:8px;background:#26364c;color:#fff;padding:7px 5px;min-height:36px;font-weight:800}#sh-prisoner-panel button:disabled{opacity:.38}#sh-prisoner-panel button[aria-pressed=true]{outline:2px solid #ffe28b;background:#584a2d}@media (orientation:landscape) and (max-height:560px){#sh-prisoner-panel{top:3px!important;max-height:94dvh!important;padding:8px!important}#sh-prisoner-panel #sh-prisoner-map{max-height:31dvh!important;width:auto!important;max-width:100%!important;margin:auto}}';document.head.appendChild(style);document.body.appendChild(panel);
+  panel.style.cssText='display:none;position:fixed;left:50%;top:max(3px,env(safe-area-inset-top));transform:translateX(-50%);z-index:1800;width:min(620px,96vw);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 6px);overflow:auto;box-sizing:border-box;padding:8px;border:1px solid #d8bd6d;border-radius:14px;background:#111b2bee;color:#fff;font:12px/1.45 sans-serif;box-shadow:0 12px 36px #0009;touch-action:pan-y';
+  panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">囚人・伝送制御</b><span id="sh-prisoner-progress" style="margin-left:auto;color:#f5d778"></span><button type="button" id="sh-prisoner-close" style="min-height:32px;padding:4px 10px">閉じる</button></div><div id="sh-prisoner-modes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px"><button data-mode="red" type="button">赤の伝送</button><button data-mode="blue" type="button">青の伝送</button><button data-mode="yellow" type="button">黄の伝送</button></div><p id="sh-prisoner-help" style="margin:4px 0 8px;color:#cbd5e1">接続する暗号機を3台選択してください。</p><div id="sh-prisoner-map-wrap" style="width:100%;overflow:hidden;border:1px solid #ffffff44;border-radius:10px;background:#17251f"><canvas id="sh-prisoner-map" width="960" height="600" style="display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain;touch-action:manipulation"></canvas></div><div id="sh-prisoner-selection-count" style="text-align:center;color:#f5d778;margin-top:6px">選択 0 / 3</div><div id="sh-prisoner-actions" style="position:sticky;bottom:0;display:flex;gap:7px;margin:8px -8px -8px;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#111b2bf5;border-top:1px solid #ffffff33"><button type="button" id="sh-prisoner-activate" style="flex:1;background:#725b27">伝送を展開</button><button type="button" id="sh-prisoner-off" style="flex:1">伝送解除</button></div><small id="sh-prisoner-status" style="display:block;margin-top:8px;color:#cbd5e1"></small>';
+  const style=document.createElement('style');style.id='sh-prisoner-style';style.textContent='#sh-prisoner-panel button{position:static!important;z-index:auto!important;pointer-events:auto;border:1px solid #ffffff55;border-radius:8px;background:#26364c;color:#fff;padding:7px 5px;min-height:36px;font-weight:800}#sh-prisoner-panel button:disabled{opacity:.38}#sh-prisoner-panel button[aria-pressed=true]{outline:2px solid #ffe28b;background:#584a2d}@media (orientation:landscape) and (max-height:560px){#sh-prisoner-panel{top:3px!important;max-height:calc(100dvh - 6px)!important;padding:6px!important}#sh-prisoner-panel #sh-prisoner-map{max-height:25dvh!important;width:auto!important;max-width:100%!important;margin:auto}#sh-prisoner-panel #sh-prisoner-actions{bottom:0!important;margin-top:5px!important;padding-top:7px!important;padding-bottom:calc(7px + env(safe-area-inset-bottom))!important}#sh-prisoner-panel #sh-prisoner-selection-count{margin-top:3px!important}}';document.head.appendChild(style);document.body.appendChild(panel);
   panel.querySelector('#sh-prisoner-close').addEventListener('click',()=>panel.style.display='none');
   panel.querySelector('#sh-prisoner-map').addEventListener('click',event=>{
    const canvas=event.currentTarget,rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)/rect.width*960,py=(event.clientY-rect.top)/rect.height*600;
@@ -112,8 +122,9 @@
     fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner='s1';
    }else{
     if((fieldState.pendingMachines||[]).length!==3)return say('暗号機を3台選択してください');
-    const linked=fieldState.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);if(linked.length!==3)return say('暗号機の接続を確認できません');fieldState.mode=null;fieldState[mode+'Machines']=linked;fieldState.machines=[];fieldState.owner='s1';
-    if(fieldState.machines.length!==3)return say('暗号機の接続を確認できません');
+    const linked=fieldState.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);if(linked.length!==3)return say('暗号機の接続を確認できません');
+    // 赤と青は独立した接続配列で保持し、片方を展開してももう片方を消さない。
+    fieldState.mode=null;fieldState[mode+'Machines']=linked;fieldState.machines=[];fieldState.owner='s1';
    }
    fieldState.pendingMode=mode;fieldState.pendingMachines=[];fieldState.dwell.clear();renderPanel();say(({red:'赤の伝送領域を展開！',blue:'青の伝送領域を展開！',yellow:'黄の伝送！全回路接続！'})[mode]);
   });
@@ -192,11 +203,7 @@
  }
  function aiPost(actor,dt){
   if(!actor||actor.role!==ID)return;
-  const bodyTarget=decodeMachine(actor);
-  if(actor.soul&&bodyTarget&&actor.ai?.mode==='decode'&&!actor.down&&!actor.carried&&Math.hypot(actor.x-bodyTarget.x,actor.y-bodyTarget.y)<82){
-   const amount=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*(yellow()?1.10:.90)*dt;
-   const gained=addProgress(bodyTarget,amount,actor);if(gained)trackProgress(actor,bodyTarget,gained);
-  }
+  // 本体側の解読はゲーム本体の共通AI解読処理に任せ、ここでは魂側だけを処理する。
   updateSoulDecode(dt,actor);
  }
  function init(){
