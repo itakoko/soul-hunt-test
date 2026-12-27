@@ -1,0 +1,238 @@
+/* Soul Hunt Prisoner survivor: triangular transmission fields and split-body decoding. */
+(function(root){
+ 'use strict';
+ if(root.__SH_PRISONER_V1__)return;
+ root.__SH_PRISONER_V1__=true;
+ const ID='prisoner', COLORS={red:'#d84b55',blue:'#4d91e5',yellow:'#e7bd42'};
+ const KEY='__shPrisonerState';
+ const state=root[KEY]||(root[KEY]={mode:null,machines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ const isPrisoner=v=>!!v&&(v===S?playerRole==='survivor'&&survivorVisual===ID:v.role===ID);
+ const point=v=>v===HN&&HN.soul?{x:HN.sx,y:HN.sy}:v&&v.soul&&Number.isFinite(v.sx)?{x:v.sx,y:v.sy}:{x:v?.x||0,y:v?.y||0};
+ const ciphers=()=>Array.isArray(cps)?cps:[];
+ const active=()=>!!state.mode;
+ const yellow=()=>state.mode==='yellow';
+ const pointInTriangle=(p,pts)=>{
+  if(!p||!Array.isArray(pts)||pts.length!==3)return false;
+  const [a,b,c]=pts;
+  const cross=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x);
+  const d1=cross(p,a,b),d2=cross(p,b,c),d3=cross(p,c,a);
+  return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));
+ };
+ const inField=p=>state.mode!=='yellow'&&state.machines.length===3&&pointInTriangle(p,state.machines);
+ const dwellFor=v=>{
+  const key=v===HN?'hunter':String(v?.id??'actor'),d=state.dwell.get(key);
+  return d&&d.inside?d.seconds:0;
+ };
+ const speedMultiplier=(v,p=point(v))=>{
+  if(!active()||!inField(p))return 1;
+  const seconds=dwellFor(v);
+  if(state.mode==='red'&&v!==HN)return seconds>=12?1.13:seconds>=7?1.08:1.04;
+  if(state.mode==='blue'&&v===HN)return seconds>=12?.82:seconds>=7?.88:.92;
+  return 1;
+ };
+ const decodeMachine=(v)=>v&&v.decodeTarget&&!v.decodeTarget.done?v.decodeTarget:null;
+ function updateDwell(dt){
+  if(state.mode!=='red'&&state.mode!=='blue'){state.dwell.clear();return;}
+  const actors=[...SURVIVORS(),HN];
+  for(const actor of actors){
+   const key=actor===HN?'hunter':String(actor.id??'actor'),inside=inField(point(actor));
+   const prev=state.dwell.get(key)||{inside:false,seconds:0};
+   state.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});
+  }
+ }
+ function addProgress(machine,amount,actor){
+  if(!machine||machine.done||!(amount>0))return 0;
+  const before=clamp(Number(machine.p)||0,0,100),next=Math.min(100,before+amount);
+  machine.p=next;
+  if(next>=100){machine.p=100;machine.done=true;}
+  return next-before;
+ }
+ function transfer(actor,machine,delta){
+  if(!delta||!['red','blue'].includes(state.mode)||!state.machines.includes(machine))return;
+  if(!inField(point(actor)))return;
+  for(const target of state.machines){
+   if(target===machine||target.done)continue;
+   addProgress(target,delta*.15,actor);
+  }
+ }
+ function trackProgress(actor,machine,delta){
+  if(!actor||!machine||!(delta>0))return;
+  if(isPrisoner(actor)){
+   actor.shPrisonerTotalDecode=Math.max(0,Number(actor.shPrisonerTotalDecode)||0)+delta;
+   if(actor.shPrisonerTotalDecode>=150)actor.shPrisonerYellowUnlocked=true;
+   if(actor===S){state.total=actor.shPrisonerTotalDecode;state.unlocked=!!actor.shPrisonerYellowUnlocked;}
+  }
+  transfer(actor,machine,delta);
+ }
+ function updateSoulDecode(dt,actor=S){
+  if(!isPrisoner(actor)||!actor.soul||actor.down||actor.carried||actor.bindTimer>0)return;
+  const p=point(actor),bodyTarget=decodeMachine(actor);
+  let target=actor.shPrisonerSoulTarget;
+  if(target&&(target.done||target===bodyTarget||Math.hypot(p.x-target.x,p.y-target.y)>92))target=null;
+  if(!target){
+   target=ciphers().filter(q=>!q.done&&q!==bodyTarget&&Math.hypot(p.x-q.x,p.y-q.y)<75)
+    .sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0]||null;
+   if(target)actor.shPrisonerSoulTarget=target;
+  }else actor.shPrisonerSoulTarget=target;
+  if(!target)return;
+  const rate=.85*(yellow()?1.10:1);
+  const delta=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*rate*dt;
+  const before=Number(target.p)||0,after=window.__shDecodeProgress?window.__shDecodeProgress(actor,target,delta,dt,false):Math.min(100,before+delta);
+  target.p=clamp(Number(after)||0,0,100);
+  const gained=Math.max(0,target.p-before);
+  if(gained)trackProgress(actor,target,gained);
+  if(target.p>=100){target.p=100;target.done=true;actor.shPrisonerSoulTarget=null;}
+ }
+ function drawField(){
+  if(state!=='play'||!active()||!window.soulHuntCameraState)return;
+  const cs=window.soulHuntCameraState;
+  x.save();
+  try{
+   x.translate(W/2,H/2);x.scale(cs.zoom,cs.zoom);x.translate(-(cs.cx+W/cs.zoom/2),-(cs.cy+H/cs.zoom/2));
+   if(state.mode==='yellow'){
+    const nodes=ciphers().filter(q=>!q.done);
+    x.save();x.strokeStyle='rgba(245,199,75,.42)';x.lineWidth=5;x.shadowColor='#f3ca56';x.shadowBlur=12;
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){x.beginPath();x.moveTo(nodes[i].x,nodes[i].y);x.lineTo(nodes[j].x,nodes[j].y);x.stroke();}
+    x.restore();
+    nodes.forEach(q=>{x.save();x.strokeStyle='#f6d56c';x.lineWidth=3;x.beginPath();x.arc(q.x,q.y,25,0,Math.PI*2);x.stroke();x.fillStyle='#ffe38a';x.font='bold 12px sans-serif';x.fillText('端子',q.x-13,q.y-31);x.restore();});
+   }else if(state.machines.length===3){
+    const [a,b,c]=state.machines, color=COLORS[state.mode]||'#fff';
+    x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();
+    x.fillStyle=state.mode==='red'?'rgba(216,75,85,.075)':'rgba(77,145,229,.075)';x.fill();
+    x.strokeStyle=color;x.globalAlpha=.55;x.lineWidth=4;x.setLineDash([12,9]);x.stroke();x.setLineDash([]);
+    [a,b,c].forEach((q,i)=>{x.globalAlpha=.9;x.fillStyle=color;x.beginPath();x.arc(q.x,q.y,7,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.font='bold 12px sans-serif';x.fillText(String(i+1),q.x+10,q.y-10);});
+    x.restore();
+   }
+  }finally{x.restore();}
+ }
+ function ensurePanel(){
+  let panel=document.getElementById('sh-prisoner-panel');if(panel)return panel;
+  panel=document.createElement('section');panel.id='sh-prisoner-panel';
+  panel.style.cssText='display:none;position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top));transform:translateX(-50%);z-index:1800;width:min(340px,92vw);max-height:min(70vh,520px);overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #d8bd6d;border-radius:14px;background:#111b2bee;color:#fff;font:12px/1.45 sans-serif;box-shadow:0 12px 36px #0009;touch-action:pan-y';
+  panel.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:15px">囚人・伝送制御</b><span id="sh-prisoner-progress" style="margin-left:auto;color:#f5d778"></span><button type="button" id="sh-prisoner-close" style="min-height:32px;padding:4px 10px">閉じる</button></div><div id="sh-prisoner-modes" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px"><button data-mode="red" type="button">赤の伝送</button><button data-mode="blue" type="button">青の伝送</button><button data-mode="yellow" type="button">黄の伝送</button></div><p id="sh-prisoner-help" style="margin:4px 0 8px;color:#cbd5e1">接続する暗号機を3台選択してください。</p><div id="sh-prisoner-machines" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div><div style="display:flex;gap:7px;margin-top:9px"><button type="button" id="sh-prisoner-activate" style="flex:1;background:#725b27">伝送を展開</button><button type="button" id="sh-prisoner-off" style="flex:1">伝送解除</button></div><small id="sh-prisoner-status" style="display:block;margin-top:8px;color:#cbd5e1"></small>';
+  const style=document.createElement('style');style.id='sh-prisoner-style';style.textContent='#sh-prisoner-panel button{border:1px solid #ffffff55;border-radius:8px;background:#26364c;color:#fff;padding:7px 5px;min-height:36px;font-weight:800}#sh-prisoner-panel button:disabled{opacity:.38}#sh-prisoner-panel button[aria-pressed=true]{outline:2px solid #ffe28b;background:#584a2d}';document.head.appendChild(style);document.body.appendChild(panel);
+  panel.querySelector('#sh-prisoner-close').addEventListener('click',()=>panel.style.display='none');
+  panel.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{
+   const mode=btn.dataset.mode;if(mode==='yellow'&&!S.shPrisonerYellowUnlocked){say('累計解読150%で黄の伝送が解放されます');return;}
+   state.pendingMode=mode;state.pendingMachines=[];renderPanel();
+  }));
+  panel.querySelector('#sh-prisoner-activate').addEventListener('click',()=>{
+   const mode=state.pendingMode||state.mode||'red';
+   if(mode==='yellow'){
+    if(!S.shPrisonerYellowUnlocked)return say('累計解読150%が必要です');
+    state.mode='yellow';state.machines=ciphers().slice();state.owner='s1';
+   }else{
+    if((state.pendingMachines||[]).length!==3)return say('暗号機を3台選択してください');
+    state.mode=mode;state.machines=state.pendingMachines.map(i=>ciphers()[i]).filter(Boolean);state.owner='s1';
+    if(state.machines.length!==3)return say('暗号機の接続を確認できません');
+   }
+   state.pendingMode=state.mode;state.pendingMachines=[];state.dwell.clear();renderPanel();say(({red:'赤の伝送領域を展開！',blue:'青の伝送領域を展開！',yellow:'黄の伝送！全回路接続！'})[state.mode]);
+  });
+  panel.querySelector('#sh-prisoner-off').addEventListener('click',()=>{state.mode=null;state.machines=[];state.owner=null;state.dwell.clear();renderPanel();say('伝送を解除しました');});
+  return panel;
+ }
+ function renderPanel(){
+  const panel=ensurePanel(),help=panel.querySelector('#sh-prisoner-help'),machines=panel.querySelector('#sh-prisoner-machines'),progress=panel.querySelector('#sh-prisoner-progress'),status=panel.querySelector('#sh-prisoner-status');
+  const total=Number(S.shPrisonerTotalDecode)||0,unlocked=!!S.shPrisonerYellowUnlocked;
+  progress.textContent='解読 '+Math.floor(total)+'%'+(unlocked?'・黄解放':'');
+  panel.querySelectorAll('[data-mode]').forEach(btn=>{const mode=btn.dataset.mode;btn.setAttribute('aria-pressed',String((state.pendingMode||state.mode)===mode));btn.disabled=mode==='yellow'&&!unlocked;});
+  const mode=state.pendingMode||state.mode||'red';
+  help.textContent=mode==='yellow'?'黄の伝送：全暗号機を接続します。':'暗号機を3台選択してください（赤・青は同時に展開できません）。';
+  machines.style.display=mode==='yellow'?'none':'grid';
+  machines.innerHTML=mode==='yellow'?'':ciphers().map((q,i)=>'<button type="button" data-cipher="'+i+'" aria-pressed="'+String((state.pendingMachines||[]).includes(i))+'" '+(q.done?'disabled':'')+'>暗号機 '+(i+1)+(q.done?' 完了':'')+'</button>').join('');
+  machines.querySelectorAll('[data-cipher]').forEach(btn=>btn.addEventListener('click',()=>{
+   const i=Number(btn.dataset.cipher),selected=state.pendingMachines||[],at=selected.indexOf(i);
+   if(at>=0)selected.splice(at,1);else if(selected.length<3)selected.push(i);
+   state.pendingMachines=selected;renderPanel();
+  }));
+  status.textContent=active()?'現在：'+({red:'赤の伝送',blue:'青の伝送',yellow:'黄の伝送'}[state.mode]||'停止'):'現在：停止';
+  panel.querySelector('#sh-prisoner-activate').textContent=mode==='yellow'?'黄の伝送を発動':'選択した3台を接続';
+ }
+ function openPanel(){
+  if(playerRole!=='survivor'||survivorVisual!==ID||state!=='play')return false;
+  const panel=ensurePanel();state.pendingMode=state.mode||'red';state.pendingMachines=[];
+  renderPanel();panel.style.display='block';return true;
+ }
+ function tickPlayer(dt){
+  if(playerRole!=='survivor'||survivorVisual!==ID||state!=='play')return;
+  updateDwell(dt);updateSoulDecode(dt,S);
+  const rate=document.getElementById('sh-new-status');
+  if(rate&&rate.style.display!=='none'){
+   const mode=state.mode?({red:'赤',blue:'青',yellow:'黄'}[state.mode]):'未展開';
+   rate.innerHTML='累計解読：'+Math.floor(Number(S.shPrisonerTotalDecode)||0)+'%<br>伝送：'+mode+'<br>魂の解読：85%'+(S.shPrisonerSoulTarget?'（稼働中）':'');
+  }
+  const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
+ }
+ function aiPrepare(actor){
+  if(!actor||actor.role!==ID)return;
+  actor.shPrisonerTotalDecode=Number(actor.shPrisonerTotalDecode)||0;
+  actor.shPrisonerYellowUnlocked=actor.shPrisonerTotalDecode>=150;
+  if(!active()){
+   const available=ciphers().filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y));
+   if(available.length>=3){state.mode=actor.shPrisonerYellowUnlocked?'yellow':'red';state.machines=state.mode==='yellow'?ciphers().slice():available.slice(0,3);state.owner=String(actor.id);state.dwell.clear();}
+  }
+ }
+ function aiPost(actor,dt){
+  if(!actor||actor.role!==ID)return;
+  updateSoulDecode(dt,actor);
+ }
+ function init(){
+  const runtime=root.SoulHuntCharacterRuntime;
+  if(runtime){
+   runtime.register('survivor',ID,'update',({dt})=>tickPlayer(Math.max(0,Number(dt)||0)));
+   runtime.register('survivor',ID,'render',()=>drawField());
+   runtime.register('survivor',ID,'aiPrepare',({context})=>aiPrepare(context?.actor));
+   runtime.register('survivor',ID,'aiPostUpdate',({dt,context})=>aiPost(context?.actor,Math.max(0,Number(dt)||0)));
+   runtime.registerControl('survivor',ID,'newSkill',openPanel);
+  }
+  const oldMoveSolid=root.moveSolid;if(oldMoveSolid&&!oldMoveSolid.__shPrisonerSpeed){
+   const wrapped=function(actor,dx,dy,speed,dt){return oldMoveSolid.call(this,actor,dx,dy,speed*speedMultiplier(actor),dt);};
+   wrapped.__shPrisonerSpeed=true;root.moveSolid=wrapped;
+  }
+  const oldMoveSmart=root.moveSmart;if(oldMoveSmart&&!oldMoveSmart.__shPrisonerSpeed){
+   const wrapped=function(actor,dx,dy,speed,dt){return oldMoveSmart.call(this,actor,dx,dy,speed*speedMultiplier(actor),dt);};
+   wrapped.__shPrisonerSpeed=true;root.moveSmart=wrapped;
+  }
+  const oldVault=root.beginWindowVault;if(oldVault)root.beginWindowVault=function(actor){const ok=oldVault.apply(this,arguments);if(ok&&isPrisoner(actor)&&actor.vaulting&&!actor.vaulting._shPrisonerSlow){actor.vaulting.duration*=4/3;actor.vaulting._shPrisonerSlow=true;}return ok;};
+  const oldPallet=root.beginSoulHuntPalletVault||root.beginPalletVault;
+  if(oldPallet){const wrapped=function(actor){const ok=oldPallet.apply(this,arguments);if(ok&&isPrisoner(actor)&&actor.palletVaulting&&!actor.palletVaulting._shPrisonerSlow){actor.palletVaulting.duration*=4/3;actor.palletVaulting._shPrisonerSlow=true;}return ok;};if(root.beginSoulHuntPalletVault)root.beginSoulHuntPalletVault=wrapped;else root.beginPalletVault=wrapped;}
+  const oldDecode=root.__shDecodeProgress;
+  if(oldDecode&&!oldDecode.__shPrisonerTrack){
+   const wrapped=function(actor,machine,amount,dt,isPlayer){
+    const before=Math.max(0,Number(machine?.p)||0),adjusted=actor!==S&&yellow()?amount*1.10:amount;
+    const result=oldDecode.call(this,actor,machine,adjusted,dt,isPlayer);
+    const delta=Math.max(0,Math.min(100,Number(result)||0)-before);
+    if(delta>0)trackProgress(actor,machine,delta);
+    return result;
+   };
+   wrapped.__shPrisonerTrack=true;root.__shDecodeProgress=wrapped;
+  }
+  const oldRate=root.playerDecodeRateMultiplier;
+  if(oldRate&&!oldRate.__shPrisonerYellow){
+   const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID&&yellow())return 1.10;return oldRate.apply(this,arguments);};
+   wrapped.__shPrisonerYellow=true;root.playerDecodeRateMultiplier=wrapped;
+  }
+  const oldAct=root.act;
+  if(oldAct&&!oldAct.__shPrisonerAct){
+   const wrapped=function(){
+    if(playerRole==='survivor'&&survivorVisual===ID&&S.soul){
+     const p=point(S),target=ciphers().filter(q=>!q.done&&q!==decodeMachine(S)&&Math.hypot(p.x-q.x,p.y-q.y)<75).sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+     if(target){S.shPrisonerSoulTarget=target;say('魂が暗号機 '+(ciphers().indexOf(target)+1)+' の解読を開始');return;}
+    }
+    return oldAct.apply(this,arguments);
+   };
+   wrapped.__shPrisonerAct=true;root.act=wrapped;
+  }
+  const skill=document.getElementById('skill');
+  if(skill&&playerRole==='survivor'&&survivorVisual===ID)skill.textContent='伝送回路';
+  const panel=ensurePanel();panel.style.display='none';
+  setInterval(()=>{
+   if(state!=='play'||playerRole!=='survivor'||survivorVisual!==ID){const p=document.getElementById('sh-prisoner-panel');if(p)p.style.display='none';return;}
+   const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
+   if(state.mode==='red'||state.mode==='blue')updateDwell(0);
+  },250);
+ }
+ root.__shPrisoner={state,openPanel,pointInTriangle,inField,speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})(window);
