@@ -165,6 +165,7 @@
    rate.innerHTML='累計解読：'+Math.floor(Number(S.shPrisonerTotalDecode)||0)+'%<br>伝送：'+mode+'<br>魂の解読：85%'+(S.shPrisonerSoulTarget?'（稼働中）':'');
   }
   const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
+  const panel=document.getElementById('sh-prisoner-panel');if(panel&&panel.style.display!=='none'){const progress=panel.querySelector('#sh-prisoner-progress'),yellowButton=panel.querySelector('[data-mode="yellow"]');if(progress)progress.textContent='解読 '+Math.floor(Number(S.shPrisonerTotalDecode)||0)+'%'+(S.shPrisonerYellowUnlocked?'・黄解放':'');if(yellowButton)yellowButton.disabled=!S.shPrisonerYellowUnlocked;}
  }
  function aiPrepare(actor){
   if(!actor||actor.role!==ID)return;
