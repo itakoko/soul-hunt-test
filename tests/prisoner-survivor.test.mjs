@@ -132,7 +132,8 @@ test("Prisoner panel keeps action buttons visible in landscape and preserves the
   assert.match(moduleSource,/position:sticky;bottom:0/);
   assert.match(moduleSource,/fieldState\[mode\+'Machines'\]=linked/);
   assert.doesNotMatch(moduleSource,/if\(fieldState\.machines\.length!==3\)return say\('暗号機の接続を確認できません'\)/);
-  assert.match(moduleSource,/width:min\(340px,92vw\);max-height:min\(70vh,520px\)/);\n  assert.match(moduleSource,/max-height:min\(70vh,520px\)!important/);
+  assert.match(moduleSource,/width:min\(340px,92vw\);max-height:min\(70vh,520px\)/);
+  assert.match(moduleSource,/max-height:min\(70vh,520px\)!important/);
   assert.match(index,/⚡ 囚人（ルカ・バルサー）/);
   assert.match(index,/赤・青の伝送：それぞれ暗号機3台を接続し同時展開可能/);
 });
