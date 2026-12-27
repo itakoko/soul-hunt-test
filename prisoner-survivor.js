@@ -31,7 +31,7 @@
   if(fieldState.mode==='blue'&&v===HN)return seconds>=12?.82:seconds>=7?.88:.92;
   return 1;
  };
- const decodeMachine=(v)=>v&&v.decodeTarget&&!v.decodeTarget.done?v.decodeTarget:null;
+ const decodeMachine=(v)=>{const target=v&&(v.decodeTarget||v.ai?.decodeTarget);return target&&!target.done?target:null;};
  function updateDwell(dt){
   if(fieldState.mode!=='red'&&fieldState.mode!=='blue'){fieldState.dwell.clear();return;}
   const actors=[...SURVIVORS(),HN];
@@ -167,6 +167,7 @@
   if(!actor||actor.role!==ID)return;
   actor.shPrisonerTotalDecode=Number(actor.shPrisonerTotalDecode)||0;
   actor.shPrisonerYellowUnlocked=actor.shPrisonerTotalDecode>=150;
+  if(fieldState.owner===String(actor.id)&&actor.shPrisonerYellowUnlocked&&fieldState.mode!=='yellow'){fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.dwell.clear();}
   if(!active()){
    const available=ciphers().filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y));
    if(available.length>=3){fieldState.mode=actor.shPrisonerYellowUnlocked?'yellow':'red';fieldState.machines=fieldState.mode==='yellow'?ciphers().slice():available.slice(0,3);fieldState.owner=String(actor.id);fieldState.dwell.clear();}
@@ -174,6 +175,11 @@
  }
  function aiPost(actor,dt){
   if(!actor||actor.role!==ID)return;
+  const bodyTarget=decodeMachine(actor);
+  if(actor.soul&&bodyTarget&&actor.ai?.mode==='decode'&&!actor.down&&!actor.carried&&Math.hypot(actor.x-bodyTarget.x,actor.y-bodyTarget.y)<82){
+   const amount=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*.90*dt;
+   const gained=addProgress(bodyTarget,amount,actor);if(gained)trackProgress(actor,bodyTarget,gained);
+  }
   updateSoulDecode(dt,actor);
  }
  function init(){
@@ -248,9 +254,9 @@
   if(skill&&playerRole==='survivor'&&survivorVisual===ID)skill.textContent='伝送回路';
   const panel=ensurePanel();panel.style.display='none';
   setInterval(()=>{
+   if(state==='play'&&(fieldState.mode==='red'||fieldState.mode==='blue'))updateDwell(.25);
    if(state!=='play'||playerRole!=='survivor'||survivorVisual!==ID){const p=document.getElementById('sh-prisoner-panel');if(p)p.style.display='none';return;}
    const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
-   if(fieldState.mode==='red'||fieldState.mode==='blue')updateDwell(.25);
   },250);
  }
  root.__shPrisoner={state:fieldState,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
