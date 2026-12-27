@@ -35,7 +35,8 @@ test("Prisoner transmission selection uses a clickable full-map canvas, not numb
   assert.match(moduleSource, /ctx\.lineWidth=8/);
   assert.match(moduleSource, /接続状態　/);
   assert.match(moduleSource, /position:sticky;bottom:0/);
-  assert.match(moduleSource, /max-height:25dvh/);
+  assert.match(moduleSource, /max-height:34dvh/);
+  assert.match(moduleSource, /width:100%!important/);
   assert.match(index, /⚡ 囚人（ルカ・バルサー）/);
   assert.match(moduleSource, /rgba\(216,75,85,\.22\)/);
   assert.match(moduleSource, /rgba\(77,145,229,\.22\)/);
