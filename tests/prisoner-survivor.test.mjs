@@ -28,7 +28,7 @@ test("Prisoner module exposes a single exclusive transmission mode", () => {
   assert.match(moduleSource, /fieldState\.mode!=='red'&&fieldState\.mode!=='blue'/);
 });
 
-test("triangle field, dwell tiers, transfer and cumulative decode work", () => {
+test("triangle field, dwell tiers, in-field teammate transfer and cumulative decode work", () => {
   const S = {id:"s1",role:"prisoner",x:5,y:5,soul:false,shPrisonerTotalDecode:0};
   const HN = {id:"hunter",x:2,y:2,soul:false};
   const cps = [{x:0,y:0,p:0},{x:10,y:0,p:0},{x:0,y:10,p:0},{x:20,y:20,p:0}];
@@ -47,7 +47,7 @@ test("triangle field, dwell tiers, transfer and cumulative decode work", () => {
   assert.equal(S.shPrisonerTotalDecode,10);
   assert.equal(cps[1].p,1.5);
   assert.equal(cps[2].p,1.5);
-  const teammate={id:"s2",role:"gambler",x:900,y:900};
+  const teammate={id:"s2",role:"gambler",x:4,y:4};
   api.trackProgress(teammate,cps[0],10);
   assert.equal(cps[1].p,3);
   assert.equal(cps[2].p,3);
