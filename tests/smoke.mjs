@@ -10,6 +10,10 @@ async function checkCosmeticsScreen() {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://jqbjklpujhpglsyqyoby.supabase.co/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+    id:"prisoner-smoke-account",clues:3508,owned:[],claimed:[]
+  })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-menu-cosmetics", { state: "visible", timeout: 8000 });
@@ -398,7 +402,7 @@ async function checkNewSurvivors() {
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
-  const ids = ["traveler", "helper", "magician", "collector", "offense", "knight"];
+  const ids = ["traveler", "helper", "magician", "collector", "offense", "knight", "prisoner"];
   for (const id of ids) {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
@@ -409,7 +413,7 @@ async function checkNewSurvivors() {
     await page.click("#sh-pick-" + id);
     await page.waitForFunction(characterId =>
       document.getElementById("survivorLore")?.innerText.includes(
-        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス",knight:"騎士"})[characterId]
+        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス",knight:"騎士",prisoner:"囚人"})[characterId]
       ), id);
 
     // Each newly added survivor must have its own selectable button-layout profile.
@@ -450,8 +454,8 @@ async function checkNewSurvivors() {
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) &&
-        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) &&
+      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(account.equipped?.survivorCharacter) &&
         owned.includes(account.equipped.survivorCharacter);
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
@@ -459,8 +463,8 @@ async function checkNewSurvivors() {
       .every(item => (item.account.inventory?.characters?.survivor || []).includes(item.entity?.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) ||
-        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) ||
+      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) ||
+        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(account.equipped?.survivorCharacter) ||
         !owned.includes(account.equipped?.survivorCharacter);
     }).slice(0, 8).map(account => ({
       id: account.id, clues: account.clueFragments, owned: account.inventory?.characters?.survivor,
@@ -470,7 +474,7 @@ async function checkNewSurvivors() {
       .filter(item => item.role === "survivor")
       .map(item => ({id:item.account?.id, role:item.entity?.role, owned:item.account?.inventory?.characters?.survivor}))
   }));
-  if (!state.lore.includes("騎士") || state.clues !== 0 ||
+  if (!state.lore.includes("囚人") || state.clues !== 0 ||
       state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
@@ -545,6 +549,98 @@ async function checkNewCharacterRuntime(id) {
   await page.close();
 }
 
+
+async function checkPrisonerSurvivor() {
+  const page = await browser.newPage({ viewport: { width: 900, height: 900 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://jqbjklpujhpglsyqyoby.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.locator("#sh-menu-demo").click();
+  await page.waitForSelector("#hunterSelect");
+  await page.locator("#roleSurvivor").evaluate(el => el.click());
+  await page.waitForSelector("#sh-pick-prisoner");
+  await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
+  await page.waitForFunction(() =>
+    document.getElementById("survivorLore")?.innerText.includes("囚人") ||
+    document.getElementById("sh-pick-prisoner")?.innerText.includes("選択"));
+  const alreadySelected = await page.evaluate(() =>
+    document.getElementById("survivorLore")?.innerText.includes("囚人"));
+  if (!alreadySelected) await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
+  await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("囚人"));
+  await page.locator("#pickFlab").evaluate(el => el.click());
+  await page.waitForFunction(() => state === "play" &&
+    window.SoulHuntCharacterRuntime?.getActive("survivor")?.id === "prisoner");
+  await page.waitForSelector("#skill");
+  await page.locator("#skill").evaluate(el => el.click());
+  await page.waitForSelector("#sh-prisoner-panel", { state: "visible" });
+  await page.locator('[data-mode="red"]').click();
+  for (const id of [0, 1, 2]) {
+    await page.locator("#sh-prisoner-machines [data-cipher=\"" + id + "\"]").click();
+  }
+  await page.locator("#sh-prisoner-activate").click();
+  const red = await page.evaluate(() => {
+    const p = window.__shPrisoner;
+    const c = cps.slice(0, 3);
+    const center = {x:(c[0].x+c[1].x+c[2].x)/3,y:(c[0].y+c[1].y+c[2].y)/3};
+    S.x=center.x;S.y=center.y;S.sx=center.x;S.sy=center.y;
+    p.updateDwell(0);
+    const immediate=p.speedMultiplier(S);
+    p.updateDwell(7);
+    const seven=p.speedMultiplier(S);
+    p.updateDwell(5);
+    const twelve=p.speedMultiplier(S);
+    p.trackProgress(S,c[0],10);
+    return {mode:p.state.mode,machines:p.state.machines.length,immediate,seven,twelve,bonus:[c[1].p,c[2].p],total:S.shPrisonerTotalDecode};
+  });
+  if (red.mode !== "red" || red.machines !== 3 ||
+      Math.abs(red.immediate-1.04)>.001 || Math.abs(red.seven-1.08)>.001 ||
+      Math.abs(red.twelve-1.13)>.001 || red.bonus.some(v => Math.abs(v-1.5)>.001) ||
+      red.total < 10) {
+    throw new Error("Prisoner red transmission failed: " + JSON.stringify(red));
+  }
+  await page.locator("#skill").evaluate(el => el.click());
+  await page.locator('[data-mode="blue"]').click();
+  for (const id of [0, 1, 2]) {
+    await page.locator("#sh-prisoner-machines [data-cipher=\"" + id + "\"]").click();
+  }
+  await page.locator("#sh-prisoner-activate").click();
+  const blue = await page.evaluate(() => {
+    const p=window.__shPrisoner,H=HN,c=cps.slice(0,3);
+    H.x=(c[0].x+c[1].x+c[2].x)/3;H.y=(c[0].y+c[1].y+c[2].y)/3;
+    p.updateDwell(0);p.updateDwell(7);const seven=p.speedMultiplier(H);
+    p.updateDwell(5);return {mode:p.state.mode,seven,twelve:p.speedMultiplier(H)};
+  });
+  if (blue.mode !== "blue" || Math.abs(blue.seven-.88)>.001 || Math.abs(blue.twelve-.82)>.001) {
+    throw new Error("Prisoner blue transmission failed: " + JSON.stringify(blue));
+  }
+  await page.locator("#skill").evaluate(el => el.click());
+  await page.evaluate(() => { S.shPrisonerTotalDecode=150;S.shPrisonerYellowUnlocked=true; });
+  await page.waitForFunction(() => !document.querySelector('[data-mode="yellow"]')?.disabled);
+  await page.locator('[data-mode="yellow"]').click();
+  await page.locator("#sh-prisoner-activate").click();
+  const yellow = await page.evaluate(() => {
+    const p=window.__shPrisoner,target=cps[4];
+    S.decodeTarget=cps[0];S.soul=true;S.sx=target.x;S.sy=target.y;S.shPrisonerSoulTarget=null;
+    p.updateSoulDecode(1,S);
+    const soulProgress=target.p;
+    const before=S.shPrisonerTotalDecode;
+    const bodyProgress=window.__shDecodeProgress(S,cps[0],1,0,true);
+    return {mode:p.state.mode,machines:p.state.machines.length,rate:playerDecodeRateMultiplier(),
+      soulProgress,total:S.shPrisonerTotalDecode,bodyProgress,before,unlocked:S.shPrisonerYellowUnlocked};
+  });
+  if (yellow.mode !== "yellow" || yellow.machines !== 15 ||
+      Math.abs(yellow.rate-1.1)>.001 || yellow.soulProgress <= 0 ||
+      yellow.total <= yellow.before || yellow.bodyProgress <= 0 ||
+      !yellow.unlocked) {
+    throw new Error("Prisoner yellow transmission or split-soul decoding failed: " + JSON.stringify(yellow));
+  }
+  if (errors.length) throw new Error("Prisoner browser errors: " + errors.join("; "));
+  await page.close();
+}
 
 async function checkLegacyCharacterScopes() {
   const survivorIds = ["itako", "gambler", "doctor", "mercenary"];
@@ -1477,7 +1573,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261226-trial-hunter-choice-3")) {
+        !result.aiScriptVersion.includes("v=20261227-prisoner-1")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
@@ -1661,6 +1757,7 @@ try {
   await checkRole("hunter");
   await checkHomeCharacterShop();
   await checkKnightSurvivor();
+  await checkPrisonerSurvivor();
   await checkNewSurvivors();
   await checkLegacyCharacterScopes();
   await checkAIMovementAndCarry();
@@ -1678,6 +1775,7 @@ try {
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
   console.log("PASS: Knight survivor controls, combo resource, whetstone, encyclopedia and story archive.");
+  console.log("PASS: Prisoner red/blue/yellow transmissions, triangle dwell tiers, 15% transfer, and independent soul decoding.");
   console.log("PASS: six new survivors, 3,508-clue purchase, AI purchases, and match start.");
   console.log("PASS: Idora player/AI match integration, walls, control switching, and follower attack.");
   console.log("PASS: each new survivor starts a match and activates its ability/status without browser errors.");
