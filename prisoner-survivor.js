@@ -84,7 +84,8 @@
   if(target.p>=100){target.p=100;target.done=true;actor.shPrisonerSoulTarget=null;}
  }
  function drawField(){
-  if(state!=='play'||!active()||!window.soulHuntCameraState)return;
+  const prisonerPresent=(playerRole==='survivor'&&survivorVisual===ID)||SURVIVORS().some(v=>v.role===ID);
+  if(state!=='play'||!window.soulHuntCameraState||(!active()&&!prisonerPresent))return;
   const cs=window.soulHuntCameraState;
   x.save();
   try{
@@ -106,6 +107,12 @@
     const affected=fieldState.mode==='red'?SURVIVORS():[HN];
     affected.forEach(v=>{const p=point(v);if(!inField(p))return;const seconds=dwellFor(v),tier=seconds>=12?2:seconds>=7?1:0;x.save();x.globalAlpha=.35+tier*.18;x.strokeStyle=color;x.lineWidth=2+tier*2;x.beginPath();x.arc(p.x,p.y,30+tier*7,0,Math.PI*2);x.stroke();x.restore();});
    }
+   const actors=Array.from(new Set([S,...SURVIVORS()])).filter(v=>isPrisoner(v)&&!v.down&&!v.carried);
+   actors.forEach(v=>{
+    const bodyTarget=decodeMachine(v);
+    if(bodyTarget){x.save();x.strokeStyle='rgba(208,151,82,.78)';x.lineWidth=2;x.setLineDash([5,6]);x.shadowColor='#c58b55';x.shadowBlur=5;x.beginPath();x.moveTo(bodyTarget.x,bodyTarget.y);x.lineTo(v.x,v.y);x.stroke();x.restore();}
+    if(v.soul&&v.shPrisonerSoulTarget&&!v.shPrisonerSoulTarget.done){const p=point(v),target=v.shPrisonerSoulTarget;x.save();x.strokeStyle='rgba(233,187,105,.9)';x.lineWidth=2;x.setLineDash([3,5]);x.beginPath();x.moveTo(target.x,target.y);x.lineTo(p.x,p.y);x.stroke();x.restore();}
+   });
   }finally{x.restore();}
  }
  function ensurePanel(){
@@ -190,7 +197,6 @@
   const runtime=root.SoulHuntCharacterRuntime;
   if(runtime){
    runtime.register('survivor',ID,'update',({dt})=>tickPlayer(Math.max(0,Number(dt)||0)));
-   runtime.register('survivor',ID,'render',()=>drawField());
    runtime.register('survivor',ID,'aiPrepare',({context})=>aiPrepare(context?.actor));
    runtime.register('survivor',ID,'aiPostUpdate',({dt,context})=>aiPost(context?.actor,Math.max(0,Number(dt)||0)));
    runtime.registerControl('survivor',ID,'newSkill',openPanel);
@@ -236,6 +242,7 @@
    };
    wrapped.__shPrisonerAct=true;root.act=wrapped;
   }
+  const oldGameDraw=root.draw;if(oldGameDraw&&!oldGameDraw.__shPrisonerOverlay){const wrapped=function(){const result=oldGameDraw.apply(this,arguments);drawField();return result;};wrapped.__shPrisonerOverlay=true;root.draw=wrapped;}
   const oldCharacterDraw=root.drawSurvivorCharacter;
   if(oldCharacterDraw&&!oldCharacterDraw.__shPrisonerArt){
    const drawPrisoner=function(v,px,py,scale=1){
