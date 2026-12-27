@@ -223,6 +223,24 @@
    };
    wrapped.__shPrisonerAct=true;root.act=wrapped;
   }
+  const oldCharacterDraw=root.drawSurvivorCharacter;
+  if(oldCharacterDraw&&!oldCharacterDraw.__shPrisonerArt){
+   const drawPrisoner=function(v,px,py,scale=1){
+    x.save();x.translate(px,py);x.scale(scale,scale);x.lineJoin='round';
+    x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(0,42,23,6,0,0,Math.PI*2);x.fill();
+    x.fillStyle='#34343a';x.fillRect(-15,13,12,29);x.fillRect(4,13,12,29);
+    x.fillStyle='#8a765f';x.beginPath();x.moveTo(-13,-15);x.lineTo(-22,12);x.lineTo(-17,39);x.lineTo(17,39);x.lineTo(22,12);x.lineTo(13,-15);x.closePath();x.fill();
+    x.strokeStyle='#c69a62';x.lineWidth=2;x.beginPath();x.moveTo(-10,-9);x.lineTo(10,-9);x.moveTo(-8,-1);x.lineTo(8,-1);x.stroke();
+    x.fillStyle='#d5b79a';x.beginPath();x.arc(0,-25,12,0,Math.PI*2);x.fill();
+    x.fillStyle='#3b332e';x.beginPath();x.arc(0,-29,13,Math.PI,Math.PI*2);x.lineTo(12,-22);x.lineTo(-12,-22);x.fill();
+    x.strokeStyle='#b87943';x.lineWidth=3;x.beginPath();x.moveTo(-18,-7);x.lineTo(-27,28);x.moveTo(17,-7);x.lineTo(27,28);x.stroke();
+    x.strokeStyle='#d5a45f';x.lineWidth=2;x.beginPath();x.arc(-22,31,6,0,Math.PI*2);x.arc(22,31,6,0,Math.PI*2);x.stroke();
+    x.strokeStyle='#d79c4c';x.lineWidth=2;x.beginPath();x.moveTo(16,-3);x.bezierCurveTo(35,-14,31,12,20,19);x.stroke();
+    x.fillStyle='#b67a43';x.fillRect(17,13,8,7);x.restore();
+   };
+   const wrapped=function(v,px,py,scale){if(isPrisoner(v))return drawPrisoner(v,px,py,scale);return oldCharacterDraw.apply(this,arguments);};
+   wrapped.__shPrisonerArt=true;root.drawSurvivorCharacter=wrapped;
+  }
   const skill=document.getElementById('skill');
   if(skill&&playerRole==='survivor'&&survivorVisual===ID)skill.textContent='伝送回路';
   const panel=ensurePanel();panel.style.display='none';
@@ -234,5 +252,6 @@
  }
  root.__shPrisoner={state:fieldState,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
  root.__shPrisonerMoveMultiplier=(actor,p)=>speedMultiplier(actor,p);
+ root.__shPrisonerYellowActive=yellow;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window);
