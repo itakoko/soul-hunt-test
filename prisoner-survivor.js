@@ -50,8 +50,6 @@
  }
  function transfer(actor,machine,delta){
   if(!delta||!['red','blue'].includes(fieldState.mode)||!fieldState.machines.includes(machine))return;
-  const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);
-  if(!inField(actorPoint))return;
   for(const target of fieldState.machines){
    if(target===machine||target.done)continue;
    addProgress(target,delta*.15,actor);
