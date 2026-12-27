@@ -7178,7 +7178,7 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if((isPlayer&&playerRole==='survivor'&&survivorVisual==='dopagagi')||actor.role==='dopagagi')return Math.min(100,current+(Number(amount)||0));
   if(isPlayer){
    if(active&&active.actor===actor&&active.machine===machine){
-    if(actor.decodeTarget!==machine||(actor.soul&&!(actor===S&&playerRole==='survivor'&&survivorVisual==='prisoner'))||actor.down||(Math.hypot(input.x,input.y)>.08&&!(actor===S&&playerRole==='survivor'&&survivorVisual==='prisoner'&&actor.soul)){hide();actor._shDecodeCheckPending=false;actor._shDecodeCheckNext=now()+7000;}
+    if(actor.decodeTarget!==machine||(actor.soul&&!(actor===S&&playerRole==='survivor'&&survivorVisual==='prisoner'))||actor.down||(Math.hypot(input.x,input.y)>.08&&!(actor===S&&playerRole==='survivor'&&survivorVisual==='prisoner'&&actor.soul))){hide();actor._shDecodeCheckPending=false;actor._shDecodeCheckNext=now()+7000;}
     else{const left=Math.max(0,3500-(now()-active.started));timeLabel.textContent='制限時間 '+(left/1000).toFixed(1)+'秒';if(left<=0)resolve(false);return current;}
    }
    if(!actor._shDecodeCheckNext)actor._shDecodeCheckNext=now()+9000+Math.random()*7000;
