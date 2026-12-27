@@ -28,6 +28,17 @@ test("Prisoner module exposes a single exclusive transmission mode", () => {
   assert.match(moduleSource, /fieldState\.mode!=='red'&&fieldState\.mode!=='blue'/);
 });
 
+test("Prisoner transmission selection uses a clickable full-map canvas, not numbered cipher buttons", () => {
+  assert.match(moduleSource, /id="sh-prisoner-map" width="960" height="600"/);
+  assert.match(moduleSource, /マップ上の暗号機をタップして選択/);
+  assert.match(moduleSource, /querySelector\('#sh-prisoner-map'\)\.addEventListener\('click'/);
+  assert.match(moduleSource, /ctx\.lineWidth=8/);
+  assert.match(moduleSource, /rgba\(216,75,85,\.22\)/);
+  assert.match(moduleSource, /rgba\(77,145,229,\.22\)/);
+  assert.doesNotMatch(moduleSource, /暗号機 '\+\(i\+1\)/);
+  assert.match(moduleSource, /x\.lineWidth=9;x\.setLineDash\(\[\]\)/);
+});
+
 test("triangle field, dwell tiers, in-field teammate transfer and cumulative decode work", () => {
   const S = {id:"s1",role:"prisoner",x:5,y:5,soul:false,shPrisonerTotalDecode:0};
   const HN = {id:"hunter",x:2,y:2,soul:false};

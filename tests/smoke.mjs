@@ -578,9 +578,15 @@ async function checkPrisonerSurvivor() {
   await page.locator("#skill").evaluate(el => el.click());
   await page.waitForSelector("#sh-prisoner-panel", { state: "visible" });
   await page.locator('[data-mode="red"]').click();
+  await page.waitForSelector("#sh-prisoner-map");
   for (const id of [0, 1, 2]) {
-    await page.locator("#sh-prisoner-machines [data-cipher=\"" + id + "\"]").click();
+    await page.locator("#sh-prisoner-map").evaluate((canvas, cipherId) => {
+      const q=cps[cipherId],rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:rect.left+q.x/M.w*rect.width,clientY:rect.top+q.y/M.h*rect.height}));
+    }, id);
   }
+  const selectedRed=await page.locator("#sh-prisoner-selection-count").innerText();
+  if(selectedRed!=="選択 3 / 3")throw new Error("Prisoner map selection did not select three ciphers: "+selectedRed);
   await page.locator("#sh-prisoner-activate").click();
   const red = await page.evaluate(() => {
     const p = window.__shPrisoner;
@@ -605,8 +611,13 @@ async function checkPrisonerSurvivor() {
   await page.locator("#skill").evaluate(el => el.click());
   await page.locator('[data-mode="blue"]').click();
   for (const id of [0, 1, 2]) {
-    await page.locator("#sh-prisoner-machines [data-cipher=\"" + id + "\"]").click();
+    await page.locator("#sh-prisoner-map").evaluate((canvas, cipherId) => {
+      const q=cps[cipherId],rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new MouseEvent("click",{bubbles:true,clientX:rect.left+q.x/M.w*rect.width,clientY:rect.top+q.y/M.h*rect.height}));
+    }, id);
   }
+  const selectedBlue=await page.locator("#sh-prisoner-selection-count").innerText();
+  if(selectedBlue!=="選択 3 / 3")throw new Error("Prisoner map selection did not select three ciphers for blue: "+selectedBlue);
   await page.locator("#sh-prisoner-activate").click();
   const blue = await page.evaluate(() => {
     const p=window.__shPrisoner,H=HN,c=cps.slice(0,3);
