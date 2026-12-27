@@ -622,7 +622,7 @@ async function checkPrisonerSurvivor() {
   if(selectedBlue!=="選択 3 / 3")throw new Error("Prisoner map selection did not select three ciphers for blue: "+selectedBlue);
   await page.locator("#sh-prisoner-activate").click();
   const blue = await page.evaluate(() => {
-    const p=window.__shPrisoner,H=HN,c=cps.slice(0,3);
+    const p=window.__shPrisoner,H=HN,c=cps.slice(3,6);
     H.x=(c[0].x+c[1].x+c[2].x)/3;H.y=(c[0].y+c[1].y+c[2].y)/3;
     p.updateDwell(0);p.updateDwell(7);const seven=p.speedMultiplier(H);
     p.updateDwell(5);return {mode:p.state.mode,machines:p.state.blueMachines.length,redMachines:p.state.redMachines.length,seven,twelve:p.speedMultiplier(H)};
