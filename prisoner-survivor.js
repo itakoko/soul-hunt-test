@@ -177,7 +177,7 @@
   if(!actor||actor.role!==ID)return;
   const bodyTarget=decodeMachine(actor);
   if(actor.soul&&bodyTarget&&actor.ai?.mode==='decode'&&!actor.down&&!actor.carried&&Math.hypot(actor.x-bodyTarget.x,actor.y-bodyTarget.y)<82){
-   const amount=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*.90*dt;
+   const amount=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*(yellow()?1.10:.90)*dt;
    const gained=addProgress(bodyTarget,amount,actor);if(gained)trackProgress(actor,bodyTarget,gained);
   }
   updateSoulDecode(dt,actor);
