@@ -564,8 +564,12 @@ async function checkPrisonerSurvivor() {
   await page.locator("#roleSurvivor").evaluate(el => el.click());
   await page.waitForSelector("#sh-pick-prisoner");
   await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
-  await page.waitForFunction(() => document.getElementById("sh-pick-prisoner")?.innerText.includes("選択"));
-  await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
+  await page.waitForFunction(() =>
+    document.getElementById("survivorLore")?.innerText.includes("囚人") ||
+    document.getElementById("sh-pick-prisoner")?.innerText.includes("選択"));
+  const alreadySelected = await page.evaluate(() =>
+    document.getElementById("survivorLore")?.innerText.includes("囚人"));
+  if (!alreadySelected) await page.locator("#sh-pick-prisoner").evaluate(el => el.click());
   await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("囚人"));
   await page.locator("#pickFlab").evaluate(el => el.click());
   await page.waitForFunction(() => state === "play" &&
