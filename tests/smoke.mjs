@@ -398,7 +398,7 @@ async function checkNewSurvivors() {
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
-  const ids = ["traveler", "helper", "magician", "collector", "offense", "knight"];
+  const ids = ["traveler", "helper", "magician", "collector", "offense", "knight", "prisoner"];
   for (const id of ids) {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
@@ -409,7 +409,7 @@ async function checkNewSurvivors() {
     await page.click("#sh-pick-" + id);
     await page.waitForFunction(characterId =>
       document.getElementById("survivorLore")?.innerText.includes(
-        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス",knight:"騎士"})[characterId]
+        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス",knight:"騎士",prisoner:"囚人"})[characterId]
       ), id);
 
     // Each newly added survivor must have its own selectable button-layout profile.
