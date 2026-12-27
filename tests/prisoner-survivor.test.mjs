@@ -31,7 +31,7 @@ test("Prisoner module exposes a single exclusive transmission mode", () => {
 test("Prisoner transmission selection uses a clickable full-map canvas, not numbered cipher buttons", () => {
   assert.match(moduleSource, /id="sh-prisoner-map" width="960" height="600"/);
   assert.match(moduleSource, /マップ上の暗号機をタップして選択/);
-  assert.match(moduleSource, /canvas\.addEventListener\('click'/);
+  assert.match(moduleSource, /querySelector\('#sh-prisoner-map'\)\.addEventListener\('click'/);
   assert.match(moduleSource, /ctx\.lineWidth=8/);
   assert.match(moduleSource, /rgba\(216,75,85,\.22\)/);
   assert.match(moduleSource, /rgba\(77,145,229,\.22\)/);
