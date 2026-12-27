@@ -16,7 +16,7 @@ const aiAccounts = await readFile(new URL('../ai-accounts.js', import.meta.url),
 const survivor = await readFile(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('home menu exposes a dedicated cosmetics screen with all equipment categories', () => {
-  assert.ok(index.includes('cosmetics.js?v=20261226-r-outfits-8'));
+  assert.ok(index.includes('cosmetics.js?v=20261227-preview-isolation-1'));
   assert.match(cosmetics, /id='sh-menu-cosmetics'/);
   for (const slot of ['outfit','accessory','pet','carryItem']) assert.ok(cosmetics.includes("['"+slot+"'"));
   assert.match(cosmetics, /id=[\"']sh-cosmetics-character[\"']/);
@@ -119,4 +119,11 @@ test('restored outfit rendering keeps the original character sprite and rarity m
   assert.match(rarityMigration, /check \(rarity in \('R','SR','SSR','UR'\)\)/);
   assert.match(rarityMigration, /when slot='outfit' and price_shards=120 then 'R'/);
   assert.match(rarityMigration, /'rarity',c\.rarity/);
+});
+
+
+test('a single character outfit preview failure cannot abort the wardrobe inventory render', () => {
+  assert.match(cosmetics, /outfit preview failed:/);
+  assert.match(cosmetics, /drawn!==false/);
+  assert.match(cosmetics, /catch\(e\)\{\s*console\.warn\('\[SOUL HUNT\] outfit preview failed:/);
 });
