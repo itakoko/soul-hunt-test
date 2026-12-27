@@ -90,11 +90,12 @@
   try{
    x.translate(W/2,H/2);x.scale(cs.zoom,cs.zoom);x.translate(-(cs.cx+W/cs.zoom/2),-(cs.cy+H/cs.zoom/2));
    if(fieldState.mode==='yellow'){
-    const nodes=ciphers().filter(q=>!q.done);
-    x.save();x.strokeStyle='rgba(245,199,75,.42)';x.lineWidth=5;x.shadowColor='#f3ca56';x.shadowBlur=12;
-    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){x.beginPath();x.moveTo(nodes[i].x,nodes[i].y);x.lineTo(nodes[j].x,nodes[j].y);x.stroke();}
+    const nodes=ciphers(),center=nodes.reduce((p,q)=>({x:p.x+q.x/nodes.length,y:p.y+q.y/nodes.length}),{x:0,y:0});
+    x.save();x.strokeStyle='rgba(245,199,75,.48)';x.lineWidth=4;x.shadowColor='#f3ca56';x.shadowBlur=12;
+    nodes.forEach(q=>{x.beginPath();x.moveTo(q.x,q.y);x.lineTo(center.x,center.y);x.stroke();});
     x.restore();
     nodes.forEach(q=>{x.save();x.strokeStyle='#f6d56c';x.lineWidth=3;x.beginPath();x.arc(q.x,q.y,25,0,Math.PI*2);x.stroke();x.fillStyle='#ffe38a';x.font='bold 12px sans-serif';x.fillText('端子',q.x-13,q.y-31);x.restore();});
+    SURVIVORS().filter(v=>v.soul&&!v.down).forEach(v=>{const p=point(v);x.save();x.translate(p.x+19,p.y-20);x.strokeStyle='#ffe18a';x.fillStyle='rgba(255,220,105,.2)';x.lineWidth=2;x.beginPath();x.arc(0,0,9,0,Math.PI*2);x.fill();x.stroke();x.beginPath();x.moveTo(-5,0);x.lineTo(5,0);x.moveTo(0,-5);x.lineTo(0,5);x.stroke();x.restore();});
    }else if(fieldState.machines.length===3){
     const [a,b,c]=fieldState.machines, color=COLORS[fieldState.mode]||'#fff';
     x.save();x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.lineTo(c.x,c.y);x.closePath();
@@ -102,6 +103,8 @@
     x.strokeStyle=color;x.globalAlpha=.55;x.lineWidth=4;x.setLineDash([12,9]);x.stroke();x.setLineDash([]);
     [a,b,c].forEach((q,i)=>{x.globalAlpha=.9;x.fillStyle=color;x.beginPath();x.arc(q.x,q.y,7,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.font='bold 12px sans-serif';x.fillText(String(i+1),q.x+10,q.y-10);});
     x.restore();
+    const affected=fieldState.mode==='red'?SURVIVORS():[HN];
+    affected.forEach(v=>{const p=point(v);if(!inField(p))return;const seconds=dwellFor(v),tier=seconds>=12?2:seconds>=7?1:0;x.save();x.globalAlpha=.35+tier*.18;x.strokeStyle=color;x.lineWidth=2+tier*2;x.beginPath();x.arc(p.x,p.y,30+tier*7,0,Math.PI*2);x.stroke();x.restore();});
    }
   }finally{x.restore();}
  }
