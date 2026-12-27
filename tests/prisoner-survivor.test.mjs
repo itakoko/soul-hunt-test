@@ -132,7 +132,7 @@ test("Prisoner panel keeps action buttons visible in landscape and preserves the
   assert.match(moduleSource,/position:sticky;bottom:0/);
   assert.match(moduleSource,/fieldState\[mode\+'Machines'\]=linked/);
   assert.doesNotMatch(moduleSource,/if\(fieldState\.machines\.length!==3\)return say\('暗号機の接続を確認できません'\)/);
-  assert.match(moduleSource,/max-height:calc\(100dvh - 6px\)!important/);
+  assert.match(moduleSource,/width:min\(340px,92vw\);max-height:min\(70vh,520px\)/);\n  assert.match(moduleSource,/max-height:min\(70vh,520px\)!important/);
   assert.match(index,/⚡ 囚人（ルカ・バルサー）/);
   assert.match(index,/赤・青の伝送：それぞれ暗号機3台を接続し同時展開可能/);
 });
@@ -144,4 +144,13 @@ test("Prisoner action progress HUD shows the soul gauge directly after the body 
   assert.match(index,/entries\.push\(\{name:'魂の解読'/);
   assert.match(index,/prisonerSoulActive\|\|d\(S,S\.decodeTarget\)<75/);
   assert.match(index,/soulRate=\.85/);
+});
+
+
+test("Prisoner restores the original compact transmission panel and exposes a dedicated soul decode button", () => {
+  assert.match(moduleSource,/top:calc\(72px \+ env\(safe-area-inset-top\)\);[^']*width:min\(340px,92vw\);max-height:min\(70vh,520px\)/);
+  assert.match(moduleSource,/id='sh-prisoner-soul-decode'/);
+  assert.match(moduleSource,/textContent='魂で解読'/);
+  assert.match(moduleSource,/S\.shPrisonerSoulTarget=target/);
+  assert.match(moduleSource,/soulDecodeButton\.style\.display=S\.soul\?'block':'none'/);
 });
