@@ -250,7 +250,7 @@
   setInterval(()=>{
    if(state!=='play'||playerRole!=='survivor'||survivorVisual!==ID){const p=document.getElementById('sh-prisoner-panel');if(p)p.style.display='none';return;}
    const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
-   if(fieldState.mode==='red'||fieldState.mode==='blue')updateDwell(0);
+   if(fieldState.mode==='red'||fieldState.mode==='blue')updateDwell(.25);
   },250);
  }
  root.__shPrisoner={state:fieldState,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
