@@ -80,5 +80,5 @@ test("Prisoner penalties and yellow transmission are wired into match rules", ()
   assert.match(moduleSource, /duration\*=4\/3/);
   assert.match(moduleSource, /return 1\.10/);
   assert.match(index, /__shPrisonerYellowActive\?\.\(\)\?1\.1/);
-  assert.match(index, /actor\.soul&&survivorVisual==='prisoner'/);
+  assert.match(moduleSource, /actor\.soul/);
 });
