@@ -174,7 +174,7 @@
   updateSoulDecode(dt,S);
   const rate=document.getElementById('sh-new-status');
   if(rate&&rate.style.display!=='none'){
-   const mode=fieldState.mode?({red:'赤',blue:'青',yellow:'黄'}[fieldState.mode]):'未展開';
+   const mode=yellow()?'黄':[fieldState.redMachines.length===3?'赤':'',fieldState.blueMachines.length===3?'青':''].filter(Boolean).join('＋')||'未展開';
    rate.innerHTML='累計解読：'+Math.floor(Number(S.shPrisonerTotalDecode)||0)+'%<br>伝送：'+mode+'<br>魂の解読：85%'+(S.shPrisonerSoulTarget?'（稼働中）':'');
   }
   const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
@@ -184,10 +184,10 @@
   if(!actor||actor.role!==ID)return;
   actor.shPrisonerTotalDecode=Number(actor.shPrisonerTotalDecode)||0;
   actor.shPrisonerYellowUnlocked=actor.shPrisonerTotalDecode>=150;
-  if(fieldState.owner===String(actor.id)&&actor.shPrisonerYellowUnlocked&&fieldState.mode!=='yellow'){fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.dwell.clear();}
+  if(fieldState.owner===String(actor.id)&&actor.shPrisonerYellowUnlocked&&fieldState.mode!=='yellow'&&fieldState.redMachines.length!==3&&fieldState.blueMachines.length!==3){fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.dwell.clear();}
   if(!active()){
    const available=ciphers().filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y));
-   if(available.length>=3){fieldState.mode=actor.shPrisonerYellowUnlocked?'yellow':'red';fieldState.machines=fieldState.mode==='yellow'?ciphers().slice():available.slice(0,3);fieldState.owner=String(actor.id);fieldState.dwell.clear();}
+   if(available.length>=3){if(actor.shPrisonerYellowUnlocked){fieldState.mode='yellow';fieldState.machines=ciphers().slice();}else{fieldState.mode=null;fieldState.redMachines=available.slice(0,3);}fieldState.owner=String(actor.id);fieldState.dwell.clear();}
   }
  }
  function aiPost(actor,dt){
