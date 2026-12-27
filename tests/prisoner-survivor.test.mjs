@@ -47,6 +47,10 @@ test("triangle field, dwell tiers, transfer and cumulative decode work", () => {
   assert.equal(S.shPrisonerTotalDecode,10);
   assert.equal(cps[1].p,1.5);
   assert.equal(cps[2].p,1.5);
+  const teammate={id:"s2",role:"gambler",x:900,y:900};
+  api.trackProgress(teammate,cps[0],10);
+  assert.equal(cps[1].p,3);
+  assert.equal(cps[2].p,3);
   api.state.dwell.set("s1",{inside:true,seconds:12});
   assert.equal(api.speedMultiplier(S),1.13);
   api.state.mode="blue";
