@@ -4346,7 +4346,7 @@ function smartWindowVault(actor){
  if(across<=96&&Math.abs(along)<=45){
   const dest=horizontal?{x:actor.x,y:cy-Math.sign(side)*78}:{x:cx-Math.sign(side)*78,y:actor.y};
   if(dest.x<24||dest.x>M.w-24||dest.y<24||dest.y>M.h-24||block(dest.x,dest.y,actor))return false;
-  actor.vaulting={sx:actor.x,sy:actor.y,ex:dest.x,ey:dest.y,elapsed:0,duration:.82,arc:0,window:w};
+  actor.vaulting={sx:actor.x,sy:actor.y,ex:dest.x,ey:dest.y,elapsed:0,duration:window.__shSurvivorOperationDuration?window.__shSurvivorOperationDuration(actor,'window',.82):.82,arc:0,window:w};
   actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;
   lastWindowUse.set(actor,{window:w,until:now+13});
   w._aiChaseCooldown=now+4;
@@ -7294,3 +7294,70 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 <script src="outfit-art.js?v=20261226-r-outfits-13"></script>
 <script src="cosmetics.js?v=20261226-r-outfits-8"></script>
 <script src="currency-missions.js?v=20261226-1"></script>
+<script id="soul-hunt-survivor-operation-speed-v1">
+(function(){
+ 'use strict';
+ if(window.__shSurvivorOperationSpeedV1)return;
+ window.__shSurvivorOperationSpeedV1=true;
+ const speedTable=Object.freeze({
+  traveler:Object.freeze({board:1.20,window:1.20}),
+  farmer:Object.freeze({board:1.10,window:0.90}),
+  dopagagi:Object.freeze({board:0.85,window:0.85}),
+  prisoner:Object.freeze({board:0.75,window:0.75})
+ });
+ function characterId(actor){
+  if(!actor)return '';
+  if(typeof S!=='undefined'&&actor===S&&typeof playerRole!=='undefined'&&playerRole==='survivor')return String(survivorVisual||'');
+  return String(actor.role||actor.characterId||actor.charId||'');
+ }
+ function speed(actor,kind){
+  const id=characterId(actor),entry=speedTable[id];
+  return entry&&Number.isFinite(entry[kind])?entry[kind]:1;
+ }
+ function duration(actor,kind,base){return Math.max(.2,(Number(base)||0)/speed(actor,kind));}
+ window.__shSurvivorOperationSpeed=(actor,kind)=>speed(actor,kind);
+ window.__shSurvivorOperationDuration=duration;
+ window.__shSurvivorOperationSpeedTable=speedTable;
+ const oldWindow=window.beginWindowVault;
+ if(typeof oldWindow==='function'&&!oldWindow.__shOperationSpeedWrapped){
+  const wrapped=function(actor){
+   const ok=oldWindow.apply(this,arguments);
+   if(ok&&actor&&actor.vaulting){
+    const rank=window.__shGetPersonalityRank?.('survivor','left_0',actor)||0;
+    const defenseBonus=Number(actor.hp)===1?([0,.06,.09,.12][rank]||0):0;
+    actor.vaulting.duration=Math.max(.2,.82*(1-defenseBonus)/speed(actor,'window'));
+   }
+   return ok;
+  };
+  wrapped.__shOperationSpeedWrapped=true;
+  window.beginWindowVault=wrapped;
+ }
+ const oldPalletVault=window.beginSoulHuntPalletVault;
+ if(typeof oldPalletVault==='function'&&!oldPalletVault.__shOperationSpeedWrapped){
+  const wrapped=function(actor){
+   const ok=oldPalletVault.apply(this,arguments);
+   if(ok&&actor&&actor.palletVaulting){
+    const rank=window.__shGetPersonalityRank?.('survivor','left_2',actor)||0;
+    actor.palletVaulting.duration=Math.max(.2,.72*(1-.035*rank)/speed(actor,'board'));
+   }
+   return ok;
+  };
+  wrapped.__shOperationSpeedWrapped=true;
+  window.beginSoulHuntPalletVault=wrapped;
+ }
+ const oldDrop=window.dropSoulHuntPallet;
+ if(typeof oldDrop==='function'&&!oldDrop.__shOperationSpeedWrapped){
+  const wrapped=function(board,actor){
+   const ok=oldDrop.apply(this,arguments);
+   if(ok){
+    const operationSpeed=speed(actor,'board');
+    if(board)board._shFallSpeed=operationSpeed;
+    if(actor)actor.palletDropLock=.42/operationSpeed;
+   }
+   return ok;
+  };
+  wrapped.__shOperationSpeedWrapped=true;
+  window.dropSoulHuntPallet=wrapped;
+ }
+})();
+</script>
