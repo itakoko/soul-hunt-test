@@ -135,3 +135,12 @@ test("Prisoner panel keeps action buttons visible in landscape and preserves the
   assert.match(index,/⚡ 囚人（ルカ・バルサー）/);
   assert.match(index,/赤・青の伝送：それぞれ暗号機3台を接続し同時展開可能/);
 });
+
+test("Prisoner action progress HUD shows the soul gauge directly after the body gauge during split decoding", () => {
+  assert.match(index,/name:'本体の解読'/);
+  assert.match(index,/name:'魂の解読'/);
+  assert.match(index,/entries\.push\(\{name:'本体の解読'/);
+  assert.match(index,/entries\.push\(\{name:'魂の解読'/);
+  assert.match(index,/prisonerSoulActive\|\|d\(S,S\.decodeTarget\)<75/);
+  assert.match(index,/soulRate=\.85/);
+});
