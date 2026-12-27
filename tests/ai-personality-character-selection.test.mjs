@@ -27,7 +27,7 @@ function loadAIAccounts() {
 
 test('survivor character choice follows account playstyle instead of global character rotation', () => {
   const api = loadAIAccounts();
-  const ids = ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'];
+  const ids = ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner','prisoner'];
   const decodeAccount = {
     traits: { efficiency: 1 },
     inventory: { characters: { survivor: ids } },
@@ -41,7 +41,7 @@ test('survivor character choice follows account playstyle instead of global char
 
 test('rescue-focused accounts favor rescue and protection characters', () => {
   const api = loadAIAccounts();
-  const ids = ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight'];
+  const ids = ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'];
   const rescueAccount = {
     traits: { rescueSense: 1, teamwork: .8, boldness: .7, skillUse: .7, prediction: .5 },
     inventory: { characters: { survivor: ids } },
