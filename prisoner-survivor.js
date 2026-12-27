@@ -5,7 +5,7 @@
  root.__SH_PRISONER_V1__=true;
  const ID='prisoner', COLORS={red:'#d84b55',blue:'#4d91e5',yellow:'#e7bd42'};
  const KEY='__shPrisonerState';
- const fieldState=root[KEY]||(root[KEY]={mode:null,machines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
+ const fieldState=root[KEY]||(root[KEY]={mode:null,machines:[],redMachines:[],blueMachines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const isPrisoner=v=>!!v&&(v===S?((playerRole==='survivor'&&survivorVisual===ID)||v.role===ID):v.role===ID);
  const point=v=>v===HN&&HN.soul?{x:HN.sx,y:HN.sy}:v&&v.soul&&Number.isFinite(v.sx)?{x:v.sx,y:v.sy}:{x:v?.x||0,y:v?.y||0};
