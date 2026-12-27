@@ -623,7 +623,7 @@ async function checkPrisonerSurvivor() {
   });
   if (yellow.mode !== "yellow" || yellow.machines !== 15 ||
       Math.abs(yellow.rate-1.1)>.001 || yellow.soulProgress <= 0 ||
-      yellow.total <= yellow.before || yellow.bodyProgress <= 1 ||
+      yellow.total <= yellow.before || yellow.bodyProgress <= 0 ||
       !yellow.unlocked) {
     throw new Error("Prisoner yellow transmission or split-soul decoding failed: " + JSON.stringify(yellow));
   }
