@@ -7,7 +7,7 @@
  const KEY='__shPrisonerState';
  const fieldState=root[KEY]||(root[KEY]={mode:null,machines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- const isPrisoner=v=>!!v&&(v===S?playerRole==='survivor'&&survivorVisual===ID:v.role===ID);
+ const isPrisoner=v=>!!v&&(v===S?((playerRole==='survivor'&&survivorVisual===ID)||v.role===ID):v.role===ID);
  const point=v=>v===HN&&HN.soul?{x:HN.sx,y:HN.sy}:v&&v.soul&&Number.isFinite(v.sx)?{x:v.sx,y:v.sy}:{x:v?.x||0,y:v?.y||0};
  const ciphers=()=>Array.isArray(cps)?cps:[];
  const active=()=>!!fieldState.mode;
@@ -50,7 +50,7 @@
  }
  function transfer(actor,machine,delta){
   if(!delta||!['red','blue'].includes(fieldState.mode)||!fieldState.machines.includes(machine))return;
-  const actorPoint=actor===S&&actor.soul&&actor.decodeTarget===machine?{x:actor.x,y:actor.y}:point(actor);
+  const actorPoint=actor===S&&actor.soul&&(actor.decodeTarget===machine||actor.ai?.decodeTarget===machine)?{x:actor.x,y:actor.y}:point(actor);
   if(!inField(actorPoint))return;
   for(const target of fieldState.machines){
    if(target===machine||target.done)continue;
