@@ -1282,7 +1282,7 @@ function hunterAttack(){
   if(nurseBlinkAttack&&HN.nurse){HN.nurse.blinkAttackUntil=0;HN.nurse.blinkChainCount=0;HN.nurse.blinkChainUntil=0;}
   a.nurseBlinkAttack=!!nurseBlinkAttack;
   a.phase='windup'; a.targetId=id; a.elapsed=0; a.hitConfirmed=false; a.chairHitConfirmed=false; a.chairTargetId=null;
-  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:(hunterVisual==='judge'?2.1:window.SOUL_HUNT_BALANCE.hunter.recovery);
+  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:window.SOUL_HUNT_BALANCE.hunter.recovery; if(hunterVisual==='judge')a.recovery=2.1;
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
