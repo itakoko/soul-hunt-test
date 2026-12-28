@@ -24,12 +24,12 @@ function update(dt){
  const s=st(),bridge=b();if(!s||!bridge)return;const step=clamp(Number(dt)||0,0,.25);
  if(!active()){s.mode='idle';return;}
  s.beamCd=Math.max(0,s.beamCd-step);s.scaleCd=Math.max(0,s.scaleCd-step);s.stakeCd=Math.max(0,s.stakeCd-step);s.overloadCd=Math.max(0,s.overloadCd-step);
- for(const k of Object.keys(s.resonance))s.resonance[k]=Math.max(0,s.resonance[k]-step);
+ for(const k of Object.keys(s.resonance))if(Number(s.resonance[k])<=now())delete s.resonance[k];
  if(s.stake){s.stake.ttl-=step;if(s.stake.ttl<=0)s.stake=null;}
  const h=bridge.hunter();
  if(s.mode==='charge'){s.charge=Math.min(4,s.charge+step);if(s.charge>=4)fire();}
  if(s.mode==='beam'){
-  s.beamTime+=step;s.gauge=Math.max(0,s.gauge-100/C.beamDuration*step);
+  s.beamTime+=step;let drain=100/C.beamDuration*step;
   const f=face(),over=now()<s.overloadUntil,threshold=over?35:50;
   const high=s.gauge>=threshold,damage=high?1:.5,width=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1);
   for(const v of bridge.survivors()){
@@ -38,11 +38,11 @@ function update(dt){
    if(along<0||along>C.beamRange||side>width/2)continue;
    const id=String(v.id);if(s.lastHits[id]&&s.beamTime-s.lastHits[id]<1.2)continue;
    s.lastHits[id]=s.beamTime;
-   if(v.soul){bridge.returnSoul(v);v._shJudgeBodyRevealUntil=now()+2500;continue;}
+   if(v.soul){bridge.returnSoul(v);v._shJudgeBodyRevealUntil=now()+2500;drain*=.35;continue;}
    bridge.damage(v,damage);if(!s.resonance[id])s.resonance[id]=0;
    if(over&&!high)v._shJudgeSlowUntil=now()+1500;
   }
-  if(s.beamTime>=C.beamDuration||s.gauge<=0){s.mode='idle';s.beamCd=C.beamEmptyCd;s.charge=0;}
+  s.gauge=Math.max(0,s.gauge-drain);\n  if(s.beamTime>=C.beamDuration||s.gauge<=0){s.mode='idle';s.beamCd=C.beamEmptyCd;s.charge=0;}
  }
  if(s.mode==='idle'&&s.beamCd<=0)s.gauge=Math.min(100,s.gauge+C.beamNaturalRecovery*step);
 }
