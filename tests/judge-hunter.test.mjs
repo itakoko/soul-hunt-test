@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const source = readFileSync(new URL('../judge.js', import.meta.url), 'utf8');
+function loadJudge({ role = 'hunter', survivors = [], presence = 0 } = {}) {
+  const calls = { damage: [], attacks: 0, messages: [], returns: 0 };
+  const hunter = { x: 0, y: 0, dirX: 1, dirY: 0, attackState: { phase: 'idle' }, attackRecovery: 0 };
+  const api = {
+    state: () => 'play', playerRole: () => role, hunterId: () => 'judge', hunter: () => hunter,
+    survivors: () => survivors, presence: () => presence, canvas: () => null, camera: () => null,
+    wallBlocked: () => false, damage: (v, amount) => calls.damage.push({ id: v.id, amount }),
+    attack: () => { calls.attacks++; }, say: message => calls.messages.push(message),
+    returnSoul: v => { v.soul = false; calls.returns++; }
+  };
+  const document = { readyState: 'loading', addEventListener() {}, getElementById() { return null; }, createElement() { return {}; } };
+  const window = { document, __SH_JUDGE_BRIDGE__: api, setInterval() { return 1; } };
+  vm.runInNewContext(source, { window, Date, Math, Object, Number, String, Array });
+  return { judge: window.__SH_JUDGE__, hunter, calls, api };
+}
+
+test('Judge publishes the agreed 1,500-unit beam and core timing values', () => {
+  const { judge } = loadJudge();
+  assert.equal(judge.config.beamRange, 1500);
+  assert.equal(judge.config.charge, 4);
+  assert.equal(judge.config.beamDuration, 5.5);
+  assert.equal(judge.config.beamHitInterval, 1.2);
+  assert.equal(judge.config.normalDamage, 1.5);
+  assert.equal(judge.config.normalRecovery, 2.1);
+});
+
+test('Judge charges for four seconds, fires, and hits a target inside the 1,500-unit lane', () => {
+  const target = { id: 's1', x: 900, y: 0, hp: 2, alive: true };
+  const { judge, calls, hunter } = loadJudge({ survivors: [target] });
+  assert.equal(judge.startBeam(), true);
+  for (let i = 0; i < 16; i++) judge.update(.25);
+  assert.equal(judge.state().mode, 'beam');
+  judge.update(.25);
+  assert.deepEqual(calls.damage.map(x => x.amount), [1]);
+  assert.equal(calls.damage[0].id, 's1');
+  assert.equal(hunter.judge.gauge < 100, true);
+});
+
+test('Judge beam forces a detached survivor soul to return and reveals its body', () => {
+  const target = { id: 'soul', x: 900, y: 0, sx: 700, sy: 0, soul: true, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ survivors: [target] });
+  judge.startBeam();
+  for (let i = 0; i < 16; i++) judge.update(.25);
+  judge.update(.25);
+  assert.equal(calls.returns, 1);
+  assert.equal(target.soul, false);
+  assert.ok(Number(target._shJudgeBodyRevealUntil) > Date.now());
+  assert.equal(calls.damage.length, 0);
+});
+
+test('Judge stake placement is clamped to 300 units and requires Presence 1', () => {
+  const low = loadJudge({ presence: 0 });
+  assert.equal(low.judge.placeStakeAt(900, 0), false);
+  const ready = loadJudge({ presence: 1 });
+  assert.equal(ready.judge.placeStakeAt(900, 0), true);
+  assert.equal(Math.round(Math.hypot(ready.hunter.judge.stake.x, ready.hunter.judge.stake.y)), 300);
+});
+
+test('Judge survivor-side AI can invoke the normal attack bridge at close range', () => {
+  const target = { id: 'near', x: 60, y: 0, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ role: 'survivor', survivors: [target] });
+  judge.update(.1);
+  assert.equal(calls.attacks, 1);
+});
