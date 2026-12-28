@@ -4168,9 +4168,16 @@ window.__SH_NURSE_BRIDGE__=Object.freeze({
  wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),
  returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}}
 });
+window.__SH_JUDGE_BRIDGE__=Object.freeze({
+ state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,
+ survivors:()=>SURVIVORS(),presence:()=>presence,
+ map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),
+ say:t=>say(t),returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;}},
+});
 </script>
 <script src="./nurse.js?v=20261222-clean-rebuild-3"></script>
 <script src="./knight.js?v=20261225-knight-hud-2"></script>
+<script src="./judge.js?v=20261228-1"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
