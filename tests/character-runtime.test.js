@@ -421,6 +421,12 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
  assert.match(index,/registerControl\('hunter','ivy','hSoul',toggleIvySoulControl\)/);
  assert.match(index,/registerControl\('hunter','flab','hSoulReturn',returnFlabSoulToBody\)/);
  assert.match(index,/registerControl\('hunter','ivy','hSoulReturn',returnIvySoulToBody\)/);
+ assert.match(index,/function toggleJudgeSoulControl\(/);
+ assert.match(index,/function returnJudgeSoulToBody\(/);
+ assert.match(index,/function judgeHunterAttack\(/);
+ assert.match(index,/registerControl\('hunter','judge','hSoul',toggleJudgeSoulControl\)/);
+ assert.match(index,/registerControl\('hunter','judge','hSoulReturn',returnJudgeSoulToBody\)/);
+ assert.match(index,/registerControl\('hunter','judge','hAttack',judgeHunterAttack\)/);
  const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(hunter,/runtime\.register\('hunter','flab','update'/);
  assert.match(hunter,/runtime\.register\('hunter','ivy','update'/);
