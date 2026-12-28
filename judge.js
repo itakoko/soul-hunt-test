@@ -6,7 +6,7 @@ const C=Object.freeze({speed:156,normalDamage:1.5,normalRecovery:2.1,normalRange
 charge:4,beamRange:1500,beamDuration:5.5,beamHitInterval:1.2,beamHighDamage:1,beamLowDamage:.5,
 beamHighWidth:44,beamLowWidth:26,chargeSpeed:115,beamSpeed:128,beamNaturalRecovery:3.5,
 beamCancelCd:6,beamEmptyCd:14,scaleCd:18,stakeCd:22,overloadCd:28});
-const now=()=>performance.now(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const now=()=>Date.now(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const b=()=>root.__SH_JUDGE_BRIDGE__||null;
 const fresh=()=>({gauge:100,mode:'idle',charge:0,beamTime:0,beamCd:0,scaleCd:0,stakeCd:0,overloadCd:0,stake:null,lastHits:Object.create(null),resonance:Object.create(null),aim:{x:1,y:0},overloadUntil:0});
 function st(){const h=b()?.hunter();if(!h)return null;if(!h.judge)h.judge=fresh();const x=h.judge;Object.keys(fresh()).forEach(k=>{if(x[k]===undefined)x[k]=fresh()[k];});return x;}
@@ -29,7 +29,7 @@ function update(dt){
  const h=bridge.hunter();
  if(s.mode==='charge'){s.charge=Math.min(4,s.charge+step);if(s.charge>=4)fire();}
  if(s.mode==='beam'){
-  s.beamTime+=step;let drain=100/C.beamDuration*step;
+  s.beamTime+=step;let drain=100/C.beamDuration*step,soulTouched=false;
   const f=face(),over=now()<s.overloadUntil,threshold=over?35:50;
   const high=s.gauge>=threshold,damage=high?1:.5,width=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1);
   for(const v of bridge.survivors()){
@@ -38,11 +38,12 @@ function update(dt){
    if(along<0||along>C.beamRange||side>width/2)continue;
    const id=String(v.id);if(s.lastHits[id]&&s.beamTime-s.lastHits[id]<1.2)continue;
    s.lastHits[id]=s.beamTime;
-   if(v.soul){bridge.returnSoul(v);v._shJudgeBodyRevealUntil=now()+2500;drain*=.35;continue;}
+   if(v.soul){bridge.returnSoul(v);v._shJudgeBodyRevealUntil=now()+2500;soulTouched=true;continue;}
    bridge.damage(v,damage);if(!s.resonance[id])s.resonance[id]=0;
    if(over&&!high)v._shJudgeSlowUntil=now()+1500;
   }
-  s.gauge=Math.max(0,s.gauge-drain);\n  if(s.beamTime>=C.beamDuration||s.gauge<=0){s.mode='idle';s.beamCd=C.beamEmptyCd;s.charge=0;}
+  s.gauge=Math.max(0,s.gauge-drain*(soulTouched?.35:1));
+  if(s.beamTime>=C.beamDuration||s.gauge<=0){s.mode='idle';s.beamCd=C.beamEmptyCd;s.charge=0;}
  }
  if(s.mode==='idle'&&s.beamCd<=0)s.gauge=Math.min(100,s.gauge+C.beamNaturalRecovery*step);
 }
@@ -55,9 +56,21 @@ function render(){
  btn('sh-judge-scale','光の秤',scale,s.scaleCd>0)+btn('sh-judge-stake','裁定の杭',stake,s.stakeCd>0||b().presence()<1)+btn('sh-judge-over','断罪過負荷',overload,s.overloadCd>0||b().presence()<2);
  [['sh-judge-beam',startBeam],['sh-judge-scale',scale],['sh-judge-stake',stake],['sh-judge-over',overload]].forEach(([id,fn])=>document.getElementById(id)?.addEventListener('click',fn));
 }
+function aiTick(){
+ if(!active()||bridgeRole()==='hunter')return;
+ const s=st(),h=b()?.hunter();if(!s||!h)return;
+ const targets=b().survivors().filter(alive).map(v=>({v,p:v.soul?{x:v.sx,y:v.sy}:v,d:Math.hypot((v.soul?v.sx:v.x)-h.x,(v.soul?v.sy:v.y)-h.y)})).sort((a,z)=>a.d-z.d);
+ const t=targets[0];if(!t)return;
+ const dx=t.p.x-h.x,dy=t.p.y-h.y,l=Math.hypot(dx,dy)||1;
+ h.dirX=dx/l;h.dirY=dy/l;
+ if(s.mode==='idle'&&s.beamCd<=0&&s.gauge>=30&&t.d>180&&t.d<=1500&&s.resonance[String(t.v.id)]>now())startBeam();
+ if(b().presence()>=2&&s.overloadCd<=0&&t.d<1100)overload();
+ if(b().presence()>=1&&s.stakeCd<=0&&t.d<500)stake();
+ if(s.mode==='idle'&&t.d<110&&h.attackState?.phase==='idle'&&h.attackRecovery<=0)b().attack();
+}
+function bridgeRole(){return b()?.playerRole?.()||'survivor';}
 function hook(){
- const runtime=root.SoulHuntCharacterRuntime;if(runtime){runtime.register('hunter','judge','update',({dt})=>update(dt));}
- let last=now();setInterval(()=>{const t=now(),dt=Math.min(.25,(t-last)/1000);last=t;update(dt);render();},100);
+ let last=now();setInterval(()=>{const t=now(),dt=Math.min(.25,(t-last)/1000);last=t;update(dt);aiTick();render();},100);
 }
 root.__SH_JUDGE__=Object.freeze({config:C,state:st,startBeam,scale,stake,overload,setAim,update});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook,{once:true});else hook();
