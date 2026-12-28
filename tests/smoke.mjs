@@ -1809,22 +1809,27 @@ async function checkJudgeHunter() {
   const skillCheck = await page.evaluate(() => {
     const api = window.__SH_JUDGE__, bridge = window.__SH_JUDGE_BRIDGE__, hunter = bridge.hunter();
     bridge.setPresence(2);
-    const target = bridge.survivors()[0];
+    const target = bridge.survivors()[0], map = bridge.map();
     if (!target) return { error: "No survivor target in Judge smoke match" };
-    target.x = hunter.x + 180; target.y = hunter.y; target.soul = false; target.hp = 2; target.down = false; target.escaped = false; target.alive = true;
+    let start = null;
+    for (let x = 80; x < map.w - 360 && !start; x += 40) {
+      for (let y = 80; y < map.h - 80 && !start; y += 40) {
+        if ([0, 180, 200, 260].every(dx => !bridge.wallBlocked(x + dx, y))) start = { x, y };
+      }
+    }
+    if (!start) return { error: "No clear Judge beam and stake lane found" };
+    hunter.x = start.x; hunter.y = start.y; hunter.dirX = 1; hunter.dirY = 0;
+    target.x = start.x + 180; target.y = start.y; target.soul = false; target.hp = 2; target.down = false; target.escaped = false; target.alive = true;
     api.state().resonance[String(target.id)] = Date.now() + 30000;
     const before = api.state().resonance[String(target.id)];
     const scaled = api.scale();
     const after = api.state().resonance[String(target.id)];
-    let placed = false;
-    for (const [dx, dy] of [[200,0],[-200,0],[0,200],[0,-200],[150,150],[-150,150],[150,-150],[-150,-150]]) {
-      if (api.placeStakeAt(hunter.x + dx, hunter.y + dy)) { placed = true; break; }
-    }
+    const placed = api.placeStakeAt(hunter.x + 200, hunter.y);
     const stake = api.state().stake;
     const overloaded = api.overload();
     return { scaled, shortened: before - after, placed, stakeDistance: stake && Math.round(Math.hypot(stake.x-hunter.x, stake.y-hunter.y)), overloaded, overloadActive: api.state().overloadUntil > Date.now() };
   });
-  if (skillCheck.error || !skillCheck.scaled || skillCheck.shortened < 9999 || !skillCheck.placed || !(skillCheck.stakeDistance >= 140 && skillCheck.stakeDistance <= 300) || !skillCheck.overloaded || !skillCheck.overloadActive) {
+  if (skillCheck.error || !skillCheck.scaled || skillCheck.shortened < 9999 || !skillCheck.placed || skillCheck.stakeDistance !== 200 || !skillCheck.overloaded || !skillCheck.overloadActive) {
     throw new Error("Judge Presence skills failed: " + JSON.stringify(skillCheck));
   }
   await page.evaluate(() => window.__SH_JUDGE__.startBeam());
