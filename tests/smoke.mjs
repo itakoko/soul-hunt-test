@@ -84,6 +84,10 @@ async function checkHomeCharacterShop() {
   if (!(await nurseShopCard.textContent()).includes("所持済み")) throw new Error("Nurse should be free and unlocked on the test server");
   await nurseShopCard.click();
   await page.waitForFunction(() => document.getElementById("sh-hunter-shop-message")?.textContent.includes("ナースをテスト用に装備"));
+  const judgeShopCard = page.locator("#sh-buy-judge");
+  if (await judgeShopCard.count() !== 1 || !(await judgeShopCard.textContent()).includes("所持済み")) throw new Error("Judge should be listed and unlocked in the test-server hunter shop");
+  await judgeShopCard.click();
+  await page.waitForFunction(() => document.getElementById("sh-hunter-shop-message")?.textContent.includes("審判者をテスト用に装備"));
   await page.click("#sh-shop-back");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-character-shop")).display === "none");
   await page.click("#sh-menu-book");
@@ -94,6 +98,10 @@ async function checkHomeCharacterShop() {
   if (!nurseBookText.includes("緊急ブリンク") || !nurseBookText.includes("鎮静剤") || !nurseBookText.includes("0.5")) {
     throw new Error("Nurse encyclopedia entry should include the current abilities and damage values");
   }
+  const judgeBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "審判者（ジャッジ）" });
+  if (await judgeBook.count() !== 1) throw new Error("Judge should appear in the character encyclopedia");
+  const judgeBookText = await judgeBook.textContent();
+  if (!["1,500", "裁定のビーム", "光の秤", "裁定の杭", "断罪の過負荷"].every(value => judgeBookText.includes(value))) throw new Error("Judge encyclopedia entry should include all four skills and the 1,500-unit beam range");
   const knightBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "騎士（ナイト）" });
   if (await knightBook.count() !== 1) throw new Error("Knight should appear in the character encyclopedia");
   const knightBookText = await knightBook.textContent();
