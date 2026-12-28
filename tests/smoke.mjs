@@ -1778,9 +1778,15 @@ async function checkJudgeHunter() {
   await page.click("#sh-menu-demo");
   await page.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
   await page.click("#roleHunter");
+  await page.waitForFunction(() => window.__SH_JUDGE_BRIDGE__?.playerRole() === "hunter");
   await page.waitForSelector("#pickJudge");
   await page.click("#pickJudge");
-  await page.waitForSelector("#sh-judge-controls", { state: "visible", timeout: 8000 });
+  await page.waitForFunction(() => window.__SH_JUDGE_BRIDGE__?.state() === "play" && window.__SH_JUDGE_BRIDGE__?.hunterId() === "judge", null, { timeout: 8000 });
+  const judgeHudVisible = await page.evaluate(() => getComputedStyle(document.getElementById("sh-judge-controls")).display !== "none");
+  if (!judgeHudVisible) {
+    const state = await page.evaluate(() => ({ role:window.__SH_JUDGE_BRIDGE__?.playerRole(), phase:window.__SH_JUDGE_BRIDGE__?.state(), hunter:window.__SH_JUDGE_BRIDGE__?.hunterId(), display:getComputedStyle(document.getElementById("sh-judge-controls")).display }));
+    throw new Error("Judge HUD did not become visible after selecting Judge as the player hunter: " + JSON.stringify(state));
+  }
   const initial = await page.evaluate(() => ({
     role: document.getElementById("role")?.textContent || "",
     config: window.__SH_JUDGE__?.config,
