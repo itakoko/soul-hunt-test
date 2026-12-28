@@ -1783,7 +1783,7 @@ async function checkJudgeHunter() {
   await page.locator("#pickJudge").tap();
   await page.waitForTimeout(250);
   const selectionState = await page.evaluate(() => ({ role:window.__SH_JUDGE_BRIDGE__?.playerRole(), phase:window.__SH_JUDGE_BRIDGE__?.state(), hunter:window.__SH_JUDGE_BRIDGE__?.hunterId(), selected:window.__shSelectedHunter, message:document.getElementById("msg")?.textContent, launch:document.body.classList.contains("soul-hunt-in-match"), startType:typeof window.startMatch, lastError:window.__soulHuntLastError }));
-  if (selectionState.phase !== "play" || selectionState.hunter !== "judge") throw new Error("Judge card click did not start a Judge match: " + JSON.stringify(selectionState));
+  if (selectionState.phase !== "play" || selectionState.hunter !== "judge" || selectionState.selected !== "judge") throw new Error("Judge card click did not start a Judge match: " + JSON.stringify(selectionState));
   const judgeHudVisible = await page.evaluate(() => getComputedStyle(document.getElementById("sh-judge-controls")).display !== "none");
   if (!judgeHudVisible) {
     const state = await page.evaluate(() => ({ role:window.__SH_JUDGE_BRIDGE__?.playerRole(), phase:window.__SH_JUDGE_BRIDGE__?.state(), hunter:window.__SH_JUDGE_BRIDGE__?.hunterId(), display:getComputedStyle(document.getElementById("sh-judge-controls")).display }));
