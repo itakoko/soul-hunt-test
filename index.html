@@ -2761,7 +2761,7 @@ function invokeSurvivorSkill(){
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
  // Materialize a distinct runtime scope for every playable character, including Idora.
  const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'];
- const hunterIds=['flab','ivy','idora','marie'];
+ const hunterIds=['flab','ivy','idora','marie','judge'];
  survivorIds.forEach(id=>runtime.scope('survivor',id));
  hunterIds.forEach(id=>runtime.scope('hunter',id));
  const survivorSkillHandlers=window.SoulHuntSurvivorSkillHandlers?.create({
