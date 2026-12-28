@@ -96,3 +96,22 @@ test('Judge rescue afterglow widens only the low-damage beam hitbox', () => {
   judge.update(.25);
   assert.deepEqual(calls.damage.map(x => x.amount), [.5]);
 });
+
+test('Judge AI hunter uses its beam against a resonant survivor in the 1,500-unit lane', () => {
+  const target = { id: 'resonant-ai', x: 420, y: 0, hp: 2, alive: true };
+  const { judge } = loadJudge({ role: 'survivor', survivors: [target] });
+  judge.state().resonance[target.id] = Date.now() + 30000;
+  judge.aiTick();
+  assert.equal(judge.state().mode, 'charge');
+});
+
+test('Judge AI hunter uses the scale, stake, and overload when their Presence gates are met', () => {
+  const target = { id: 'resonant-ai-skills', x: 220, y: 0, hp: 2, alive: true };
+  const { judge, hunter } = loadJudge({ role: 'survivor', survivors: [target], presence: 2 });
+  judge.state().resonance[target.id] = Date.now() + 30000;
+  judge.aiTick();
+  assert.ok(judge.state().scaleCd > 0);
+  assert.ok(judge.state().stake);
+  assert.ok(judge.state().overloadUntil > Date.now());
+  assert.equal(hunter.dirX, 1);
+});
