@@ -152,3 +152,24 @@ test('Judge AI starts beam without requiring resonance and uses Presence skills'
   assert.ok(judge.state().overloadUntil > Date.now());
   assert.equal(hunter.dirX, 1);
 });
+
+test('Judge AI does not swing outside normal attack range', () => {
+  const target = { id: 'out-of-range', x: 95, y: 0, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ role: 'survivor', survivors: [target] });
+  judge.aiTick();
+  assert.equal(calls.attacks, 0);
+});
+
+test('Judge AI swings when a survivor is inside normal attack range', () => {
+  const target = { id: 'in-range', x: 70, y: 0, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ role: 'survivor', survivors: [target] });
+  judge.aiTick();
+  assert.equal(calls.attacks, 1);
+});
+
+test('Judge AI does not swing at a detached soul position', () => {
+  const target = { id: 'soul-outside-body', x: 300, y: 0, sx: 40, sy: 0, soul: true, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ role: 'survivor', survivors: [target] });
+  judge.aiTick();
+  assert.equal(calls.attacks, 0);
+});
