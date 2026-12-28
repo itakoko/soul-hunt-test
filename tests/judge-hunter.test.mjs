@@ -25,7 +25,11 @@ test('Judge publishes the agreed 1,500-unit beam and core timing values', () => 
   assert.equal(judge.config.beamRange, 1500);
   assert.equal(judge.config.charge, 4);
   assert.equal(judge.config.beamDuration, 5.5);
-  assert.equal(judge.config.beamHitInterval, 1.2);
+  assert.equal(judge.config.beamHitInterval, 2.5);
+  assert.equal(judge.config.beamRotation, .3);
+  assert.equal(judge.config.beamHitGaugeCost, 10);
+  assert.equal(judge.config.beamSpeedBoost, 1.15);
+  assert.equal(judge.config.beamSpeedBoostDuration, 1.2);
   assert.equal(judge.config.normalDamage, 1.5);
   assert.equal(judge.config.normalRecovery, 2.1);
 });
@@ -123,4 +127,28 @@ test('Judge Presence 1 and 2 skill buttons appear only after their unlock tier',
   assert.match(render, /presence>=2\?btn\('sh-judge-over'/);
   assert.doesNotMatch(render, /btn\('sh-judge-stake',[^;]*bridge\(\)\.presence\(\)<1/);
   assert.doesNotMatch(render, /btn\('sh-judge-over',[^;]*bridge\(\)\.presence\(\)<2/);
+});
+
+test('Judge beam hit grants 2.5s immunity, 1.2s speed boost, and costs 10 gauge', () => {
+  const target = { id: 'beam-buff', x: 500, y: 0, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ survivors: [target] });
+  judge.startBeam();
+  for (let i = 0; i < 16; i++) judge.update(.25);
+  judge.update(.25);
+  assert.equal(calls.damage.length, 1);
+  assert.ok(target._shJudgeBeamImmuneUntil >= Date.now() + 2400);
+  assert.ok(target._shJudgeBeamSpeedUntil >= Date.now() + 1100);
+  assert.ok(judge.state().gauge <= 85);
+  for (let i = 0; i < 8; i++) judge.update(.25);
+  assert.equal(calls.damage.length, 1, 'target cannot be hit again during 2.5 seconds');
+});
+
+test('Judge AI starts beam without requiring resonance and uses Presence skills', () => {
+  const target = { id: 'ai-unmarked', x: 420, y: 0, hp: 2, alive: true };
+  const { judge, hunter } = loadJudge({ role: 'survivor', survivors: [target], presence: 2 });
+  judge.aiTick();
+  assert.equal(judge.state().mode, 'charge');
+  assert.ok(judge.state().stake);
+  assert.ok(judge.state().overloadUntil > Date.now());
+  assert.equal(hunter.dirX, 1);
 });
