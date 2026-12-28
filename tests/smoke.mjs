@@ -101,7 +101,7 @@ async function checkHomeCharacterShop() {
   const judgeBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "審判者（ジャッジ）" });
   if (await judgeBook.count() !== 1) throw new Error("Judge should appear in the character encyclopedia");
   const judgeBookText = await judgeBook.textContent();
-  if (!["1,500", "裁定のビーム", "光の秤", "裁定の杭", "断罪の過負荷"].every(value => judgeBookText.includes(value))) throw new Error("Judge encyclopedia entry should include all four skills and the 1,500-unit beam range");
+  if (!["1,500", "115 units/s", "80%", "0.35倍", "1.5倍", "裁定のビーム", "光の秤", "裁定の杭", "断罪の過負荷"].every(value => judgeBookText.includes(value))) throw new Error("Judge encyclopedia entry should include all four skills and the 1,500-unit beam range");
   const knightBook = page.locator("#sh-encyclopedia-grid .sh-char").filter({ hasText: "騎士（ナイト）" });
   if (await knightBook.count() !== 1) throw new Error("Knight should appear in the character encyclopedia");
   const knightBookText = await knightBook.textContent();
