@@ -177,7 +177,7 @@
   }finally{loading=false;render();}
  }
  async function equip(id){
-  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':'イドーラ')+'をテスト用に装備しました。');render();return;}
+  if(TEST_SERVER){if(!ready||loading||!owns(id))return;account.equipped=id;message((id===MARIE?'マリー・アントワネット':id===NURSE?'ナース':id===JUDGE?'審判者':'イドーラ')+'をテスト用に装備しました。');render();return;}
   if(!ready||loading||!owns(id))return;
   loading=true;render();
   try{
