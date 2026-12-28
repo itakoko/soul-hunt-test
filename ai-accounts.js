@@ -50,7 +50,8 @@ const hunterFit={
  ivy:{prediction:.28,adaptability:.22,patience:.18,skillUse:.12},
  idora:{patience:.25,prediction:.25,skillUse:.2,mindGame:.12},
  marie:{mindGame:.3,prediction:.22,patience:.2,adaptability:.12},
- nurse:{skillUse:.3,aggression:.2,routeSense:.18,prediction:.12}
+ nurse:{skillUse:.3,aggression:.2,routeSense:.18,prediction:.12},
+ judge:{prediction:.34,skillUse:.3,mindGame:.18,patience:.12}
 };
 function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null){
  const traits=account?.traits||{},fitTable=role==='survivor'?survivorFit:hunterFit;
