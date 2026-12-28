@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 
 const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 
