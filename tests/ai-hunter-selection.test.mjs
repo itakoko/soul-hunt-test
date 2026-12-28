@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 
 const source = await readFile(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 
@@ -36,11 +37,11 @@ test('trial match reasserts the selected AI hunter before each simulation tick',
   const tick = source.indexOf("const out=oldUpdate.apply(this,arguments);", updateStart);
   assert.ok(updateStart >= 0, 'AI update wrapper exists');
   assert.ok(sync > updateStart && sync < tick, 'selected AI hunter is restored before the game simulation tick');
-  for (const id of ['flab','ivy','idora','marie','nurse']) assert.ok(source.includes(id));
+  for (const id of ['flab','ivy','idora','marie','nurse','judge']) assert.ok(source.includes(id));
 });
 
 test('Nurse remains selectable and is purchased free on the test server', () => {
-  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse'\]/);
+  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse','judge'\]/);
   assert.match(source, /const price=window\.__SH_TEST_SERVER__===true\?0:4508/);
   assert.match(source, /hunterCharacterIds\.includes\(requested\)/);
 });
@@ -59,7 +60,7 @@ test('AI hunter character is the single source of truth for its runtime scope, i
   const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /runtime\.activate\('hunter',id\);hunterVisual=id;HN\.type=id;HN\.aiCharacterId=id/);
   assert.match(index, /window\.__shAIHunterCharacter\|\|HN\.aiCharacterId\|\|hunterVisual/);
-  assert.match(index, /\['flab','ivy','idora','marie','nurse'\]\.includes\(selectedId\)/);
+  assert.match(index, /\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(selectedId\)/);
   assert.match(source, /HN\.aiCharacterId!==selected/);
   assert.match(source, /if\(!applied\)throw new Error\('AI hunter character could not be activated:/);
 });
@@ -86,6 +87,8 @@ test('AI hunter identity is reconciled both before and after each simulation upd
 });
 
 test('explicit hunter chosen in the trial selection is forced instead of being replaced by the AI weighted pick', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /const chosen=\['flab','ivy','marie','idora','nurse','judge'\]\.includes\(h\)\?h:'flab'/);
   assert.ok(source.includes("preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||(explicitTrialChoice?h:null),!!forcedTestHunter||explicitTrialChoice):h;"));
   assert.match(source, /if\(forceRequested&&hunterCharacterIds\.includes\(requested\)\)/);
   assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
@@ -95,4 +98,11 @@ test('real touch/click hunter-card launch marks the selection as explicit only d
   const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /window\.__shTrialExplicitHunterSelection=true;[\s\S]*?result=startMatch\(id\);[\s\S]*?window\.__shTrialExplicitHunterSelection=false/);
   assert.match(source, /const explicitTrialChoice=window\.__shTrialExplicitHunterSelection===true/);
+});
+
+test('Judge is distributed to a personality-weighted share of AI hunters and stays selectable', () => {
+  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse','judge'\]/);
+  assert.match(source, /\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(window\.__shAIHunterCharacter\)/);
+  assert.match(source, /reconcileHunterCharacterDistribution\(id\)/);
+  assert.match(source, /judge:\{prediction:\.34,skillUse:\.3,mindGame:\.18,patience:\.12\}/);
 });

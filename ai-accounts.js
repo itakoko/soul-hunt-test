@@ -22,7 +22,7 @@ const newSurvivorChars=['traveler','helper','magician','collector','offense','fa
 const db=load();
 const CHARACTER_SPOTLIGHT_MS=14*24*60*60*1000;
 const survivorCharacterIds=[...chars,...newSurvivorChars];
-const hunterCharacterIds=[...hunters,'idora','marie','nurse'];
+const hunterCharacterIds=[...hunters,'idora','marie','nurse','judge'];
 const legacyCharacterIds=new Set(['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','idora','marie','nurse']);
 db.characterReleaseAt=db.characterReleaseAt&&typeof db.characterReleaseAt==='object'?db.characterReleaseAt:{};
 for(const id of [...survivorCharacterIds,...hunterCharacterIds]){
@@ -50,7 +50,8 @@ const hunterFit={
  ivy:{prediction:.28,adaptability:.22,patience:.18,skillUse:.12},
  idora:{patience:.25,prediction:.25,skillUse:.2,mindGame:.12},
  marie:{mindGame:.3,prediction:.22,patience:.2,adaptability:.12},
- nurse:{skillUse:.3,aggression:.2,routeSense:.18,prediction:.12}
+ nurse:{skillUse:.3,aggression:.2,routeSense:.18,prediction:.12},
+ judge:{prediction:.34,skillUse:.3,mindGame:.18,patience:.12}
 };
 function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null){
  const traits=account?.traits||{},fitTable=role==='survivor'?survivorFit:hunterFit;
@@ -189,7 +190,7 @@ if(typeof oldUpdate==='function')window.update=function(dt){
  // Trial mode runs the AI hunter through the survivor-side match loop. Keep
  // its selected character authoritative before every simulation tick so a
  // later legacy/UI initializer cannot silently fall back to Flaballow.
- if(playerRole==='survivor'&&state==='play'&&['flab','ivy','idora','marie','nurse'].includes(window.__shAIHunterCharacter)){
+ if(playerRole==='survivor'&&state==='play'&&['flab','ivy','idora','marie','nurse','judge'].includes(window.__shAIHunterCharacter)){
   const selected=window.__shAIHunterCharacter;
   if(hunterVisual!==selected||HN.type!==selected||HN.aiCharacterId!==selected||window.SoulHuntCharacterRuntime?.getActive('hunter')?.id!==selected){
    if(typeof window.__shApplyAIHunterCharacter==='function')window.__shApplyAIHunterCharacter(selected);
