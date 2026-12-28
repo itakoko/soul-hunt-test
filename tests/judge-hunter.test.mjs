@@ -115,3 +115,12 @@ test('Judge AI hunter uses the scale, stake, and overload when their Presence ga
   assert.ok(judge.state().overloadUntil > Date.now());
   assert.equal(hunter.dirX, 1);
 });
+
+test('Judge Presence 1 and 2 skill buttons appear only after their unlock tier', () => {
+  const render = source.slice(source.indexOf('function render(){'), source.indexOf('function placeFromPointer'));
+  assert.match(render, /const presence=Number\(bridge\(\)\.presence\(\)\)\|\|0/);
+  assert.match(render, /presence>=1\?btn\('sh-judge-stake'/);
+  assert.match(render, /presence>=2\?btn\('sh-judge-over'/);
+  assert.doesNotMatch(render, /btn\('sh-judge-stake',[^;]*bridge\(\)\.presence\(\)<1/);
+  assert.doesNotMatch(render, /btn\('sh-judge-over',[^;]*bridge\(\)\.presence\(\)<2/);
+});
