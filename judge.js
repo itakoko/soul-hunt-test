@@ -62,7 +62,8 @@ function update(dt){
   for(const v of api.survivors()){
    if(!alive(v))continue;const p=v.soul?{x:v.sx,y:v.sy}:v;
    const dx=p.x-h.x,dy=p.y-h.y,along=dx*f.x+dy*f.y,side=Math.abs(dx*f.y-dy*f.x);
-   if(along<0||along>C.beamRange||side>width/2)continue;
+   const afterglow=!high&&Number(v._shJudgeAfterglowUntil)>now(),targetWidth=width*(afterglow?1.5:1);
+   if(along<0||along>C.beamRange||side>targetWidth/2)continue;
    const id=String(v.id);if(s.lastHits[id]!==undefined&&s.beamTime-s.lastHits[id]<C.beamHitInterval)continue;
    s.lastHits[id]=s.beamTime;
    if(v.soul){api.returnSoul(v);v._shJudgeBodyRevealUntil=now()+2500;soulTouched=true;continue;}
