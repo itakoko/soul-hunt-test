@@ -85,3 +85,14 @@ test('Judge gauge naturally recovers during the post-beam cooldown', () => {
   for (let i = 0; i < 4; i++) judge.update(.25);
   assert.ok(judge.state().gauge > before);
 });
+
+test('Judge rescue afterglow widens only the low-damage beam hitbox', () => {
+  const target = { id: 'afterglow', x: 500, y: 18, hp: 2, alive: true };
+  const { judge, calls } = loadJudge({ survivors: [target] });
+  judge.state().gauge = 40;
+  judge.startBeam();
+  for (let i = 0; i < 16; i++) judge.update(.25);
+  target._shJudgeAfterglowUntil = Date.now() + 2000;
+  judge.update(.25);
+  assert.deepEqual(calls.damage.map(x => x.amount), [.5]);
+});
