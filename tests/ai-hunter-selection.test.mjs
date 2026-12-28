@@ -86,6 +86,8 @@ test('AI hunter identity is reconciled both before and after each simulation upd
 });
 
 test('explicit hunter chosen in the trial selection is forced instead of being replaced by the AI weighted pick', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /const chosen=\['flab','ivy','marie','idora','nurse','judge'\]\.includes\(h\)\?h:'flab'/);
   assert.ok(source.includes("preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||(explicitTrialChoice?h:null),!!forcedTestHunter||explicitTrialChoice):h;"));
   assert.match(source, /if\(forceRequested&&hunterCharacterIds\.includes\(requested\)\)/);
   assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
