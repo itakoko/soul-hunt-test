@@ -8,7 +8,7 @@ beamHighWidth:44,beamLowWidth:26,chargeSpeed:115,beamSpeed:128,beamNaturalRecove
 beamCancelCd:6,beamEmptyCd:14,scaleCd:18,stakeCd:22,overloadCd:28});
 const now=()=>Date.now(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const b=()=>root.__SH_JUDGE_BRIDGE__||null;
-const fresh=()=>({gauge:100,mode:'idle',charge:0,beamTime:0,beamCd:0,scaleCd:0,stakeCd:0,overloadCd:0,stake:null,lastHits:Object.create(null),resonance:Object.create(null),aim:{x:1,y:0},overloadUntil:0});
+const fresh=()=>({gauge:100,mode:'idle',charge:0,beamTime:0,beamCd:0,scaleCd:0,stakeCd:0,overloadCd:0,stake:null,lastHits:Object.create(null),resonance:Object.create(null),aim:{x:1,y:0},overloadUntil:0,chairSeen:Object.create(null)});
 function st(){const h=b()?.hunter();if(!h)return null;if(!h.judge)h.judge=fresh();const x=h.judge;Object.keys(fresh()).forEach(k=>{if(x[k]===undefined)x[k]=fresh()[k];});return x;}
 const active=()=>b()?.state()==='play'&&b()?.hunterId()==='judge';
 const alive=v=>v&&v.alive!==false&&!v.escaped&&!v.down&&Number(v.hp)>0;
@@ -17,7 +17,7 @@ function setAim(x,y){const s=st(),h=b()?.hunter();if(!s||!h)return;let l=Math.hy
 function startBeam(){const s=st();if(!active()||!s||s.mode!=='idle'||s.beamCd>0||s.gauge<1)return false;s.mode='charge';s.charge=0;return true;}
 function fire(){const s=st();if(!s||s.mode!=='charge'||s.charge<3.99)return false;s.mode='beam';s.beamTime=0;s.lastHits=Object.create(null);return true;}
 function cancel(){const s=st();if(!s||s.mode==='idle')return;s.mode='idle';s.charge=0;s.beamCd=C.beamCancelCd;}
-function scale(){const s=st(),h=b()?.hunter();if(!active()||!s||s.scaleCd>0)return;const v=b().survivors().filter(v=>alive(v)&&s.resonance[String(v.id)]&&Math.hypot(v.x-h.x,v.y-h.y)<=360).sort((a,z)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(z.x-h.x,z.y-h.y))[0];if(!v)return;s.resonance[String(v.id)]=Math.max(0,s.resonance[String(v.id)]-10);s.scaleCd=C.scaleCd;s.gauge=Math.min(100,s.gauge+12);}
+function scale(){const s=st(),h=b()?.hunter();if(!active()||!s||s.scaleCd>0)return;const v=b().survivors().filter(v=>alive(v)&&s.resonance[String(v.id)]&&Math.hypot(v.x-h.x,v.y-h.y)<=360).sort((a,z)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(z.x-h.x,z.y-h.y))[0];if(!v)return;s.resonance[String(v.id)]=Math.max(0,s.resonance[String(v.id)]-10000);s.scaleCd=C.scaleCd;s.gauge=Math.min(100,s.gauge+12);}
 function stake(){const s=st(),h=b()?.hunter();if(!active()||!s||b().presence()<1||s.stakeCd>0)return;const f=face();s.stake={x:h.x+f.x*300,y:h.y+f.y*300,ttl:6.5};s.stakeCd=C.stakeCd;}
 function overload(){const s=st();if(!active()||!s||b().presence()<2||s.overloadCd>0)return;s.overloadUntil=now()+5000;s.overloadCd=C.overloadCd;}
 function update(dt){
@@ -26,12 +26,18 @@ function update(dt){
  s.beamCd=Math.max(0,s.beamCd-step);s.scaleCd=Math.max(0,s.scaleCd-step);s.stakeCd=Math.max(0,s.stakeCd-step);s.overloadCd=Math.max(0,s.overloadCd-step);
  for(const k of Object.keys(s.resonance))if(Number(s.resonance[k])<=now())delete s.resonance[k];
  if(s.stake){s.stake.ttl-=step;if(s.stake.ttl<=0)s.stake=null;}
+ for(const v of bridge.survivors()){
+  const id=String(v.id),was=Number(s.chairSeen[id])||0,chair=Number(v.chairProgress)||0;
+  if(chair>0&&was<=0){if(s.resonance[id])delete s.resonance[id];s.gauge=Math.min(100,s.gauge+15);}
+  if(was>0&&chair<=0&&v.alive!==false&&!v.escaped)v._shJudgeAfterglowUntil=now()+1500;
+  s.chairSeen[id]=chair;
+ }
  const h=bridge.hunter();
  if(s.mode==='charge'){s.charge=Math.min(4,s.charge+step);if(s.charge>=4)fire();}
  if(s.mode==='beam'){
   s.beamTime+=step;let drain=100/C.beamDuration*step,soulTouched=false;
   const f=face(),over=now()<s.overloadUntil,threshold=over?35:50;
-  const high=s.gauge>=threshold,damage=high?1:.5,width=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1);
+  const high=s.gauge>=threshold,damage=high?1:.5,width=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1)*(Number(v._shJudgeAfterglowUntil)>now()?1.5:1);
   for(const v of bridge.survivors()){
    if(!alive(v))continue;const p=v.soul?{x:v.sx,y:v.sy}:v;
    const dx=p.x-h.x,dy=p.y-h.y,along=dx*f.x+dy*f.y,side=Math.abs(dx*f.y-dy*f.x);
@@ -52,7 +58,7 @@ function render(){
  const on=active(),s=st();host.style.display=on?'flex':'none';if(!on||!s)return;
  const btn=(id,label,fn,disabled=false)=>'<button id="'+id+'" style="min-width:74px;padding:9px 10px;border-radius:12px;border:1px solid #d8c58a;background:#171523;color:#fff;font-weight:700" '+(disabled?'disabled':'')+'>'+label+'</button>';
  host.innerHTML='<div style="width:100%;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-size:12px">ビームゲージ '+Math.ceil(s.gauge)+'% '+(s.mode==='charge'?'充填中':s.mode==='beam'?'照射中':'')+'</div>'+
- btn('sh-judge-beam',s.mode==='charge'?'充填中…':s.mode==='beam'?'照射中':'裁定ビーム',()=>startBeam(),s.mode!=='idle'||s.beamCd>0||s.gauge<1)+
+ btn('sh-judge-beam',s.mode==='charge'?'チャージ取消':s.mode==='beam'?'照射中':'裁定ビーム',()=>s.mode==='charge'?cancel():startBeam(),s.mode==='beam'||(s.mode==='idle'&&(s.beamCd>0||s.gauge<1)))+
  btn('sh-judge-scale','光の秤',scale,s.scaleCd>0)+btn('sh-judge-stake','裁定の杭',stake,s.stakeCd>0||b().presence()<1)+btn('sh-judge-over','断罪過負荷',overload,s.overloadCd>0||b().presence()<2);
  [['sh-judge-beam',startBeam],['sh-judge-scale',scale],['sh-judge-stake',stake],['sh-judge-over',overload]].forEach(([id,fn])=>document.getElementById(id)?.addEventListener('click',fn));
 }
