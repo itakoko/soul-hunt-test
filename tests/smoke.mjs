@@ -1763,7 +1763,82 @@ async function checkHunterTouchStart() {
   }
 }
 
+
+async function checkJudgeHunter() {
+  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.click("#sh-menu-demo");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
+  await page.click("#roleHunter");
+  await page.waitForSelector("#pickJudge");
+  await page.click("#pickJudge");
+  await page.waitForSelector("#sh-judge-controls", { state: "visible", timeout: 8000 });
+  const initial = await page.evaluate(() => ({
+    role: document.getElementById("role")?.textContent || "",
+    config: window.__SH_JUDGE__?.config,
+    hunter: window.__SH_JUDGE_BRIDGE__?.hunterId(),
+    controls: getComputedStyle(document.getElementById("sh-judge-controls")).display
+  }));
+  if (!initial.role.includes("審判者") || initial.hunter !== "judge" || initial.config?.beamRange !== 1500 || initial.controls === "none") {
+    throw new Error("Judge selection/control integration failed: " + JSON.stringify(initial));
+  }
+  const skillCheck = await page.evaluate(() => {
+    const api = window.__SH_JUDGE__, bridge = window.__SH_JUDGE_BRIDGE__, hunter = bridge.hunter();
+    bridge.setPresence(2);
+    const target = bridge.survivors()[0];
+    if (!target) return { error: "No survivor target in Judge smoke match" };
+    target.x = hunter.x + 180; target.y = hunter.y; target.soul = false; target.hp = 2; target.down = false; target.escaped = false; target.alive = true;
+    api.state().resonance[String(target.id)] = Date.now() + 30000;
+    const before = api.state().resonance[String(target.id)];
+    const scaled = api.scale();
+    const after = api.state().resonance[String(target.id)];
+    const placed = api.placeStakeAt(hunter.x + 200, hunter.y);
+    const stake = api.state().stake;
+    const overloaded = api.overload();
+    return { scaled, shortened: before - after, placed, stakeDistance: stake && Math.round(Math.hypot(stake.x-hunter.x, stake.y-hunter.y)), overloaded, overloadActive: api.state().overloadUntil > Date.now() };
+  });
+  if (skillCheck.error || !skillCheck.scaled || skillCheck.shortened < 9999 || !skillCheck.placed || skillCheck.stakeDistance !== 200 || !skillCheck.overloaded || !skillCheck.overloadActive) {
+    throw new Error("Judge Presence skills failed: " + JSON.stringify(skillCheck));
+  }
+  await page.evaluate(() => window.__SH_JUDGE__.startBeam());
+  await page.waitForFunction(() => window.__SH_JUDGE__?.state()?.mode === "beam", { timeout: 6000 });
+  if (errors.length) throw new Error("Judge hunter browser errors: " + errors.join("; "));
+  await page.close();
+
+  const aiPage = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  const aiErrors = [];
+  aiPage.on("pageerror", error => aiErrors.push(error.message));
+  await aiPage.route("https://esm.sh/**", route => route.abort());
+  await aiPage.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await aiPage.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await aiPage.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await aiPage.waitForSelector("#sh-home-menu");
+  await aiPage.click("#sh-menu-demo");
+  await aiPage.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
+  await aiPage.click("#roleSurvivor");
+  await aiPage.waitForSelector("#pickJudge");
+  await aiPage.click("#pickJudge");
+  await aiPage.waitForFunction(() => window.__SH_JUDGE_BRIDGE__?.hunterId() === "judge");
+  const aiState = await aiPage.evaluate(() => ({
+    role: window.__SH_JUDGE_BRIDGE__?.playerRole(),
+    controls: getComputedStyle(document.getElementById("sh-judge-controls")).display,
+    aiTick: typeof window.__SH_JUDGE__?.aiTick
+  }));
+  if (aiState.role !== "survivor" || aiState.controls !== "none" || aiState.aiTick !== "function") {
+    throw new Error("Judge AI match integration failed: " + JSON.stringify(aiState));
+  }
+  if (aiErrors.length) throw new Error("Judge AI browser errors: " + aiErrors.join("; "));
+  await aiPage.close();
+}
+
 try {
+  await checkJudgeHunter();
   await checkCosmeticsScreen();
   await checkTrialAIHunterCharacterSync();
   await checkAIHunterNaturalSelection();
@@ -1784,6 +1859,7 @@ try {
     await checkNewCharacterRuntime(id);
   }
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
+  console.log("PASS: Judge selection, 1,500-unit beam, resonance scale, stake, overload, and AI controls. ");
   console.log("PASS: home character shop lists, purchases, and equips survivors.");
   console.log("PASS: trial survivor matches preserve all four selected AI hunter characters.");
   console.log("PASS: touch taps start matches for all four hunters.");
