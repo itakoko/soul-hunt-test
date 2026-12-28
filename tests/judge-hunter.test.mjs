@@ -73,3 +73,15 @@ test('Judge resonance is checked before rescue/vault terror-strike damage', () =
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /if\(hunterVisual==='judge'\)\{const judgeState=HN\.judge\|\|\{\},resonanceUntil=Number\(judgeState\.resonance\?\.\[String\(target\.id\)\]\)\|\|0;if\(resonanceUntil>Date\.now\(\)\)\{say\('共鳴中の対象には通常攻撃が効きません'\);return false;\}\}/);
 });
+
+test('Judge gauge naturally recovers during the post-beam cooldown', () => {
+  const { judge } = loadJudge();
+  judge.startBeam();
+  for (let i = 0; i < 16; i++) judge.update(.25);
+  for (let i = 0; i < 22; i++) judge.update(.25);
+  assert.equal(judge.state().mode, 'idle');
+  assert.ok(judge.state().beamCd > 0);
+  const before = judge.state().gauge;
+  for (let i = 0; i < 4; i++) judge.update(.25);
+  assert.ok(judge.state().gauge > before);
+});
