@@ -52,13 +52,15 @@ async function checkHomeCharacterShop() {
         selected[id] = (selected[id] || 0) + 1;
       }
     }
-    return { ownership, selected, hunterAccounts: hunterAccounts.length };
+    const judgeOwnership = accounts.filter(a => (a.inventory?.characters?.hunter || []).includes('judge')).length;
+    return { ownership, judgeOwnership, selected, hunterAccounts: hunterAccounts.length };
   });
   for (const id of ["idora", "marie", "nurse"]) {
     if (hunterSelectionCheck.ownership[id] < 100) {
       throw new Error("Legacy AI distribution should grant " + id + " to its deterministic share: " + JSON.stringify(hunterSelectionCheck));
     }
   }
+  if (hunterSelectionCheck.judgeOwnership < 150) throw new Error('Judge should be distributed to the new-hunter AI spotlight share: ' + JSON.stringify(hunterSelectionCheck));
   if (Object.keys(hunterSelectionCheck.selected).length < 3) {
     throw new Error("AI hunter selection should vary across account personalities and match history: " + JSON.stringify(hunterSelectionCheck));
   }
@@ -1624,7 +1626,7 @@ async function checkAIHunterNaturalSelection() {
     return found;
   });
   const ids = new Set(selections.map(x => x.id));
-  if (selections.some(x => !["flab", "ivy", "idora", "marie", "nurse"].includes(x.id) ||
+  if (selections.some(x => !["flab", "ivy", "idora", "marie", "nurse", "judge"].includes(x.id) ||
       x.id !== x.equipped || x.id !== x.visual || x.id !== x.type || x.id !== x.runtime || x.id !== x.actor)) {
     throw new Error("Natural AI hunter selection did not remain synchronized: " + JSON.stringify(selections));
   }
