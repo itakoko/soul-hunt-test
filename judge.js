@@ -91,9 +91,9 @@ function render(){
  if(!host){host=document.createElement('div');host.id='sh-judge-controls';host.style.cssText='position:fixed;right:12px;bottom:76px;z-index:90;display:none;gap:6px;flex-wrap:wrap;max-width:min(48vw,360px);justify-content:flex-end;pointer-events:auto';document.body.appendChild(host);}
  const on=active()&&bridge().playerRole()==='hunter',s=state();host.style.display=on?'flex':'none';if(!on||!s)return;
  const btn=(id,label,disabled=false)=>'<button type="button" id="'+id+'" style="position:static;min-width:74px;min-height:42px;padding:8px 10px;border-radius:12px;border:1px solid #d8c58a;background:#171523;color:#fff;font-weight:700;touch-action:manipulation" '+(disabled?'disabled':'')+'>'+label+'</button>';
- host.innerHTML='<div style="width:100%;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-size:12px">ビームゲージ '+Math.ceil(s.gauge)+'% '+(s.mode==='charge'?'充填中 '+Math.floor(s.charge/C.charge*100)+'%':s.mode==='beam'?'照射中':'')+'</div>'+
- btn('sh-judge-beam',s.mode==='charge'?'チャージ取消':s.mode==='beam'?'照射中':'裁定ビーム',s.mode==='beam'||(s.mode==='idle'&&(s.beamCd>0||s.gauge<1)))+
- btn('sh-judge-scale','光の秤',s.scaleCd>0)+btn('sh-judge-stake',s.stakeArmed?'設置位置を選択中':'裁定の杭',s.stakeCd>0||bridge().presence()<1)+btn('sh-judge-over','断罪過負荷',s.overloadCd>0||bridge().presence()<2);
+ host.innerHTML='<div style="width:100%;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-size:12px">ビームゲージ '+Math.ceil(s.gauge)+'%　存在感 '+bridge().presence()+'/2 '+(s.mode==='charge'?'充填中 '+Math.floor(s.charge/C.charge*100)+'%':s.mode==='beam'?'照射中':'')+'</div>'+
+ btn('sh-judge-beam',s.mode==='charge'?'チャージ取消':s.mode==='beam'?'照射中':s.beamCd>0?'裁定ビーム '+Math.ceil(s.beamCd)+'s':'裁定ビーム',s.mode==='beam'||(s.mode==='idle'&&(s.beamCd>0||s.gauge<1)))+
+ btn('sh-judge-scale',s.scaleCd>0?'光の秤 '+Math.ceil(s.scaleCd)+'s':'光の秤',s.scaleCd>0)+btn('sh-judge-stake',s.stakeArmed?'設置位置を選択中':s.stakeCd>0?'裁定の杭 '+Math.ceil(s.stakeCd)+'s':'裁定の杭',s.stakeCd>0||bridge().presence()<1)+btn('sh-judge-over',s.overloadCd>0?'断罪過負荷 '+Math.ceil(s.overloadCd)+'s':'断罪過負荷',s.overloadCd>0||bridge().presence()<2);
  document.getElementById('sh-judge-beam')?.addEventListener('click',()=>s.mode==='charge'?cancelBeam():startBeam());
  document.getElementById('sh-judge-scale')?.addEventListener('click',scale);
  document.getElementById('sh-judge-stake')?.addEventListener('click',armStake);
