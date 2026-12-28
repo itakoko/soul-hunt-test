@@ -89,7 +89,7 @@ function aiTick(){
 function render(){
  let host=document.getElementById('sh-judge-controls');
  if(!host){host=document.createElement('div');host.id='sh-judge-controls';host.style.cssText='position:fixed;right:12px;bottom:76px;z-index:90;display:none;gap:6px;flex-wrap:wrap;max-width:min(48vw,360px);justify-content:flex-end;pointer-events:auto';document.body.appendChild(host);}
- const on=active(),s=state();host.style.display=on?'flex':'none';if(!on||!s)return;
+ const on=active()&&bridge().playerRole()==='hunter',s=state();host.style.display=on?'flex':'none';if(!on||!s)return;
  const btn=(id,label,disabled=false)=>'<button type="button" id="'+id+'" style="position:static;min-width:74px;min-height:42px;padding:8px 10px;border-radius:12px;border:1px solid #d8c58a;background:#171523;color:#fff;font-weight:700;touch-action:manipulation" '+(disabled?'disabled':'')+'>'+label+'</button>';
  host.innerHTML='<div style="width:100%;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-size:12px">ビームゲージ '+Math.ceil(s.gauge)+'% '+(s.mode==='charge'?'充填中 '+Math.floor(s.charge/C.charge*100)+'%':s.mode==='beam'?'照射中':'')+'</div>'+
  btn('sh-judge-beam',s.mode==='charge'?'チャージ取消':s.mode==='beam'?'照射中':'裁定ビーム',s.mode==='beam'||(s.mode==='idle'&&(s.beamCd>0||s.gauge<1)))+
