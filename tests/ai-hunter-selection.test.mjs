@@ -101,4 +101,5 @@ test('Judge is distributed to a personality-weighted share of AI hunters and sta
   assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse','judge'\]/);
   assert.match(source, /\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(window\.__shAIHunterCharacter\)/);
   assert.match(source, /reconcileHunterCharacterDistribution\(id\)/);
+  assert.match(source, /judge:\{prediction:\.34,skillUse:\.3,mindGame:\.18,patience:\.12\}/);
 });
