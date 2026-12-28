@@ -3974,7 +3974,7 @@ setInterval(monitor,120);
   const btn=ev.target&&ev.target.closest&&ev.target.closest('.hunterChoice[data-hunter-id]');
   if(!btn)return;
   const chosen=btn.dataset.hunterId;
-  if(!['flab','ivy','marie','idora','nurse'].includes(chosen))return;
+  if(!['flab','ivy','marie','idora','nurse','judge'].includes(chosen))return;
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
   window.__shSelectedHunter=chosen;
   window.__shTrialExplicitHunterSelection=true;
@@ -4198,7 +4198,7 @@ window.__SH_JUDGE_BRIDGE__=Object.freeze({
 </script>
 <script src="./nurse.js?v=20261222-clean-rebuild-3"></script>
 <script src="./knight.js?v=20261225-knight-hud-2"></script>
-<script src="./judge.js?v=20261228-1"></script>
+<script src="./judge.js?v=20261228-2"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
