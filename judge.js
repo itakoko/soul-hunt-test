@@ -37,10 +37,10 @@ function update(dt){
  if(s.mode==='beam'){
   s.beamTime+=step;let drain=100/C.beamDuration*step,soulTouched=false;
   const f=face(),over=now()<s.overloadUntil,threshold=over?35:50;
-  const high=s.gauge>=threshold,damage=high?1:.5,width=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1)*(Number(v._shJudgeAfterglowUntil)>now()?1.5:1);
+  const high=s.gauge>=threshold,damage=high?1:.5,baseWidth=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1);
   for(const v of bridge.survivors()){
    if(!alive(v))continue;const p=v.soul?{x:v.sx,y:v.sy}:v;
-   const dx=p.x-h.x,dy=p.y-h.y,along=dx*f.x+dy*f.y,side=Math.abs(dx*f.y-dy*f.x);
+   const dx=p.x-h.x,dy=p.y-h.y,along=dx*f.x+dy*f.y,side=Math.abs(dx*f.y-dy*f.x),width=baseWidth*(Number(v._shJudgeAfterglowUntil)>now()?1.5:1);
    if(along<0||along>C.beamRange||side>width/2)continue;
    const id=String(v.id);if(s.lastHits[id]&&s.beamTime-s.lastHits[id]<1.2)continue;
    s.lastHits[id]=s.beamTime;
