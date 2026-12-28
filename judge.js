@@ -33,11 +33,14 @@ function update(dt){
   s.chairSeen[id]=chair;
  }
  const h=bridge.hunter();
+ if(s.stake){
+  for(const v of bridge.survivors())if(alive(v)&&!v.soul&&Math.hypot(v.x-s.stake.x,v.y-s.stake.y)<=95)v._shJudgeStakeSlowUntil=now()+180;
+ }
  if(s.mode==='charge'){s.charge=Math.min(4,s.charge+step);if(s.charge>=4)fire();}
  if(s.mode==='beam'){
   s.beamTime+=step;let drain=100/C.beamDuration*step,soulTouched=false;
   const f=face(),over=now()<s.overloadUntil,threshold=over?35:50;
-  const high=s.gauge>=threshold,damage=high?1:.5,baseWidth=(high?44:26)*(s.stake&&Math.hypot(s.stake.x-h.x,s.stake.y-h.y)<C.beamRange?1.35:1);
+  const high=s.gauge>=threshold,damage=high?1:.5,stakeDx=s.stake?s.stake.x-h.x:0,stakeDy=s.stake?s.stake.y-h.y:0,stakeAlong=stakeDx*f.x+stakeDy*f.y,stakeSide=Math.abs(stakeDx*f.y-stakeDy*f.x),stakeCrossed=!!s.stake&&stakeAlong>=0&&stakeAlong<=C.beamRange&&stakeSide<=48,baseWidth=(high?44:26)*(stakeCrossed?1.35:1);
   for(const v of bridge.survivors()){
    if(!alive(v))continue;const p=v.soul?{x:v.sx,y:v.sy}:v;
    const dx=p.x-h.x,dy=p.y-h.y,along=dx*f.x+dy*f.y,side=Math.abs(dx*f.y-dy*f.x),width=baseWidth*(Number(v._shJudgeAfterglowUntil)>now()?1.5:1);
