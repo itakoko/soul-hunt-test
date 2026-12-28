@@ -1329,6 +1329,22 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY,isNurseBlinkAtta
   }
   if(hunterVisual==='marie'){const hit=applyHunterDamage(target,1);if(hit){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('王妃の通常攻撃が命中！ '+survivorName(target));return true;}return false;}
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
+  if(hunterVisual==='judge'){
+    const judge=HN.judge||(HN.judge={resonance:Object.create(null)});
+    const key=String(target.id),until=Number(judge.resonance?.[key])||0;
+    if(until>Date.now()){say('共鳴中の対象には通常攻撃が効きません');return false;}
+    const hit=applyHunterDamage(target,1.5);
+    if(hit){
+      if(!judge.resonance||typeof judge.resonance!=='object')judge.resonance=Object.create(null);
+      judge.resonance[key]=Date.now()+30000;
+      HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
+      target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
+      say('審判者の通常攻撃が命中！ 30秒間の共鳴を付与');
+      if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
+      return true;
+    }
+    return false;
+  }
   if(applyHunterDamage(target,1)){
     // ナースは通常攻撃が命中した場合、攻撃後硬直を2.7秒に固定する。
     if(hunterVisual==='nurse'&&HN.attackState)HN.attackState.recovery=2.7;
