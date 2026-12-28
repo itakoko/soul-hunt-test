@@ -1320,6 +1320,7 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY,isNurseBlinkAtta
     }
     return false;
   }
+  if(hunterVisual==='judge'){const judgeState=HN.judge||{},resonanceUntil=Number(judgeState.resonance?.[String(target.id)])||0;if(resonanceUntil>Date.now()){say('共鳴中の対象には通常攻撃が効きません');return false;}}
   if((Number(target.rescueProgress)||0)>0||((target.vaulting||target.palletVaulting)&&hunterVisual!=='flab')){
     const wasVaulting=!!target.vaulting,wasPalletVaulting=!!target.palletVaulting;
     target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;
