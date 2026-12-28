@@ -36,11 +36,11 @@ test('trial match reasserts the selected AI hunter before each simulation tick',
   const tick = source.indexOf("const out=oldUpdate.apply(this,arguments);", updateStart);
   assert.ok(updateStart >= 0, 'AI update wrapper exists');
   assert.ok(sync > updateStart && sync < tick, 'selected AI hunter is restored before the game simulation tick');
-  for (const id of ['flab','ivy','idora','marie','nurse']) assert.ok(source.includes(id));
+  for (const id of ['flab','ivy','idora','marie','nurse','judge']) assert.ok(source.includes(id));
 });
 
 test('Nurse remains selectable and is purchased free on the test server', () => {
-  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse'\]/);
+  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse','judge'\]/);
   assert.match(source, /const price=window\.__SH_TEST_SERVER__===true\?0:4508/);
   assert.match(source, /hunterCharacterIds\.includes\(requested\)/);
 });
@@ -95,4 +95,10 @@ test('real touch/click hunter-card launch marks the selection as explicit only d
   const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /window\.__shTrialExplicitHunterSelection=true;[\s\S]*?result=startMatch\(id\);[\s\S]*?window\.__shTrialExplicitHunterSelection=false/);
   assert.match(source, /const explicitTrialChoice=window\.__shTrialExplicitHunterSelection===true/);
+});
+
+test('Judge is distributed to a personality-weighted share of AI hunters and stays selectable', () => {
+  assert.match(source, /const hunterCharacterIds=\[\.\.\.hunters,'idora','marie','nurse','judge'\]/);
+  assert.match(source, /\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(window\.__shAIHunterCharacter\)/);
+  assert.match(source, /reconcileHunterCharacterDistribution\(id\)/);
 });
