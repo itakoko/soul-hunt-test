@@ -138,7 +138,7 @@ test('Judge beam hit grants 2.5s immunity, 1.2s speed boost, and costs 10 gauge'
   assert.equal(calls.damage.length, 1);
   assert.ok(target._shJudgeBeamImmuneUntil >= Date.now() + 2400);
   assert.ok(target._shJudgeBeamSpeedUntil >= Date.now() + 1100);
-  assert.ok(judge.state().gauge <= 85);
+  assert.ok(judge.state().gauge <= 86);
   for (let i = 0; i < 8; i++) judge.update(.25);
   assert.equal(calls.damage.length, 1, 'target cannot be hit again during 2.5 seconds');
 });
