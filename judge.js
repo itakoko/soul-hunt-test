@@ -101,6 +101,7 @@ function render(){
 }
 function placeFromPointer(event){
  const s=state(),api=bridge();if(!active()||!s?.stakeArmed||event.target?.id!=='c')return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
  const canvas=api.canvas?.(),rect=canvas?.getBoundingClientRect?.(),cam=api.camera?.();if(!rect||!cam)return;
  const sx=(event.clientX-rect.left)*(canvas.width/rect.width),sy=(event.clientY-rect.top)*(canvas.height/rect.height);
  const wx=cam.cx+sx/cam.zoom,wy=cam.cy+sy/cam.zoom;
