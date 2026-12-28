@@ -4,7 +4,7 @@
 if(root.__SH_JUDGE_V2__)return;root.__SH_JUDGE_V2__=true;
 const C=Object.freeze({
  speed:156,normalDamage:1.5,normalRecovery:2.1,normalRange:78,normalAngle:62,
- charge:4,beamRange:1500,beamDuration:5.5,beamHitInterval:1.2,beamHighDamage:1,beamLowDamage:.5,
+ charge:4,beamRange:1500,beamDuration:5.5,beamHitInterval:2.5,beamRotation:.3,beamHitGaugeCost:10,beamSpeedBoost:1.15,beamSpeedBoostDuration:1.2,beamHighDamage:1,beamLowDamage:.5,
  beamHighWidth:44,beamLowWidth:26,chargeSpeed:115,beamSpeed:128,beamNaturalRecovery:3.5,
  beamCancelCd:6,beamEmptyCd:14,scaleCd:18,stakeCd:22,overloadCd:28,
  resonanceDuration:30,stakeRange:300,stakeRadius:95,stakeDuration:6.5
@@ -64,10 +64,11 @@ function update(dt){
    const dx=p.x-h.x,dy=p.y-h.y,along=dx*f.x+dy*f.y,side=Math.abs(dx*f.y-dy*f.x);
    const afterglow=!high&&Number(v._shJudgeAfterglowUntil)>now(),targetWidth=width*(afterglow?1.5:1);
    if(along<0||along>C.beamRange||side>targetWidth/2)continue;
-   const id=String(v.id);if(s.lastHits[id]!==undefined&&s.beamTime-s.lastHits[id]<C.beamHitInterval)continue;
+   const id=String(v.id);if(Number(v._shJudgeBeamImmuneUntil)>now())continue;if(s.lastHits[id]!==undefined&&s.beamTime-s.lastHits[id]<C.beamHitInterval)continue;
    s.lastHits[id]=s.beamTime;
    if(v.soul){api.returnSoul(v);v._shJudgeBodyRevealUntil=now()+2500;soulTouched=true;continue;}
-   api.damage(v,damage);
+   const hit=api.damage(v,damage);
+   if(hit!==false){v._shJudgeBeamImmuneUntil=now()+C.beamHitInterval*1000;v._shJudgeBeamSpeedUntil=now()+C.beamSpeedBoostDuration*1000;drain+=C.beamHitGaugeCost;}
    if(over&&!high)v._shJudgeSlowUntil=now()+1500;
   }
   s.gauge=Math.max(0,s.gauge-drain*(soulTouched?.35:1));
@@ -79,10 +80,10 @@ function aiTick(){
  if(!active()||bridge().playerRole()==='hunter')return;
  const s=state(),h=bridge()?.hunter();if(!s||!h)return;
  const targets=bridge().survivors().filter(alive).map(v=>({v,p:v.soul?{x:v.sx,y:v.sy}:v,d:Math.hypot((v.soul?v.sx:v.x)-h.x,(v.soul?v.sy:v.y)-h.y)})).sort((a,z)=>a.d-z.d);
- const t=targets[0];if(!t)return;const dx=t.p.x-h.x,dy=t.p.y-h.y,l=Math.hypot(dx,dy)||1;h.dirX=dx/l;h.dirY=dy/l;
+ const t=targets[0];if(!t)return;const dx=t.p.x-h.x,dy=t.p.y-h.y,l=Math.hypot(dx,dy)||1;const desired=Math.atan2(dy,dx),current=Math.atan2(Number(h.dirY)||0,Number(h.dirX)||1);if(s.mode==='beam'){const delta=(desired-current+Math.PI*3)%(Math.PI*2)-Math.PI;const turn=Math.min(Math.abs(delta),C.beamRotation*.1);const next=current+Math.sign(delta)*turn;h.dirX=Math.cos(next);h.dirY=Math.sin(next);}else{h.dirX=dx/l;h.dirY=dy/l;}
  const resonant=Number(s.resonance[String(t.v.id)])>now();
  if(resonant&&t.d<=360&&s.scaleCd<=0)scale();
- if(s.mode==='idle'&&s.beamCd<=0&&s.gauge>=30&&t.d>180&&t.d<=C.beamRange&&resonant)startBeam();
+ if(s.mode==='idle'&&s.beamCd<=0&&s.gauge>=30&&t.d>180&&t.d<=C.beamRange)startBeam();
  if(bridge().presence()>=2&&s.overloadCd<=0&&t.d<1100)overload();
  if(bridge().presence()>=1&&s.stakeCd<=0&&t.d<500&&!s.stake)placeStakeAt(t.p.x,t.p.y);
  if(s.mode==='idle'&&t.d<110&&h.attackState?.phase==='idle'&&h.attackRecovery<=0)bridge().attack();
