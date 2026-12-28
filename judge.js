@@ -72,7 +72,7 @@ function update(dt){
   s.gauge=Math.max(0,s.gauge-drain*(soulTouched?.35:1));
   if(s.beamTime>=C.beamDuration||s.gauge<=0){s.mode='idle';s.beamCd=C.beamEmptyCd;s.charge=0;s.stakeArmed=false;}
  }
- if(s.mode==='idle'&&s.beamCd<=0)s.gauge=Math.min(100,s.gauge+C.beamNaturalRecovery*step);
+ if(s.mode==='idle')s.gauge=Math.min(100,s.gauge+C.beamNaturalRecovery*step);
 }
 function aiTick(){
  if(!active()||bridge().playerRole()==='hunter')return;
