@@ -86,7 +86,7 @@ function aiTick(){
  if(s.mode==='idle'&&s.beamCd<=0&&s.gauge>=30&&t.d>180&&t.d<=C.beamRange)startBeam();
  if(bridge().presence()>=2&&s.overloadCd<=0&&t.d<1100)overload();
  if(bridge().presence()>=1&&s.stakeCd<=0&&t.d<500&&!s.stake)placeStakeAt(t.p.x,t.p.y);
- if(s.mode==='idle'&&t.d<110&&h.attackState?.phase==='idle'&&h.attackRecovery<=0)bridge().attack();
+ if(s.mode==='idle'&&!t.v.soul&&t.d<=C.normalRange&&h.attackState?.phase==='idle'&&Number(h.attackRecovery)<=0&&Number(h.stun)<=0)bridge().attack();
 }
 function render(){
  let host=document.getElementById('sh-judge-controls');
