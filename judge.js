@@ -123,6 +123,6 @@ function hook(){
  let last=now();root.setInterval(()=>{const t=now(),dt=Math.min(.25,(t-last)/1000);last=t;update(dt);aiTick();render();},100);
  root.document.addEventListener('pointerdown',placeFromPointer,true);
 }
-root.__SH_JUDGE__=Object.freeze({config:C,state,startBeam,scale,stake,armStake,placeStakeAt,overload,setAim,update,draw});
+root.__SH_JUDGE__=Object.freeze({config:C,state,startBeam,scale,stake,armStake,placeStakeAt,overload,setAim,update,aiTick,draw});
 if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',hook,{once:true});else hook();
 })(window);
