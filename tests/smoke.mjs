@@ -1810,13 +1810,16 @@ async function checkJudgeHunter() {
     const soul = document.getElementById("hSoul"), back = document.getElementById("hSoulReturn"), attack = document.getElementById("hAttack");
     soul.click();
     const soulActivated = !!window.__SH_JUDGE_BRIDGE__?.hunter()?.soul;
-    back.click();
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const returnEnabled = !back.disabled;
+    if (returnEnabled) back.click();
+    await new Promise(resolve => setTimeout(resolve, 100));
     const soulReturned = !window.__SH_JUDGE_BRIDGE__?.hunter()?.soul;
     const hunter = window.__SH_JUDGE_BRIDGE__?.hunter(), target = window.__SH_JUDGE_BRIDGE__?.survivors()?.[0];
     if (hunter && target) { hunter.x = 500; hunter.y = 500; hunter.dirX = 1; hunter.dirY = 0; target.x = 545; target.y = 500; target.hp = 2; target.down = false; target.alive = true; target.escaped = false; target.soul = false; }
     attack.click();
     await new Promise(resolve => setTimeout(resolve, 80));
-    return { soulActivated, soulReturned, attackPhase: hunter?.attackState?.phase };
+    return { soulActivated, returnEnabled, soulReturned, attackPhase: hunter?.attackState?.phase };
   });
   if (!baseControlCheck.soulActivated || !baseControlCheck.soulReturned || baseControlCheck.attackPhase !== "windup") {
     throw new Error("Judge soul, return, or normal attack controls did not dispatch: " + JSON.stringify(baseControlCheck));
