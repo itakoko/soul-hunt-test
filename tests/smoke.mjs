@@ -1767,7 +1767,7 @@ async function checkHunterTouchStart() {
 
 
 async function checkJudgeHunter() {
-  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.route("https://esm.sh/**", route => route.abort());
@@ -1775,12 +1775,12 @@ async function checkJudgeHunter() {
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
-  await page.click("#sh-menu-demo");
+  await page.locator("#sh-menu-demo").tap();
   await page.waitForFunction(() => getComputedStyle(document.getElementById("hunterSelect")).display !== "none");
-  await page.click("#roleHunter");
+  await page.locator("#roleHunter").tap();
   await page.waitForFunction(() => window.__SH_JUDGE_BRIDGE__?.playerRole() === "hunter");
   await page.waitForSelector("#pickJudge");
-  await page.click("#pickJudge");
+  await page.locator("#pickJudge").tap();
   await page.waitForTimeout(250);
   const selectionState = await page.evaluate(() => ({ role:window.__SH_JUDGE_BRIDGE__?.playerRole(), phase:window.__SH_JUDGE_BRIDGE__?.state(), hunter:window.__SH_JUDGE_BRIDGE__?.hunterId(), selected:window.__shSelectedHunter, message:document.getElementById("msg")?.textContent, launch:document.body.classList.contains("soul-hunt-in-match"), startType:typeof window.startMatch, lastError:window.__soulHuntLastError }));
   if (selectionState.phase !== "play" || selectionState.hunter !== "judge") throw new Error("Judge card click did not start a Judge match: " + JSON.stringify(selectionState));
