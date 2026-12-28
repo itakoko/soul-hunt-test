@@ -65,6 +65,11 @@ test('Judge stake placement is clamped to 300 units and requires Presence 1', ()
 test('Judge survivor-side AI can invoke the normal attack bridge at close range', () => {
   const target = { id: 'near', x: 60, y: 0, hp: 2, alive: true };
   const { judge, calls } = loadJudge({ role: 'survivor', survivors: [target] });
-  judge.update(.1);
+  judge.aiTick();
   assert.equal(calls.attacks, 1);
+});
+
+test('Judge resonance is checked before rescue/vault terror-strike damage', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /if\(hunterVisual==='judge'\)\{const judgeState=HN\.judge\|\|\{\},resonanceUntil=Number\(judgeState\.resonance\?\.\[String\(target\.id\)\]\)\|\|0;if\(resonanceUntil>Date\.now\(\)\)\{say\('共鳴中の対象には通常攻撃が効きません'\);return false;\}\}/);
 });
