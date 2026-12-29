@@ -1814,7 +1814,7 @@
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
     toggleSoul: () => { const a=actor(); return !!a && Idora.toggleSoul(game.state,a.id); },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v,game.state.elapsed,survivorId(v)); },
-    updateAISymbols,
+    updateAISymbols, serializeMatchState, restoreMatchState,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
     getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive('hunter')?.id || null, updateTicks:game.updateTicks,lastUpdateDt:game.lastUpdateDt,attackAdvanceTicks:game.attackAdvanceTicks,lastAttackAdvance:game.lastAttackAdvance,actor:actor()?{id:actor().id,kind:actor().kind,x:actor().x,y:actor().y,soulActive:actor().soulActive,soulX:actor().soulX,soulY:actor().soulY,hitStun:actor().hitStun,attackCooldown:actor().attackCooldown}:null,bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
