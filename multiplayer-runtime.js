@@ -199,12 +199,12 @@ function runRemoteAction(actor,action){
    if(available.length)actor.eq=available[(available.indexOf(actor.eq)+1)%available.length];return;
   }
   if(action==='skill'){
-   const context={threat:true,dt:.016,autoSkillCD:0,near:d(actor,HN),bodyDist:d(actor,HN),skillUse:Number(actor.ai?.profile?.traits?.skillUse)||.5,hasTarget:true,used:false,cooldown:0};
+   if(window.__shUseSkillForActor?.(actor,character))return;
+   const context={threat:true,dt:.05,autoSkillCD:0,near:d(actor,HN),bodyDist:d(actor,HN),skillUse:Number(actor.ai?.profile?.traits?.skillUse)||.5,hasTarget:true,used:false,cooldown:0};
    if(runtime&&character)runtime.invokeFor('survivor',character,'aiSkill',actor,context);
-   if(!context.used&&character==='doctor')useDoctorSedative(actor,false);
-   if(!context.used&&character==='mercenary')useMercenaryElbow(actor,false);
    return;
   }
+  if(action.startsWith('knight:')){window.__shKnight?.useActorSkill?.(actor,action.slice(7));return;}
   if(action==='interact'){
    const hurt=actors().filter(v=>v!==actor&&!v.down&&!v.carried&&!v.beingHealed&&v.hp===1)
     .sort((a,b)=>d(actor,a)-d(actor,b))[0];
@@ -255,6 +255,8 @@ const controlActions={
 };
 function findActionTarget(target){
  const button=target?.closest?.('button');if(!button)return null;
+ if(button.dataset.knightDirection)return 'knight:'+button.dataset.knightDirection;
+ if(button.dataset.knight)return 'knight:'+button.dataset.knight;
  return controlActions[button.id]||null;
 }
 function onActionEvent(event){
@@ -341,7 +343,7 @@ async function connectChannel(){
   if(!allowed||userId===runtime.userId)return;
   const previous=runtime.remoteInputs.get(userId);
   if(previous&&Number(payload.sequence)<=Number(previous.sequence))return;
-  const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)).slice(0,8):[];
+  const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>(typeof v==='string'&&(Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)||/^knight:(up|left|right|down|handle|dance|whetstone|residual|spirit)$/.test(v)))).slice(0,8):[];
   runtime.remoteInputs.set(userId,{...payload,user_id:userId,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
  };
  if(runtime.isAuthority){
