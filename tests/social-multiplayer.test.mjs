@@ -21,6 +21,8 @@ const balanceMigration=fs.readFileSync(new URL('../supabase/migrations/202612300
 const aiFillMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001600_auto_fill_multiplayer_with_personality_ai.sql',import.meta.url),'utf8');
 const seededPersonalityMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001700_support_seeded_ai_personalities.sql',import.meta.url),'utf8');
 const aiSlotMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001800_fix_ai_match_slot_overload.sql',import.meta.url),'utf8');
+const partyReuseMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001900_prevent_party_reuse_of_active_participants.sql',import.meta.url),'utf8');
+const reserveAiMigration=fs.readFileSync(new URL('../supabase/migrations/20261230002000_reserve_ai_accounts_during_queue_and_matches.sql',import.meta.url),'utf8');
 const idoraIntegration=fs.readFileSync(new URL('../idora-integration.js',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
@@ -185,4 +187,16 @@ test('Idora special body, followers, walls and attack state are included in mult
 });
 test('live snapshots include objectives, exit gates, carried survivor and faction-relative match results',()=>{
  for(const token of ['gateState','carriedId','gateWork','farmerVines','snapshot.gates','runtime.team===\'hunter\'?\'hunter\':\'survivors\''])assert.ok(runtime.includes(token),token);
+});
+
+test('AI accounts cannot be allocated to two active matches or queue/party slots',()=>{
+ assert.match(partyReuseMigration,/sh_match_ai_members/);
+ assert.match(partyReuseMigration,/sh_match_queue_users/);
+ assert.match(reserveAiMigration,/sh_party_ai_members/);
+ assert.match(reserveAiMigration,/mr\.status in\('picking','loading','playing'\)/);
+ assert.match(reserveAiMigration,/a\.main_role when 'survivor' then 0 when 'flex' then 1/);
+ assert.match(reserveAiMigration,/a\.main_role when 'hunter' then 0 when 'flex' then 1/);
+});
+test('server-selected AI hunter character is applied to the actual local hunter simulation',()=>{
+ assert.match(runtime,/window\.__shApplyAIHunterCharacter\(participant\.character_id\)/);
 });
