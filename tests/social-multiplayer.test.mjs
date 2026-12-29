@@ -47,7 +47,7 @@ test('queue preserves party groups and creates exactly four survivors plus one h
 });
 test('friend lists remain scrollable as the list grows',()=>{
  assert.match(js,/\.shs-scroll-list\{max-height:min\(48vh,430px\);overflow-y:auto/);
- assert.match(js,/class=\\"shs-scroll-list\\"/);
+ assert.match(js,/class="shs-scroll-list"/);
 });
 test('no caravan or spawn selection is part of multiplayer',()=>{
  assert.match(js,/キャラバン・スポーン選択はありません/);
