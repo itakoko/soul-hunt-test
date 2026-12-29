@@ -194,6 +194,7 @@ function mapRemoteInputs(frameDt=.05){
   if(actor.down||actor.carried||actor.hitStun>0||actor.vaulting||actor.palletVaulting)return;
   const character=actor.role||'itako',runtimeAPI=window.SoulHuntCharacterRuntime;
   try{
+   updateSurvivorSpecial(actor,dt,false);
    runtimeAPI?.invokeFor('survivor',character,'aiTimers',actor,{dt});
    runtimeAPI?.dispatchFor('survivor',character,'aiPostUpdate',dt,{actor,player:false});
   }catch(error){window.__shMultiplayerCharacterTickError=String(error&&error.stack||error);}
