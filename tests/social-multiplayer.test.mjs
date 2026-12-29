@@ -4,6 +4,9 @@ import fs from 'node:fs';
 const js=fs.readFileSync(new URL('../social-multiplayer.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
+const survivorModule=fs.readFileSync(new URL('../survivor-characters-v1.js',import.meta.url),'utf8');
+const knightModule=fs.readFileSync(new URL('../knight.js',import.meta.url),'utf8');
+const prisonerModule=fs.readFileSync(new URL('../prisoner-survivor.js',import.meta.url),'utf8');
 const aiMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000400_ai_party_and_live_game_sync.sql',import.meta.url),'utf8');
 const secureMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000500_secure_multiplayer_broadcast_and_host_failover.sql',import.meta.url),'utf8');
 const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_ai_pick_personality_and_unlocks.sql',import.meta.url),'utf8');
@@ -102,4 +105,18 @@ test('finished matches do not block re-queue and party readiness resets',()=>{
  assert.match(requeueMigration,/update public\.sh_party_members set ready=false/);
  assert.match(activeMemberMigration,/sh_match_current_member/);
  assert.match(js,/sh_match_current_member/);
+});
+
+test('remote survivor abilities execute against the assigned actor and not only local S',()=>{
+ assert.match(survivorModule,/__shUseSkillForActor=function\(actor,characterId\)/);
+ assert.match(knightModule,/useActorSkill\(v,action='up'\)/);
+ assert.match(runtime,/__shUseSkillForActor\?\.\(actor,character\)/);
+ assert.match(runtime,/knight:\\(up\|left\|right\|down\|handle\|dance\|whetstone\|residual\|spirit\\)/);
+});
+test('Prisoner transmission choices and soul decoding synchronize in multiplayer',()=>{
+ assert.match(prisonerModule,/root\.__shPrisoner=\{state:fieldState/);
+ assert.match(runtime,/type==='prisonerConfig'/);
+ assert.match(runtime,/snapshot\.prisoner/);
+ assert.match(runtime,/updateSoulDecode\?\.\(dt,actor\)/);
+ assert.match(runtime,/prisonerSoulDecode/);
 });
