@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const js=fs.readFileSync(new URL('../social-multiplayer.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
+const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
 test('social client is loaded on the test game and home buttons are wired',()=>{
  assert.match(html,/social-multiplayer\.js\?v=/);
@@ -30,8 +31,11 @@ test('both factions see all survivor and hunter picks with persona above each ch
  assert.match(js,/sh_match_pick/);
 });
 test('hunter pick deadline is exactly 15 seconds longer and duplicates are allowed',()=>{
- assert.match(migration,/'survivor_pick_seconds',90/);
- assert.match(migration,/'hunter_pick_seconds',105/);
+ assert.match(timerMigration,/'survivor_pick_seconds',40/);
+ assert.match(timerMigration,/'hunter_pick_seconds',55/);
+ assert.match(timerMigration,/interval '40 seconds'/);
+ assert.match(timerMigration,/interval '55 seconds'/);
+ assert.match(timerMigration,/sh_match_pick_timeout/);
  assert.match(js,/キャラクター重複可/);
 });
 test('queue preserves party groups and creates exactly four survivors plus one hunter',()=>{
@@ -40,6 +44,10 @@ test('queue preserves party groups and creates exactly four survivors plus one h
  assert.match(migration,/survivor_count=4/);
  assert.match(migration,/values\(room_id,member_id,'hunter',1/);
  assert.match(migration,/foreach member_id in array survivor_ids/);
+});
+test('friend lists remain scrollable as the list grows',()=>{
+ assert.match(js,/\.shs-scroll-list\{max-height:min\(48vh,430px\);overflow-y:auto/);
+ assert.match(js,/class=\\"shs-scroll-list\\"/);
 });
 test('no caravan or spawn selection is part of multiplayer',()=>{
  assert.match(js,/キャラバン・スポーン選択はありません/);
