@@ -13,6 +13,11 @@ const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/2026123000
 const requeueMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000700_allow_requeue_after_finished_matches.sql',import.meta.url),'utf8');
 const activeMemberMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000800_active_match_membership_lookup.sql',import.meta.url),'utf8');
 const inputSecurityMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000900_harden_private_input_channel_policies.sql',import.meta.url),'utf8');
+const helperSecurityMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001000_restrict_internal_ai_match_helpers.sql',import.meta.url),'utf8');
+const legacyMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001100_retire_legacy_multiplayer_entrypoints.sql',import.meta.url),'utf8');
+const rpcOnlyMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001200_route_party_and_match_writes_through_rpc.sql',import.meta.url),'utf8');
+const partyLockMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001300_serialize_party_slot_allocation.sql',import.meta.url),'utf8');
+const balanceMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001400_balance_ai_survivor_team_picks.sql',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
@@ -126,4 +131,29 @@ test('private input channels bind user and host identity without unsafe casts',(
  assert.match(inputSecurityMigration,/topic='sh-input-'\|\|m\.room_id::text\|\|'-'\|\|m\.user_id::text/);
  assert.match(inputSecurityMigration,/s\.authority_user_id=auth\.uid\(\)/);
  assert.doesNotMatch(inputSecurityMigration,/substring\(topic from 47\)::uuid/);
+});
+
+test('legacy match entry points and direct table mutation paths are disabled',()=>{
+ assert.match(legacyMigration,/sh_create_match_room\(text,text,jsonb\).*from public,anon,authenticated/s);
+ assert.match(legacyMigration,/sh_match_join\(uuid,text,text,jsonb\).*from public,anon,authenticated/s);
+ for(const token of ['revoke insert,update,delete','sh_party_members_join','sh_match_members_create_self','sh_match_rooms_create','security definer','sh_party_respond'])assert.ok(rpcOnlyMigration.includes(token),token);
+ assert.match(rpcOnlyMigration,/update public\.sh_party_members set ready=false/); 
+});
+test('AI helper functions are private and party slots are serialized',()=>{
+ assert.match(helperSecurityMigration,/sh_ai_choose_character\(text,text,text\[\]\).*from public,anon,authenticated/s);
+ assert.match(partyLockMigration,/for update/);
+ assert.match(partyLockMigration,/sh_party_ai_add/);
+});
+test('AI survivor choices avoid redundant roles while honoring character unlocks',()=>{
+ assert.match(balanceMigration,/has_rescue/);
+ assert.match(balanceMigration,/has_decoder/);
+ assert.match(balanceMigration,/then -2\.5 else 0/);
+ assert.match(balanceMigration,/inventory->'characters'->p_team/);
+});
+test('remote player updates preserve queued actions and advance character state',()=>{
+ assert.match(runtime,/queuedActions=\[\.\.\.\(previous\?\.actions\|\|\[\]\),\.\.\.safeActions\]/);
+ assert.match(runtime,/invokeFor\('survivor',character,'aiTimers'/);
+ assert.match(runtime,/dispatchFor\('survivor',character,'aiPostUpdate'/);
+ assert.match(runtime,/tryRescue\?\.\(actor\)/);
+ assert.match(runtime,/tryHeal\?\.\(actor,target\.target\)/);
 });
