@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const js=fs.readFileSync(new URL('../social-multiplayer.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
+const aiMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000400_ai_party_and_live_game_sync.sql',import.meta.url),'utf8');
+const secureMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000500_secure_multiplayer_broadcast_and_host_failover.sql',import.meta.url),'utf8');
+const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_ai_pick_personality_and_unlocks.sql',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
@@ -15,11 +19,11 @@ test('friend and AI friend flows use authenticated database operations',()=>{
 });
 test('party supports four members, invitations, readiness and leader handoff',()=>{
  for(const s of ['sh_create_party','sh_party_invite','sh_party_respond','sh_party_ready','sh_party_leave'])assert.ok(js.includes(s),s);
- assert.match(js,/最大4人/);
+ assert.match(js,/最大4枠/);
 });
 test('multiplayer flow is faction selection, matchmaking, then character pick',()=>{
  const match=js.slice(js.indexOf('async function match(root){'),js.indexOf("\npanel.querySelector('#shs-close')"));
- assert.match(match,/if\(q&&q\.queued\)/);
+ assert.match(match,/q&&q\.queued/);
  assert.match(match,/陣営を選択/);
  assert.match(match,/キャラピック/);
  assert.match(match,/sh_match_queue_enter/);assert.match(match,/sh_match_queue_leave/);
@@ -55,4 +59,38 @@ test('no caravan or spawn selection is part of multiplayer',()=>{
 });
 test('match lobby subscribes to server updates and polls queue state',()=>{
  assert.match(js,/postgres_changes/);assert.match(js,/setInterval\(\(\)=>\{if\(panel\.style\.display==='block'&&activeTab==='match'\)/);
+});
+
+test('AI friends can join parties and occupy real match slots',()=>{
+ for(const token of ['sh_party_ai_add','sh_party_ai_remove','sh_party_ai_members','sh_match_ai_members','sh_create_ai_match_member'])assert.ok(aiMigration.includes(token),token);
+ assert.match(js,/sh_party_ai_add/);
+ assert.match(js,/sh_party_ai_members/);
+ assert.match(js,/sh_match_ai_members/);
+});
+test('AI character picks respect owned characters and personality-based team roles',()=>{
+ assert.match(aiPickMigration,/inventory->'characters'->p_team/);
+ assert.match(aiPickMigration,/積極的/);
+ assert.match(aiPickMigration,/協力的/);
+ assert.match(aiPickMigration,/慎重/);
+ assert.match(aiPickMigration,/マイペース/);
+ assert.match(aiPickMigration,/egoist/);
+ assert.match(aiPickMigration,/p_used/);
+});
+test('multiplayer launches from the pick lobby into a synchronized live match',()=>{
+ assert.match(html,/multiplayer-runtime\.js\?v=/);
+ for(const token of ['startFromLobby','sh_match_start_game','sh_match_game_ping','sh_match_store_game_state','sh_match_finish_game','player_input','game_state'])assert.ok(runtime.includes(token),token);
+ assert.match(js,/startFromLobby/);
+ assert.match(js,/全員の選択が確定しました/);
+});
+test('live match broadcasts are private, authenticated, and support host failover',()=>{
+ assert.match(secureMigration,/sh_multiplayer_input_insert/);
+ assert.match(secureMigration,/sh_multiplayer_room_broadcast_insert/);
+ assert.match(secureMigration,/authority_last_seen_at < now\(\)-interval '12 seconds'/);
+ assert.match(runtime,/sh-input-/);
+ assert.match(runtime,/runtime\.authorityId=data\.authority_user_id/);
+});
+test('survivor actors keep server slot identity across client-specific local slot order',()=>{
+ assert.match(html,/function survivorId\(v\)\{return v\?\(v\._shMatchSlot\?/);
+ assert.match(runtime,/Number\(a\?\._shMatchSlot\)===Number\(entry\.slot\)/);
+ assert.doesNotMatch(runtime,/slots\[0\]\.id='s1'/);
 });
