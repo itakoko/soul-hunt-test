@@ -9,7 +9,7 @@ const characterNames={
  magician:'マジシャン',collector:'収集家',offense:'オフェンス',farmer:'農家',dopagagi:'ドパガギ',
  knight:'騎士',prisoner:'囚人',flab:'フラバルー',ivy:'アイヴィ',idora:'イドーラ',marie:'王妃',nurse:'ナース',judge:'ジャジメント'
 };
-const state={
+const runtime={
  active:false,roomId:null,userId:null,team:null,authorityId:null,isAuthority:false,
  channel:null,client:null,seq:0,remoteInputs:new Map(),lastInputAt:0,lastStateAt:0,lastPersistAt:0,
  latestSnapshot:null,participants:[],localMember:null,originalUpdate:null,originalDraw:null,
@@ -43,19 +43,19 @@ function applyActor(actor,data){
  actor.decodeTarget=typeof cps!=='undefined'&&decodeIndex>=0?cps[decodeIndex]:null;
 }
 function buildSnapshot(){
- const survivors=actors().map((a,i)=>({slot:i+1,state:packActor(a)}));
+ const survivors=actors().map((a,i)=>({slot:Number(a?._shMatchSlot)||i+1,state:packActor(a)}));
  const cipherState=cps.map(q=>({p:q.p,done:q.done,sealedUntil:q._shSealedUntil,noiseUntil:q._shDecodeNoiseUntil,noiseX:q._shDecodeNoiseX,noiseY:q._shDecodeNoiseY}));
  const boardState=boards.map(b=>({down:b.down,broken:b.broken,falling:b.falling,fallElapsed:b.fallElapsed,breaking:b.breaking,breakElapsed:b.breakElapsed,brokenAt:b.brokenAt}));
  const spiritState=spirits.map(q=>({got:q.got}));
  const chairState=typeof chairs!=='undefined'?chairs.map(ch=>({x:ch.x,y:ch.y,occupantId:ch.occupant?.id||null,progress:ch.progress,chairProgress:ch.chairProgress,used:ch.used,locked:ch.locked})): [];
- return {version:1,seq:++state.seq,at:now(),time,state:'play',presence,
-   authorityId:state.authorityId,survivors,hunter:packActor(HN),ciphers:cipherState,boards:boardState,
+ return {version:1,seq:++runtime.seq,at:now(),time,phase:'play',presence,
+   authorityId:runtime.authorityId,survivors,hunter:packActor(HN),ciphers:cipherState,boards:boardState,
    spirits:spiritState,chairs:chairState,matchState:window.__shMatchResult||null};
 }
 function applySnapshot(snapshot){
  if(!snapshot||snapshot.version!==1)return;
- state.latestSnapshot=snapshot;
- (snapshot.survivors||[]).forEach(entry=>{const actor=actors()[Number(entry.slot)-1];applyActor(actor,entry.state);});
+ runtime.latestSnapshot=snapshot;
+ (snapshot.survivors||[]).forEach(entry=>{const actor=actors().find(a=>Number(a?._shMatchSlot)===Number(entry.slot))||actors()[Number(entry.slot)-1];applyActor(actor,entry.state);});
  if(snapshot.hunter)applyActor(HN,snapshot.hunter);
  (snapshot.ciphers||[]).forEach((v,i)=>{if(cps[i]){cps[i].p=v.p;cps[i].done=v.done;cps[i]._shSealedUntil=v.sealedUntil;cps[i]._shDecodeNoiseUntil=v.noiseUntil;cps[i]._shDecodeNoiseX=v.noiseX;cps[i]._shDecodeNoiseY=v.noiseY;}});
  (snapshot.boards||[]).forEach((v,i)=>{if(boards[i])Object.assign(boards[i],v);});
@@ -118,7 +118,7 @@ function startLocalGame(hunterId,participants,localMember){
   survivor2Visual=assignment[1]?.character_id||'gambler';
   if(slots[1])slots[1].role=survivor2Visual;
  }
- window.__shMultiplayerLocalRoom=state.roomId;
+ window.__shMultiplayerLocalRoom=runtime.roomId;
  window.__shMultiplayerParticipants=participants;
  window.__shMultiplayerLocalMember=localMember;
  const oldName=window.survivorName;
@@ -127,13 +127,13 @@ function startLocalGame(hunterId,participants,localMember){
   wrapped.__shMultiplayerName=true;window.survivorName=wrapped;
  }
  document.body.classList.add('sh-multiplayer-match');
- document.body.classList.toggle('sh-multiplayer-authority',state.isAuthority);
+ document.body.classList.toggle('sh-multiplayer-authority',runtime.isAuthority);
 }
-function mapRemoteInputs(){
- state.remoteInputs.forEach((packet,userId)=>{
+function mapRemoteInputs(frameDt=.05){
+ runtime.remoteInputs.forEach((packet,userId)=>{
   const actor=actorForUser(userId);
   if(!actor)return;
-  const dt=Math.max(0,Math.min(.08,(now()-(packet.receivedAt||now()))/1000));
+  const dt=Math.max(0,Math.min(.08,Number(frameDt)||.05));
   const dx=Number(packet.x)||0,dy=Number(packet.y)||0;
   (packet.actions||[]).splice(0).forEach(action=>runRemoteAction(actor,action));
   if(actor.down||actor.carried||actor.hitStun>0||actor.vaulting||actor.palletVaulting)return;
@@ -209,13 +209,13 @@ function runRemoteAction(actor,action){
  }catch(error){window.__shMultiplayerActionError=String(error&&error.stack||error);}
 }
 function installAuthorityAI(){
- if(state.originalSurvivorAI)return;
- state.originalSurvivorAI=window.updateSecondSurvivorAI;
- if(typeof state.originalSurvivorAI!=='function')return;
- const original=state.originalSurvivorAI;
+ if(runtime.originalSurvivorAI)return;
+ runtime.originalSurvivorAI=window.updateSecondSurvivorAI;
+ if(typeof runtime.originalSurvivorAI!=='function')return;
+ const original=runtime.originalSurvivorAI;
  window.updateSecondSurvivorAI=function(dt,actor){
-  if(state.active&&state.isAuthority&&actor&&actor._shMatchUserId){
-   const packet=state.remoteInputs.get(actor._shMatchUserId);
+  if(runtime.active&&runtime.isAuthority&&actor&&actor._shMatchUserId){
+   const packet=runtime.remoteInputs.get(actor._shMatchUserId);
    if(!packet){actor.ai=actor.ai||{};actor.ai.decision=0;return;}
    if(['rescue','heal'].includes(actor.ai?.mode)&&Number(actor.ai?._shRemoteCommandUntil)>now()){
     original.call(this,dt,actor);
@@ -225,13 +225,13 @@ function installAuthorityAI(){
    if(actor.hitStun>0)actor.hitStun=Math.max(0,actor.hitStun-dt);
    return;
   }
-  if(state.active&&!state.isAuthority)return;
+  if(runtime.active&&!runtime.isAuthority)return;
   return original.apply(this,arguments);
  };
 }
 function queueAction(action){
- if(!state.active||state.team!=='survivor'||state.isAuthority)return;
- if(state.actions.length<8)state.actions.push(action);
+ if(!runtime.active||runtime.team!=='survivor'||runtime.isAuthority)return;
+ if(runtime.actions.length<8)runtime.actions.push(action);
 }
 const controlActions={
  soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',interact:'interact',
@@ -252,111 +252,111 @@ document.addEventListener('keydown',event=>{
  if(map[event.key])queueAction(map[event.key]);
 },true);
 function sendInput(){
- if(!state.active||state.isAuthority||!state.channel||!state.connected||state.team!=='survivor')return;
- const t=now();if(t-state.lastInputAt<50)return;state.lastInputAt=t;
- const packet={user_id:state.userId,sequence:++state.seq,x:Number(input.x)||0,y:Number(input.y)||0,
-  dt:.05,actions:state.actions.splice(0,8)};
- state.channel.send({type:'broadcast',event:'player_input',payload:packet});
+ if(!runtime.active||runtime.isAuthority||!runtime.channel||!runtime.connected||runtime.team!=='survivor')return;
+ const t=now();if(t-runtime.lastInputAt<50)return;runtime.lastInputAt=t;
+ const packet={user_id:runtime.userId,sequence:++runtime.seq,x:Number(input.x)||0,y:Number(input.y)||0,
+  dt:.05,actions:runtime.actions.splice(0,8)};
+ runtime.channel.send({type:'broadcast',event:'player_input',payload:packet});
 }
 function sendSnapshot(){
- if(!state.active||!state.isAuthority||!state.channel||!state.connected)return;
- const t=now();if(t-state.lastStateAt<100)return;state.lastStateAt=t;
+ if(!runtime.active||!runtime.isAuthority||!runtime.channel||!runtime.connected)return;
+ const t=now();if(t-runtime.lastStateAt<100)return;runtime.lastStateAt=t;
  const snapshot=buildSnapshot();
- state.channel.send({type:'broadcast',event:'game_state',payload:snapshot});
- if(t-state.lastPersistAt>1000){
-  state.lastPersistAt=t;
-  state.client.rpc('sh_match_store_game_state',{p_room:state.roomId,p_sequence:snapshot.seq,p_state:snapshot})
+ runtime.channel.send({type:'broadcast',event:'game_state',payload:snapshot});
+ if(t-runtime.lastPersistAt>1000){
+  runtime.lastPersistAt=t;
+  runtime.client.rpc('sh_match_store_game_state',{p_room:runtime.roomId,p_sequence:snapshot.seq,p_state:snapshot})
    .then(({error})=>{if(error)window.__shMultiplayerPersistError=error.message;});
  }
 }
 function installGameLoopBridge(){
- if(state.originalUpdate)return;
- state.originalUpdate=window.update;
- state.originalDraw=window.draw;
- if(typeof state.originalUpdate==='function'){
+ if(runtime.originalUpdate)return;
+ runtime.originalUpdate=window.update;
+ runtime.originalDraw=window.draw;
+ if(typeof runtime.originalUpdate==='function'){
   window.update=function(dt){
-   if(!state.active)return state.originalUpdate.apply(this,arguments);
-   if(!state.isAuthority){sendInput();if(state.latestSnapshot)applySnapshot(state.latestSnapshot);return;}
-   const result=state.originalUpdate.apply(this,arguments);
-   mapRemoteInputs();sendSnapshot();
+   if(!runtime.active)return runtime.originalUpdate.apply(this,arguments);
+   if(!runtime.isAuthority){sendInput();if(runtime.latestSnapshot)applySnapshot(runtime.latestSnapshot);return;}
+   const result=runtime.originalUpdate.apply(this,arguments);
+   mapRemoteInputs(dt);sendSnapshot();
    return result;
   };
  }
- if(typeof state.originalDraw==='function'){
+ if(typeof runtime.originalDraw==='function'){
   window.draw=function(){
-   if(state.active&&!state.isAuthority&&state.latestSnapshot)applySnapshot(state.latestSnapshot);
-   return state.originalDraw.apply(this,arguments);
+   if(runtime.active&&!runtime.isAuthority&&runtime.latestSnapshot)applySnapshot(runtime.latestSnapshot);
+   return runtime.originalDraw.apply(this,arguments);
   };
  }
 }
 async function connectChannel(){
- if(state.channel){await state.client.removeChannel(state.channel);state.channel=null;}
- const topic='sh-game-'+state.roomId;
- const channel=state.client.channel(topic,{config:{private:true,broadcast:{ack:false,self:false},presence:{key:state.userId}}});
+ if(runtime.channel){await runtime.client.removeChannel(runtime.channel);runtime.channel=null;}
+ const topic='sh-game-'+runtime.roomId;
+ const channel=runtime.client.channel(topic,{config:{private:true,broadcast:{ack:false,self:false},presence:{key:runtime.userId}}});
  channel.on('broadcast',{event:'player_input'},({payload})=>{
-  if(!state.isAuthority||!payload||typeof payload.user_id!=='string')return;
-  const allowed=state.participants.some(p=>humanParticipant(p)&&p.user_id===payload.user_id&&p.team==='survivor');
-  if(!allowed||payload.user_id===state.userId)return;
-  const previous=state.remoteInputs.get(payload.user_id);
+  if(!runtime.isAuthority||!payload||typeof payload.user_id!=='string')return;
+  const allowed=runtime.participants.some(p=>humanParticipant(p)&&p.user_id===payload.user_id&&p.team==='survivor');
+  if(!allowed||payload.user_id===runtime.userId)return;
+  const previous=runtime.remoteInputs.get(payload.user_id);
   if(previous&&Number(payload.sequence)<=Number(previous.sequence))return;
   const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)).slice(0,8):[];
-  state.remoteInputs.set(payload.user_id,{...payload,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
+  runtime.remoteInputs.set(payload.user_id,{...payload,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
  });
  channel.on('broadcast',{event:'game_state'},({payload})=>{
-  if(state.isAuthority||!payload||payload.version!==1)return;
-  if(Number(payload.seq)<=Number(state.latestSnapshot?.seq||0))return;
-  state.latestSnapshot=payload;applySnapshot(payload);
+  if(runtime.isAuthority||!payload||payload.version!==1)return;
+  if(Number(payload.seq)<=Number(runtime.latestSnapshot?.seq||0))return;
+  runtime.latestSnapshot=payload;applySnapshot(payload);
  });
  channel.on('broadcast',{event:'game_finished'},({payload})=>{
-  if(payload&&payload.roomId===state.roomId)notice('マルチ対戦が終了しました');
+  if(payload&&payload.roomId===runtime.roomId)notice('マルチ対戦が終了しました');
  });
- state.channel=channel;
+ runtime.channel=channel;
  const result=await channel.subscribe();
  if(result==='CHANNEL_ERROR'||result==='TIMED_OUT')throw new Error('マルチ対戦の通信チャンネルに接続できませんでした');
- state.connected=true;
+ runtime.connected=true;
 }
 async function heartbeat(){
- if(!state.active||!state.client)return;
- const {data,error}=await state.client.rpc('sh_match_game_ping',{p_room:state.roomId});
+ if(!runtime.active||!runtime.client)return;
+ const {data,error}=await runtime.client.rpc('sh_match_game_ping',{p_room:runtime.roomId});
  if(error){window.__shMultiplayerHeartbeatError=error.message;return;}
- if(data?.game_state&&Number(data.sequence)>Number(state.latestSnapshot?.seq||0)){
-  state.latestSnapshot=data.game_state;applySnapshot(data.game_state);
+ if(data?.game_state&&Number(data.sequence)>Number(runtime.latestSnapshot?.seq||0)){
+  runtime.latestSnapshot=data.game_state;applySnapshot(data.game_state);
  }
 }
 async function startFromLobby({roomId,room,participants,localMember}){
- if(state.active&&state.roomId===roomId)return true;
- state.client=await window.SoulHuntAICloud.getPlayerClient();
- const {data:{user},error}=await state.client.auth.getUser();
+ if(runtime.active&&runtime.roomId===roomId)return true;
+ runtime.client=await window.SoulHuntAICloud.getPlayerClient();
+ const {data:{user},error}=await runtime.client.auth.getUser();
  if(error||!user)throw error||new Error('認証できませんでした');
- state.userId=user.id;state.roomId=roomId;state.team=localMember.team;
- state.localMember=localMember;state.participants=participants;state.authorityId=room.host_id;
- state.isAuthority=state.authorityId===state.userId;
- state.seq=0;state.remoteInputs.clear();state.actions=[];state.latestSnapshot=null;
+ runtime.userId=user.id;runtime.roomId=roomId;runtime.team=localMember.team;
+ runtime.localMember=localMember;runtime.participants=participants;runtime.authorityId=room.host_id;
+ runtime.isAuthority=runtime.authorityId===runtime.userId;
+ runtime.seq=0;runtime.remoteInputs.clear();runtime.actions=[];runtime.latestSnapshot=null;
  const hunter=participants.find(p=>p.team==='hunter');
  startLocalGame(hunter?.character_id,participants,localMember);
- const {data:session,error:startError}=await state.client.rpc('sh_match_start_game',{p_room:roomId});
+ const {data:session,error:startError}=await runtime.client.rpc('sh_match_start_game',{p_room:roomId});
  if(startError)throw startError;
- state.authorityId=session.authority_user_id;state.isAuthority=state.authorityId===state.userId;
- document.body.classList.toggle('sh-multiplayer-authority',state.isAuthority);
- state.active=true;state.startedAt=now();installAuthorityAI();installGameLoopBridge();
+ runtime.authorityId=session.authority_user_id;runtime.isAuthority=runtime.authorityId===runtime.userId;
+ document.body.classList.toggle('sh-multiplayer-authority',runtime.isAuthority);
+ runtime.active=true;runtime.startedAt=now();installAuthorityAI();installGameLoopBridge();
  await connectChannel();
- if(session.game_state&&Object.keys(session.game_state).length){state.latestSnapshot=session.game_state;applySnapshot(session.game_state);}
- if(state.isAuthority){
+ if(session.game_state&&Object.keys(session.game_state).length){runtime.latestSnapshot=session.game_state;applySnapshot(session.game_state);}
+ if(runtime.isAuthority){
   await sendSnapshot();
   notice('マルチ対戦開始：あなたがホストです');
  }else{
   notice('マルチ対戦開始：同期中');
  }
- if(state.heartbeatTimer)clearInterval(state.heartbeatTimer);
- state.heartbeatTimer=setInterval(()=>heartbeat().catch(e=>window.__shMultiplayerHeartbeatError=String(e)),2500);
+ if(runtime.heartbeatTimer)clearInterval(runtime.heartbeatTimer);
+ runtime.heartbeatTimer=setInterval(()=>heartbeat().catch(e=>window.__shMultiplayerHeartbeatError=String(e)),2500);
  return true;
 }
 function stop(){
- state.active=false;state.connected=false;
- if(state.heartbeatTimer)clearInterval(state.heartbeatTimer);
- if(state.channel&&state.client)state.client.removeChannel(state.channel);
- state.channel=null;state.roomId=null;state.latestSnapshot=null;
+ runtime.active=false;runtime.connected=false;
+ if(runtime.heartbeatTimer)clearInterval(runtime.heartbeatTimer);
+ if(runtime.channel&&runtime.client)runtime.client.removeChannel(runtime.channel);
+ runtime.channel=null;runtime.roomId=null;runtime.latestSnapshot=null;
  document.body.classList.remove('sh-multiplayer-match','sh-multiplayer-authority');
 }
-window.SoulHuntMultiplayer={startFromLobby,stop,getState:()=>({active:state.active,roomId:state.roomId,userId:state.userId,authorityId:state.authorityId,isAuthority:state.isAuthority,connected:state.connected,sequence:state.seq,participants:state.participants.map(p=>({team:p.team,slot:p.slot,character_id:p.character_id,kind:p.kind,name:participantLabel(p)}))})};
+window.SoulHuntMultiplayer={startFromLobby,stop,getState:()=>({active:runtime.active,roomId:runtime.roomId,userId:runtime.userId,authorityId:runtime.authorityId,isAuthority:runtime.isAuthority,connected:runtime.connected,sequence:runtime.seq,participants:runtime.participants.map(p=>({team:p.team,slot:p.slot,character_id:p.character_id,kind:p.kind,name:participantLabel(p)}))})};
 })();
