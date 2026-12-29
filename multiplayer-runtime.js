@@ -23,7 +23,7 @@ function participantLabel(p){return p.name||p.display_name||p.personality||chara
 function jsonSafe(value){const seen=new WeakSet();return JSON.parse(JSON.stringify(value,(key,v)=>{
  if(v&&typeof v==='object'){if(seen.has(v))return undefined;seen.add(v);}
  if(typeof v==='function')return undefined;
- if(key==='decodeTarget'||key==='soulTarget')return undefined;
+ if(key==='decodeTarget'||key==='soulTarget'||key==='shPrisonerSoulTarget'||key==='rescueTarget'||key==='healerTarget')return undefined;
  if(key==='_shPath'||key==='_shPathGrid'||key==='_shPathCache'||key==='_shNavGrid')return undefined;
  if(key==='palletVaulting'&&v){return {boardIndex:typeof boards!=='undefined'?boards.indexOf(v.board):-1,sx:v.sx,sy:v.sy,ex:v.ex,ey:v.ey,elapsed:v.elapsed,duration:v.duration,arc:v.arc};}
  if(key==='ai'&&v)return {mode:v.mode,decision:v.decision,skillCD:v.skillCD,autoSkillCD:v.autoSkillCD,profile:v.profile?{personality:v.profile.personality,traits:v.profile.traits,strengths:v.profile.strengths,weaknesses:v.profile.weaknesses}:undefined};
@@ -149,41 +149,81 @@ function startLocalGame(hunterId,participants,localMember){
 }
 function mapRemoteInputs(frameDt=.05){
  runtime.remoteInputs.forEach((packet,userId)=>{
-  const actor=actorForUser(userId);
-  if(!actor)return;
+  const actor=actorForUser(userId);if(!actor)return;
   const dt=Math.max(0,Math.min(.08,Number(frameDt)||.05));
   const dx=Number(packet.x)||0,dy=Number(packet.y)||0;
   (packet.actions||[]).splice(0).forEach(action=>runRemoteAction(actor,action));
   if(!packet||now()-(packet.receivedAt||0)>350)return;
   if(actor.down||actor.carried||actor.hitStun>0||actor.vaulting||actor.palletVaulting)return;
+  const character=actor.role||'itako',runtimeAPI=window.SoulHuntCharacterRuntime;
+  try{
+   updateSurvivorSpecial(actor,dt,false);
+   runtimeAPI?.invokeFor('survivor',character,'aiTimers',actor,{dt});
+   runtimeAPI?.dispatchFor('survivor',character,'aiPostUpdate',dt,{actor,player:false});
+  }catch(error){window.__shMultiplayerCharacterTickError=String(error&&error.stack||error);}
   const length=Math.hypot(dx,dy);
   if(actor.soul){
-   if(length>.08){
-    const max=185,energyRate=1.5;
-    actor.en=Math.max(0,(Number(actor.en)||0)-(actor.role==='gambler'&&actor.gamblerFailure>0?5:energyRate)*dt);
-    const soulMoveMultiplier=window.__shPrisonerMoveMultiplier?.(actor,{x:actor.sx,y:actor.sy})||1;
-    actor.sx=Math.max(20,Math.min(M.w-20,actor.sx+dx/Math.max(1,length)*max*dt*soulMoveMultiplier));
-    actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*max*dt*soulMoveMultiplier));
-   }else{actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);}
-   if(d({x:actor.sx,y:actor.sy},actor)>actor.range||actor.en<=0)actor.soul=false;
-  }else if(length>.08){
-   actor.faceX=dx/length;actor.faceY=dy/length;
+   const soulContext={canMove:true,energyDrain:1.5,dt};
+   runtimeAPI?.invokeFor('survivor',character,'aiSoulMove',actor,soulContext);
+   if(length>.08&&soulContext.canMove){
+    const drain=(character==='gambler'&&actor.gamblerFailure>0)?5:Math.max(0,Number(soulContext.energyDrain)||0);
+    actor.en=Math.max(0,(Number(actor.en)||0)-drain*dt);
+    const multiplier=window.__shPrisonerMoveMultiplier?.(actor,{x:actor.sx,y:actor.sy})||1;
+    actor.sx=Math.max(20,Math.min(M.w-20,actor.sx+dx/Math.max(1,length)*185*dt*multiplier));
+    actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*185*dt*multiplier));
+   }else if(!length)actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);
+   if(d({x:actor.sx,y:actor.sy},actor)>actor.range||actor.en<=0){actor.soul=false;actor.soulTarget=null;}
+  }else{
    let speed=Number(window.SOUL_HUNT_BALANCE?.survivor?.baseMove)||116;
-   if(actor.role==='doctor')speed*=.95;
-   if(actor.role==='gambler')speed*=1+.04*(Number(actor.gamblerStacks)||0);
-   if(actor.role==='mercenary'&&actor.adrenaline>0)speed*=1.18;
+   const movement={speed,dt,now:performance.now(),threatDistance:d(actor,HN.soul?{x:HN.sx,y:HN.sy}:HN),strictStop:!length,skip:false,skipMovement:false};
+   runtimeAPI?.invokeFor('survivor',character,'aiMovement',actor,movement);
+   speed=Number(movement.speed)||speed;
+   if(Number(actor.shSupportSpeedUntil)>movement.now)speed*=1.10;
    if(actor.hitBoost>0)speed*=1.22;
    if(Number(actor.borrowedTimeUntil)>performance.now())speed*=1.5;
-   moveSmart(actor,dx,dy,speed,dt);
-  }else if(!actor.soul&&!actor.down&&!actor.carried){actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);}
-  if(actor.role==='prisoner'&&actor.soul)window.__shPrisoner?.updateSoulDecode?.(dt,actor);
-  if(actor.decodeTarget&&!actor.soul&&!length&& !actor.down&&!actor.decodeTarget.done){
-   const target=actor.decodeTarget;
-   const rate=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*
-    (window.SOUL_HUNT_BALANCE?.survivor?.decodeRate?.[actor.role]||1);
-   target.p=window.__shDecodeProgress?.(actor,target,rate*dt,dt,false)??Math.min(100,(Number(target.p)||0)+rate*dt);
-   if(target.p>=100){target.p=100;target.done=true;actor.decodeTarget=null;}
+   if(Number(actor.kneeJerkBoostUntil)>performance.now())speed*=Number(actor.kneeJerkMultiplier)||1.5;
+   else if(Number(actor.kneeJerkTailUntil)>performance.now())speed*=1.08;
+   if(HN.possession>0||actor.possessedByIvy)speed*=.8;
+   if(hunterVisual==='flab'&&flabColorAt(actor)==='red')speed*=.75;
+   if(actor.role==='prisoner'&&window.__shPrisonerMoveMultiplier)speed*=window.__shPrisonerMoveMultiplier(actor,actor);
+   if(length>.08&&!movement.skip&&!movement.skipMovement){
+    actor.faceX=dx/length;actor.faceY=dy/length;
+    moveSmart(actor,dx,dy,speed,dt);
+   }else if(!length&&!actor.down&&!actor.carried){
+    actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);
+   }
+   if(actor.role==='mercenary'&&Number(actor.elbowDash)>0)movement.skipMovement=true;
+   if(actor.role==='doctor'&&actor.doctorActive)movement.skipMovement=true;
+   if(actor.role==='prisoner'&&actor.soul)window.__shPrisoner?.updateSoulDecode?.(dt,actor);
+   if(actor.decodeTarget&&!actor.soul&&!length&&!movement.skipMovement&&!actor.decodeTarget.done&&Number(actor.decodeTarget._shSealedUntil||0)<=performance.now()/1000){
+    const target=actor.decodeTarget,base=Number(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds)||53;
+    const decodeContext={multiplier:1,now:performance.now()};
+    runtimeAPI?.invokeFor('survivor',character,'aiDecode',actor,target,decodeContext);
+    let multiplier=Number(decodeContext.multiplier)||1;
+    if(Number(actor.shSupportDecodeUntil)>decodeContext.now&&character!=='helper')multiplier*=1.10;
+    if(window.__shPrisonerYellowActive?.())multiplier=1;
+    const baseRate=Number(window.SOUL_HUNT_BALANCE?.survivor?.decodeRate?.[character])||1;
+    const rate=100/base*(window.__shPrisonerYellowActive?.()?1.10:baseRate)*multiplier*
+      (actor.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*
+      (Number(actor.hp)===1&&!actor.down?([1,.97,.96,.95][Number(window.__shHunterDeteriorateRank)||0]||1):1)*
+      (window.__shMiddleDecode||1);
+    const next=window.__shDecodeProgress?.(actor,target,rate*dt,dt,false)??Math.min(100,(Number(target.p)||0)+rate*dt);
+    target.p=Math.max(0,Math.min(100,Number(next)||0));
+    if(target.p>=100){target.p=100;target.done=true;actor.decodeTarget=null;window.__shGrantWellEarned?.(actor);}
+   }
   }
+  if(actor.role==='prisoner'&&actor.soul)window.__shPrisoner?.updateSoulDecode?.(dt,actor);
+  if(actor.ai?._shRemoteCommandUntil>now()){
+   if(actor.ai.mode==='rescue'){
+    const target=window.soulHuntTeamState?.getRescueTarget?.(actor);
+    if(target&&d(actor,target)<125&&(window.soulHuntTeamState?.canStartRescue?.(actor,target)??true))window.soulHuntTeamState?.tryRescue?.(actor);
+   }else if(actor.ai.mode==='heal'){
+    const target=window.soulHuntTeamState?.getHealTarget?.(actor);
+    if(target?.target&&d(actor,target)<95)window.soulHuntTeamState?.tryHeal?.(actor,target.target);
+   }
+  }
+  const result={moving:length>.08&&!actor.soul,dt};
+  runtimeAPI?.invokeFor('survivor',character,'aiMovementPost',actor,result);
  });
 }
 function runRemoteAction(actor,action){
@@ -229,8 +269,8 @@ function runRemoteAction(actor,action){
    if(board&&window.dropSoulHuntPallet)window.dropSoulHuntPallet(board,actor);
    return;
   }
-  if(action==='rescue'){actor.ai.mode='rescue';actor.ai._shRemoteCommandUntil=now()+18000;return;}
-  if(action==='heal'){actor.ai.mode='heal';actor.ai._shRemoteCommandUntil=now()+18000;return;}
+  if(action==='rescue'){actor.ai=actor.ai||{};actor.ai.mode='rescue';actor.ai._shRemoteCommandUntil=now()+18000;const target=window.soulHuntTeamState?.getRescueTarget?.(actor);if(target&&d(actor,target)<125&&window.soulHuntTeamState?.canStartRescue?.(actor,target)!==false)window.soulHuntTeamState?.tryRescue?.(actor);return;}
+  if(action==='heal'){actor.ai=actor.ai||{};actor.ai.mode='heal';actor.ai._shRemoteCommandUntil=now()+18000;const target=window.soulHuntTeamState?.getHealTarget?.(actor);if(target?.target&&d(actor,target)<95)window.soulHuntTeamState?.tryHeal?.(actor,target.target);return;}
   if(action==='decode'){const target=cps.filter(v=>!v.done).sort((a,b)=>d(actor,a)-d(actor,b))[0];actor.decodeTarget=target&&d(actor,target)<90?target:null;return;}
   if(action==='selfheal'){actor.selfHealing=true;return;}
   if(action==='vault'){window.beginSoulHuntPalletVault?.(actor);return;}
@@ -371,7 +411,8 @@ async function connectChannel(){
   const previous=runtime.remoteInputs.get(userId);
   if(previous&&Number(payload.sequence)<=Number(previous.sequence))return;
   const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>(typeof v==='string'&&(Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)||/^knight:(up|left|right|down|handle|dance|whetstone|residual|spirit)$/.test(v)))||(v&&typeof v==='object'&&v.type==='prisonerConfig'&&Array.isArray(v.red)&&Array.isArray(v.blue)&&v.red.length<=3&&v.blue.length<=3&&[...v.red,...v.blue].every(i=>Number.isInteger(i)&&i>=0&&i<cps.length))).slice(0,8):[];
-  runtime.remoteInputs.set(userId,{...payload,user_id:userId,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
+  const queuedActions=[...(previous?.actions||[]),...safeActions].slice(-16);
+  runtime.remoteInputs.set(userId,{...payload,user_id:userId,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:queuedActions,receivedAt:now()});
  };
  if(runtime.isAuthority){
   const remoteSurvivors=runtime.participants.filter(p=>humanParticipant(p)&&p.team==='survivor'&&p.user_id!==runtime.userId);
