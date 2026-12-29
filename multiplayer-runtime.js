@@ -75,18 +75,30 @@ function setParticipantActor(actor,p){
  actor.id='s'+p.slot;
  if(p.kind==='ai'){
   actor.ai=actor.ai||{};
-  const profile=p.profile||{};
-  actor.ai.profile={personality:profile.personality,traits:profile.traits||p.persona?.traits||{},
-    strengths:profile.strengths||[],weaknesses:profile.weaknesses||[]};
-  actor.ai.personality=profile.personality||p.persona?.name||'マイペース';
-  actor.ai.egoist=!!p.persona?.egoist;
-  actor.ai.mode=p.persona?.focus==='rescue'?'rescue':p.persona?.focus==='chase'?'chase':'decode';
+  const profile=p.profile||{},persona=p.persona||{};
+  const personality=profile.personality||persona.name||'マイペース';
+  const traits={...(profile.traits||persona.traits||{})};
+  let teamwork=Number(traits.teamwork??.5),aggression=Number(traits.aggression??.5);
+  if(personality==='積極的'){teamwork=Math.min(teamwork,.32);aggression=Math.max(aggression,.88);traits.skillUse=Math.max(Number(traits.skillUse)||.5,.68);}
+  else if(personality==='協力的'){teamwork=Math.max(teamwork,.9);traits.rescueSense=Math.max(Number(traits.rescueSense)||.5,.76);}
+  else if(personality==='慎重'){teamwork=Math.max(teamwork,.68);traits.caution=Math.max(Number(traits.caution)||.5,.9);traits.prediction=Math.max(Number(traits.prediction)||.5,.78);traits.routeSense=Math.max(Number(traits.routeSense)||.5,.76);aggression=Math.min(aggression,.34);}
+  else if(personality==='マイペース'){teamwork=Math.min(teamwork,.48);traits.adaptability=Math.max(Number(traits.adaptability)||.5,.85);traits.efficiency=Math.max(Number(traits.efficiency)||.5,.7);}
+  if(persona.egoist||persona.style==='egoist'){teamwork=Math.min(teamwork,.25);aggression=Math.max(aggression,.9);}
+  traits.teamwork=teamwork;traits.aggression=aggression;traits.boldness=aggression;
+  traits.persistence=Number(traits.patience??.5);
+  actor.ai.profile={personality,mainRole:profile.main_role||'flex',traits,
+    strengths:profile.strengths||persona.strengths||[],weaknesses:profile.weaknesses||persona.weaknesses||[],
+    rolePreference:profile.role_preference||{},egoist:!!persona.egoist,style:persona.style||'adaptive'};
+  actor.ai.personality=personality;actor.ai.egoist=!!persona.egoist||persona.style==='egoist';
+  actor.ai.personalityBuild=profile.personalityBuild||persona.personalityBuild||{};
+  actor.ai.mode=persona.focus==='rescue'?'rescue':persona.focus==='chase'?'chase':'decode';
  }else{
   actor.ai=actor.ai||{};
-  actor.ai.profile={personality:p.display_name||'プレイヤー',traits:{teamwork:.6,efficiency:.6,skillUse:.6,caution:.5,routeSense:.5,rescueSense:.5,aggression:.5}};
+  actor.ai.profile={personality:p.name||'プレイヤー',traits:{teamwork:.6,efficiency:.6,skillUse:.6,caution:.5,routeSense:.5,rescueSense:.5,aggression:.5,boldness:.5,persistence:.5}};
  }
  actor.ai=actor.ai||{};
  actor.ai.mode=actor.ai.mode||'decode';
+ actor._shRuntimeAIIdentity=(actor.role||'itako')+':'+('s'+(Number(p.slot)||0));
  actor.alive=true;actor.escaped=false;
 }
 function startLocalGame(hunterId,participants,localMember){
@@ -290,6 +302,19 @@ function installGameLoopBridge(){
   };
  }
 }
+async function waitForSubscription(channel,label){
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const timeout=setTimeout(()=>{if(!settled){settled=true;reject(new Error(label+' 接続がタイムアウトしました'));}},10000);
+  channel.subscribe((status,error)=>{
+   if(settled)return;
+   if(status==='SUBSCRIBED'){settled=true;clearTimeout(timeout);resolve(channel);}
+   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+    settled=true;clearTimeout(timeout);reject(error||new Error(label+' に接続できませんでした：'+status));
+   }
+  });
+ });
+}
 async function connectChannel(){
  if(runtime.channel){await runtime.client.removeChannel(runtime.channel);runtime.channel=null;}
  if(runtime.inputChannel){await runtime.client.removeChannel(runtime.inputChannel);runtime.inputChannel=null;}
@@ -306,8 +331,7 @@ async function connectChannel(){
   if(payload&&payload.roomId===runtime.roomId)notice('マルチ対戦が終了しました');
  });
  runtime.channel=channel;
- const result=await channel.subscribe();
- if(result==='CHANNEL_ERROR'||result==='TIMED_OUT')throw new Error('マルチ対戦の通信チャンネルに接続できませんでした');
+ await waitForSubscription(channel,'マルチ対戦チャンネル');
  const receiveInput=(userId,payload)=>{
   if(!runtime.isAuthority||!payload||typeof payload!=='object')return;
   const allowed=runtime.participants.some(p=>humanParticipant(p)&&p.user_id===userId&&p.team==='survivor');
@@ -322,16 +346,14 @@ async function connectChannel(){
   for(const participant of remoteSurvivors){
    const input=runtime.client.channel('sh-input-'+runtime.roomId+'-'+participant.user_id,{config:{private:true,broadcast:{ack:false,self:false}}});
    input.on('broadcast',{event:'player_input'},({payload})=>receiveInput(participant.user_id,payload));
-   const inputResult=await input.subscribe();
-   if(inputResult==='CHANNEL_ERROR'||inputResult==='TIMED_OUT')throw new Error('プレイヤー入力チャンネルに接続できませんでした');
+   await waitForSubscription(input,'プレイヤー入力チャンネル');
    runtime.inputChannels.push(input);
   }
   runtime.inputChannel=null;
  }else if(runtime.team==='survivor'){
   const input=runtime.client.channel('sh-input-'+runtime.roomId+'-'+runtime.userId,{config:{private:true,broadcast:{ack:false,self:false}}});
   runtime.inputChannel=input;
-  const inputResult=await input.subscribe();
-  if(inputResult==='CHANNEL_ERROR'||inputResult==='TIMED_OUT')throw new Error('操作入力チャンネルに接続できませんでした');
+  await waitForSubscription(input,'操作入力チャンネル');
  }
  runtime.connected=true;
 }
@@ -375,7 +397,7 @@ async function startFromLobby({roomId,room,participants,localMember}){
  runtime.authorityId=session.authority_user_id;runtime.isAuthority=runtime.authorityId===runtime.userId;
  document.body.classList.toggle('sh-multiplayer-authority',runtime.isAuthority);
  runtime.active=true;runtime.startedAt=now();installAuthorityAI();installGameLoopBridge();
- await connectChannel();
+ try{await connectChannel();}catch(error){stop();throw error;}
  if(session.game_state&&Object.keys(session.game_state).length){runtime.latestSnapshot=session.game_state;applySnapshot(session.game_state);}
  if(runtime.isAuthority){
   await sendSnapshot();
