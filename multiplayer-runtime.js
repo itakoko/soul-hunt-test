@@ -141,6 +141,10 @@ function setAIHunterIdentity(participant){
  source.profile=aiProfile;source.memory={...(source.memory||{}),accountId:participant.ai_account_id,personality,rolePreference:aiProfile.rolePreference,traits,behaviorMemory:aiProfile.behaviorMemory};
  source.ai=source.ai||{};source.ai.profile=aiProfile;source.ai.memory=source.memory;
  window.__shAIHunterCharacter=participant.character_id;window.__shAIHunterAccount=participant.ai_account_id;
+ if(typeof window.__shApplyAIHunterCharacter==='function'){
+  const applied=window.__shApplyAIHunterCharacter(participant.character_id);
+  if(!applied)throw new Error('AIハンターの選択キャラクターを有効化できませんでした：'+participant.character_id);
+ }
 }
 function startLocalGame(hunterId,participants,localMember){
  if(typeof window.startMatch!=='function')throw new Error('試合開始機能を読み込めませんでした');
