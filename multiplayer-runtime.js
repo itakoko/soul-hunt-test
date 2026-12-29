@@ -94,11 +94,14 @@ function setParticipantActor(actor,p){
   const personality=profile.personality||persona.name||'マイペース';
   const traits={...(profile.traits||persona.traits||{})};
   let teamwork=Number(traits.teamwork??.5),aggression=Number(traits.aggression??.5);
-  if(personality==='積極的'){teamwork=Math.min(teamwork,.32);aggression=Math.max(aggression,.88);traits.skillUse=Math.max(Number(traits.skillUse)||.5,.68);}
-  else if(personality==='協力的'){teamwork=Math.max(teamwork,.9);traits.rescueSense=Math.max(Number(traits.rescueSense)||.5,.76);}
-  else if(personality==='慎重'){teamwork=Math.max(teamwork,.68);traits.caution=Math.max(Number(traits.caution)||.5,.9);traits.prediction=Math.max(Number(traits.prediction)||.5,.78);traits.routeSense=Math.max(Number(traits.routeSense)||.5,.76);aggression=Math.min(aggression,.34);}
+  if(['積極的','積極派'].includes(personality)){teamwork=Math.min(teamwork,.30);aggression=Math.max(aggression,.88);traits.skillUse=Math.max(Number(traits.skillUse)||.5,.68);}
+  else if(['協力的','協力型','救助優先'].includes(personality)){teamwork=Math.max(teamwork,.9);traits.rescueSense=Math.max(Number(traits.rescueSense)||.5,.82);}
+  else if(['慎重','慎重派','冷静沈着'].includes(personality)){teamwork=Math.max(teamwork,.68);traits.caution=Math.max(Number(traits.caution)||.5,.9);traits.prediction=Math.max(Number(traits.prediction)||.5,.78);traits.routeSense=Math.max(Number(traits.routeSense)||.5,.76);aggression=Math.min(aggression,.34);}
+  else if(personality==='職人肌'){traits.efficiency=Math.max(Number(traits.efficiency)||.5,.9);traits.routeSense=Math.max(Number(traits.routeSense)||.5,.72);}
+  else if(personality==='読み合い重視'){traits.prediction=Math.max(Number(traits.prediction)||.5,.9);traits.skillUse=Math.max(Number(traits.skillUse)||.5,.72);}
+  else if(['勝負師','奇襲好き'].includes(personality)){aggression=Math.max(aggression,.86);traits.skillUse=Math.max(Number(traits.skillUse)||.5,.76);}
   else if(personality==='マイペース'){teamwork=Math.min(teamwork,.48);traits.adaptability=Math.max(Number(traits.adaptability)||.5,.85);traits.efficiency=Math.max(Number(traits.efficiency)||.5,.7);}
-  if(persona.egoist||persona.style==='egoist'){teamwork=Math.min(teamwork,.25);aggression=Math.max(aggression,.9);}
+  if(persona.egoist||persona.style==='egoist'||(teamwork<.34&&aggression>.62)){teamwork=Math.min(teamwork,.25);aggression=Math.max(aggression,.9);}
   traits.teamwork=teamwork;traits.aggression=aggression;traits.boldness=aggression;
   traits.persistence=Number(traits.patience??.5);
   actor.ai.profile={personality,mainRole:profile.main_role||'flex',traits,
@@ -116,6 +119,29 @@ function setParticipantActor(actor,p){
  actor._shRuntimeAIIdentity=(actor.role||'itako')+':'+('s'+(Number(p.slot)||0));
  actor.alive=true;actor.escaped=false;
 }
+function setAIHunterIdentity(participant){
+ if(!participant||participant.kind!=='ai')return;
+ const source=typeof AI!=='undefined'?AI.hunter:null,profile=participant.profile||{},persona=participant.persona||{};
+ if(!source)return;
+ const personality=profile.personality||persona.name||'マイペース';
+ const traits={...(profile.traits||persona.traits||{})};
+ let teamwork=Number(traits.teamwork??.5),aggression=Number(traits.aggression??.5);
+ if(['積極派','積極的'].includes(personality)){teamwork=Math.min(teamwork,.3);aggression=Math.max(aggression,.88);}
+ else if(['協力型','救助優先','協力的'].includes(personality)){teamwork=Math.max(teamwork,.9);traits.rescueSense=Math.max(Number(traits.rescueSense)||.5,.82);}
+ else if(['慎重派','冷静沈着','慎重'].includes(personality)){teamwork=Math.max(teamwork,.68);aggression=Math.min(aggression,.34);traits.caution=Math.max(Number(traits.caution)||.5,.9);traits.prediction=Math.max(Number(traits.prediction)||.5,.78);}
+ else if(personality==='職人肌'){traits.efficiency=Math.max(Number(traits.efficiency)||.5,.9);traits.routeSense=Math.max(Number(traits.routeSense)||.5,.72);}
+ else if(personality==='読み合い重視'){traits.prediction=Math.max(Number(traits.prediction)||.5,.9);traits.skillUse=Math.max(Number(traits.skillUse)||.5,.72);}
+ else if(['勝負師','奇襲好き'].includes(personality))aggression=Math.max(aggression,.86);
+ if(persona.egoist||persona.style==='egoist'||(teamwork<.34&&aggression>.62)){teamwork=Math.min(teamwork,.25);aggression=Math.max(aggression,.9);}
+ traits.teamwork=teamwork;traits.aggression=aggression;traits.boldness=Math.max(Number(traits.boldness)||0,aggression);
+ const aiProfile={id:profile.id||participant.ai_account_id,name:profile.name||participant.name,side:'hunter',mainRole:profile.main_role||'flex',personality,
+  rolePreference:profile.role_preference||{},traits:{...traits,persistence:Number(traits.patience??.5)},
+  strengths:profile.strengths||[],weaknesses:profile.weaknesses||[],behaviorMemory:profile.behaviorMemory||{}};
+ source.aiAccountId=participant.ai_account_id;source.aiAccountName=participant.name;source.name=participant.name;
+ source.profile=aiProfile;source.memory={...(source.memory||{}),accountId:participant.ai_account_id,personality,rolePreference:aiProfile.rolePreference,traits,behaviorMemory:aiProfile.behaviorMemory};
+ source.ai=source.ai||{};source.ai.profile=aiProfile;source.ai.memory=source.memory;
+ window.__shAIHunterCharacter=participant.character_id;window.__shAIHunterAccount=participant.ai_account_id;
+}
 function startLocalGame(hunterId,participants,localMember){
  if(typeof window.startMatch!=='function')throw new Error('試合開始機能を読み込めませんでした');
  const ownRole=localMember.team;
@@ -131,6 +157,7 @@ function startLocalGame(hunterId,participants,localMember){
   throw new Error('別の試合がすでに開始されています');
  }
  const slots=actors();
+ setAIHunterIdentity(hunter);
  let assignment;
  if(ownRole==='hunter')assignment=survivors;
  else{
