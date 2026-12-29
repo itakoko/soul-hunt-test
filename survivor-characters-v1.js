@@ -486,6 +486,7 @@ const AI_SKILL_HANDLERS=Object.freeze({
  offense:()=>false,
  farmer:(v,ctx)=>{if(!ctx.threat||Number(v.shFarmerCharges)<=0||Number(v.shFarmerCooldown)>0)return false;const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,dx=v.x-hp.x,dy=v.y-hp.y,l=Math.hypot(dx,dy)||1,ox=v.x,oy=v.y;v.x=Math.max(24,Math.min(M.w-24,v.x+dx/l*55));v.y=Math.max(24,Math.min(M.h-24,v.y+dy/l*55));const planted=plantFarmerSeed(v,false);v.x=ox;v.y=oy;return planted;}
 });
+window.__shCollectSoulForActor=collectSoul;
 window.__shUseSkillForActor=function(actor,characterId){
  if(!actor||actor.alive===false||actor.down||actor.carried||actor.escaped)return false;
  const now=performance.now(),hp=HN.soul?{x:HN.sx,y:HN.sy}:HN;
