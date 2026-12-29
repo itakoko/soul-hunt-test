@@ -98,7 +98,7 @@ async function match(root){
 }
 panel.querySelector('#shs-close').onclick=close;panel.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.addEventListener('click',e=>{const b=e.target.closest('#sh-menu-match');if(b){e.preventDefault();open('match');} });
-const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){const add=(id,title,sub)=>{const b=document.createElement('button');b.type='button';b.className='sh-menu-card';b.id=id;b.innerHTML='<strong>'+title+'</strong><span>'+sub+'</span><em>利用可能</em>';grid.appendChild(b);};add('sh-menu-friends','👥 フレンド','プレイヤー・AIとフレンドになる');add('sh-menu-party','🛡️ パーティ','フレンドと最大4人で編成');$('sh-menu-friends').onclick=()=>open('friends');$('sh-menu-party').onclick=()=>open('party');}}
+const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){const matchLabel=$('sh-menu-match');if(matchLabel){const status=matchLabel.querySelector('em');if(status)status.textContent='テスト実装';}const add=(id,title,sub)=>{const b=document.createElement('button');b.type='button';b.className='sh-menu-card';b.id=id;b.innerHTML='<strong>'+title+'</strong><span>'+sub+'</span><em>利用可能</em>';grid.appendChild(b);};add('sh-menu-friends','👥 フレンド','プレイヤー・AIとフレンドになる');add('sh-menu-party','🛡️ パーティ','フレンドと最大4人で編成');$('sh-menu-friends').onclick=()=>open('friends');$('sh-menu-party').onclick=()=>open('party');}}
 window.SoulHuntSocial={open,close,refresh:render};
 window.addEventListener('sh-player-account-ready',()=>{if(panel.style.display==='block')render().catch(e=>notify(e.message));});
 })();
