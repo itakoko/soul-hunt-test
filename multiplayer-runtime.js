@@ -10,7 +10,7 @@ const characterNames={
 };
 const runtime={
  active:false,roomId:null,userId:null,team:null,authorityId:null,isAuthority:false,
- channel:null,client:null,seq:0,remoteInputs:new Map(),lastInputAt:0,lastStateAt:0,lastPersistAt:0,
+ channel:null,client:null,seq:0,remoteInputs:new Map(),inputChannel:null,inputChannels:[],lastInputAt:0,lastStateAt:0,lastPersistAt:0,
  latestSnapshot:null,participants:[],localMember:null,originalUpdate:null,originalDraw:null,
  originalSurvivorAI:null,frameCount:0,actions:[],connected:false,startedAt:0,ending:false
 };
@@ -251,11 +251,11 @@ document.addEventListener('keydown',event=>{
  if(map[event.key])queueAction(map[event.key]);
 },true);
 function sendInput(){
- if(!runtime.active||runtime.isAuthority||!runtime.channel||!runtime.connected||runtime.team!=='survivor')return;
+ if(!runtime.active||runtime.isAuthority||!runtime.inputChannel||!runtime.connected||runtime.team!=='survivor')return;
  const t=now();if(t-runtime.lastInputAt<50)return;runtime.lastInputAt=t;
  const packet={user_id:runtime.userId,sequence:++runtime.seq,x:Number(input.x)||0,y:Number(input.y)||0,
   dt:.05,actions:runtime.actions.splice(0,8)};
- runtime.channel.send({type:'broadcast',event:'player_input',payload:packet});
+ runtime.inputChannel.send({type:'broadcast',event:'player_input',payload:packet});
 }
 function sendSnapshot(){
  if(!runtime.active||!runtime.isAuthority||!runtime.channel||!runtime.connected)return;
@@ -290,17 +290,11 @@ function installGameLoopBridge(){
 }
 async function connectChannel(){
  if(runtime.channel){await runtime.client.removeChannel(runtime.channel);runtime.channel=null;}
+ if(runtime.inputChannel){await runtime.client.removeChannel(runtime.inputChannel);runtime.inputChannel=null;}
+ for(const ch of runtime.inputChannels)await runtime.client.removeChannel(ch);
+ runtime.inputChannels=[];
  const topic='sh-game-'+runtime.roomId;
  const channel=runtime.client.channel(topic,{config:{private:true,broadcast:{ack:false,self:false},presence:{key:runtime.userId}}});
- channel.on('broadcast',{event:'player_input'},({payload})=>{
-  if(!runtime.isAuthority||!payload||typeof payload.user_id!=='string')return;
-  const allowed=runtime.participants.some(p=>humanParticipant(p)&&p.user_id===payload.user_id&&p.team==='survivor');
-  if(!allowed||payload.user_id===runtime.userId)return;
-  const previous=runtime.remoteInputs.get(payload.user_id);
-  if(previous&&Number(payload.sequence)<=Number(previous.sequence))return;
-  const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)).slice(0,8):[];
-  runtime.remoteInputs.set(payload.user_id,{...payload,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
- });
  channel.on('broadcast',{event:'game_state'},({payload})=>{
   if(runtime.isAuthority||!payload||payload.version!==1)return;
   if(Number(payload.seq)<=Number(runtime.latestSnapshot?.seq||0))return;
@@ -312,14 +306,53 @@ async function connectChannel(){
  runtime.channel=channel;
  const result=await channel.subscribe();
  if(result==='CHANNEL_ERROR'||result==='TIMED_OUT')throw new Error('マルチ対戦の通信チャンネルに接続できませんでした');
+ const receiveInput=(userId,payload)=>{
+  if(!runtime.isAuthority||!payload||typeof payload!=='object')return;
+  const allowed=runtime.participants.some(p=>humanParticipant(p)&&p.user_id===userId&&p.team==='survivor');
+  if(!allowed||userId===runtime.userId)return;
+  const previous=runtime.remoteInputs.get(userId);
+  if(previous&&Number(payload.sequence)<=Number(previous.sequence))return;
+  const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)).slice(0,8):[];
+  runtime.remoteInputs.set(userId,{...payload,user_id:userId,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
+ };
+ if(runtime.isAuthority){
+  const remoteSurvivors=runtime.participants.filter(p=>humanParticipant(p)&&p.team==='survivor'&&p.user_id!==runtime.userId);
+  for(const participant of remoteSurvivors){
+   const input=runtime.client.channel('sh-input-'+runtime.roomId+'-'+participant.user_id,{config:{private:true,broadcast:{ack:false,self:false}}});
+   input.on('broadcast',{event:'player_input'},({payload})=>receiveInput(participant.user_id,payload));
+   const inputResult=await input.subscribe();
+   if(inputResult==='CHANNEL_ERROR'||inputResult==='TIMED_OUT')throw new Error('プレイヤー入力チャンネルに接続できませんでした');
+   runtime.inputChannels.push(input);
+  }
+  runtime.inputChannel=null;
+ }else if(runtime.team==='survivor'){
+  const input=runtime.client.channel('sh-input-'+runtime.roomId+'-'+runtime.userId,{config:{private:true,broadcast:{ack:false,self:false}}});
+  runtime.inputChannel=input;
+  const inputResult=await input.subscribe();
+  if(inputResult==='CHANNEL_ERROR'||inputResult==='TIMED_OUT')throw new Error('操作入力チャンネルに接続できませんでした');
+ }
  runtime.connected=true;
 }
 async function heartbeat(){
  if(!runtime.active||!runtime.client)return;
  const {data,error}=await runtime.client.rpc('sh_match_game_ping',{p_room:runtime.roomId});
  if(error){window.__shMultiplayerHeartbeatError=error.message;return;}
+ const previousAuthority=runtime.authorityId;
+ if(data?.authority_user_id){
+  runtime.authorityId=data.authority_user_id;
+  runtime.isAuthority=runtime.authorityId===runtime.userId;
+  document.body.classList.toggle('sh-multiplayer-authority',runtime.isAuthority);
+ }
  if(data?.game_state&&Number(data.sequence)>Number(runtime.latestSnapshot?.seq||0)){
   runtime.latestSnapshot=data.game_state;applySnapshot(data.game_state);
+ }
+ if(previousAuthority!==runtime.authorityId){
+  await connectChannel();
+  if(runtime.isAuthority){
+   installAuthorityAI();
+   await sendSnapshot();
+   notice('通信ホストを引き継ぎました');
+  }else notice('通信ホストが切り替わりました');
  }
 }
 async function startFromLobby({roomId,room,participants,localMember}){
@@ -354,7 +387,9 @@ function stop(){
  runtime.active=false;runtime.connected=false;
  if(runtime.heartbeatTimer)clearInterval(runtime.heartbeatTimer);
  if(runtime.channel&&runtime.client)runtime.client.removeChannel(runtime.channel);
- runtime.channel=null;runtime.roomId=null;runtime.latestSnapshot=null;
+ if(runtime.inputChannel&&runtime.client)runtime.client.removeChannel(runtime.inputChannel);
+ for(const ch of runtime.inputChannels)if(runtime.client)runtime.client.removeChannel(ch);
+ runtime.channel=null;runtime.inputChannel=null;runtime.inputChannels=[];runtime.roomId=null;runtime.latestSnapshot=null;
  document.body.classList.remove('sh-multiplayer-match','sh-multiplayer-authority');
 }
 window.SoulHuntMultiplayer={startFromLobby,stop,getState:()=>({active:runtime.active,roomId:runtime.roomId,userId:runtime.userId,authorityId:runtime.authorityId,isAuthority:runtime.isAuthority,connected:runtime.connected,sequence:runtime.seq,participants:runtime.participants.map(p=>({team:p.team,slot:p.slot,character_id:p.character_id,kind:p.kind,name:participantLabel(p)}))})};
