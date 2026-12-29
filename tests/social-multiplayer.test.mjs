@@ -18,6 +18,10 @@ const legacyMigration=fs.readFileSync(new URL('../supabase/migrations/2026123000
 const rpcOnlyMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001200_route_party_and_match_writes_through_rpc.sql',import.meta.url),'utf8');
 const partyLockMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001300_serialize_party_slot_allocation.sql',import.meta.url),'utf8');
 const balanceMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001400_balance_ai_survivor_team_picks.sql',import.meta.url),'utf8');
+const aiFillMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001600_auto_fill_multiplayer_with_personality_ai.sql',import.meta.url),'utf8');
+const seededPersonalityMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001700_support_seeded_ai_personalities.sql',import.meta.url),'utf8');
+const aiSlotMigration=fs.readFileSync(new URL('../supabase/migrations/20261230001800_fix_ai_match_slot_overload.sql',import.meta.url),'utf8');
+const idoraIntegration=fs.readFileSync(new URL('../idora-integration.js',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
@@ -156,4 +160,29 @@ test('remote player updates preserve queued actions and advance character state'
  assert.match(runtime,/dispatchFor\('survivor',character,'aiPostUpdate'/);
  assert.match(runtime,/tryRescue\?\.\(actor\)/);
  assert.match(runtime,/tryHeal\?\.\(actor,target\.target\)/);
+});
+
+test('unranked public matchmaking fills missing seats with personality-driven AI',()=>{
+ assert.match(aiFillMigration,/interval '12 seconds'/);
+ assert.match(aiFillMigration,/sh_match_queue_fill_ai_if_ready/);
+ assert.match(aiFillMigration,/sh_create_ai_match_member/);
+ assert.match(aiFillMigration,/'ai_fill',true/);
+ assert.match(aiSlotMigration,/p_slot::smallint/);
+});
+test('AI pick logic recognizes the actual seeded Soul Hunt personality labels',()=>{
+ for(const label of ['積極派','協力型','慎重派','職人肌','読み合い重視','マイペース','勝負師','冷静沈着','救助優先','奇襲好き'])assert.ok(seededPersonalityMigration.includes(label),label);
+ assert.match(seededPersonalityMigration,/style='egoist'/);
+ assert.match(runtime,/function setAIHunterIdentity/);
+ assert.match(runtime,/setAIHunterIdentity\(hunter\)/);
+});
+test('Idora special body, followers, walls and attack state are included in multiplayer snapshots',()=>{
+ assert.match(idoraIntegration,/serializeMatchState/);
+ assert.match(idoraIntegration,/restoreMatchState/);
+ assert.match(idoraIntegration,/updateAISymbols, serializeMatchState, restoreMatchState/);
+ assert.match(runtime,/serializeMatchState\?\.\(\)/);
+ assert.match(runtime,/restoreMatchState\)/);
+ assert.match(html,/idora-integration\.js\?v=20261230-multiplayer-state-1/);
+});
+test('live snapshots include objectives, exit gates, carried survivor and faction-relative match results',()=>{
+ for(const token of ['gateState','carriedId','gateWork','farmerVines','snapshot.gates','runtime.team===\'hunter\'?\'hunter\':\'survivors\''])assert.ok(runtime.includes(token),token);
 });
