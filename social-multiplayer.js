@@ -2,7 +2,7 @@
 'use strict';
 if(window.__SH_SOCIAL_V1)return;window.__SH_SOCIAL_V1=true;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const survivors=[['itako','イタコ'],['gambler','ギャンブラー'],['doctor','医師'],['mercenary','傭兵'],['traveler','旅人'],['helper','助手'],['magician','マジシャン'],['collector','収集家'],['offense','オフェンス'],['farmer','農家'],['dopagagi','ドパガキ'],['knight','騎士']];
+const survivors=[['itako','イタコ'],['gambler','ギャンブラー'],['doctor','医師'],['mercenary','傭兵'],['traveler','旅人'],['helper','助手'],['magician','マジシャン'],['collector','収集家'],['offense','オフェンス'],['farmer','農家'],['dopagagi','ドパガキ'],['knight','騎士'],['prisoner','囚人']];
 const hunters=[['flab','フラバルー'],['ivy','アイヴィ'],['idora','イドーラ'],['marie','王妃'],['nurse','ナース'],['judge','ジャジメント']];
 let client=null,me=null,room=null,channel=null,refreshTimer=null;
 const call=async(fn,args={})=>{const {data,error}=await client.rpc(fn,args);if(error)throw error;return data;};
