@@ -157,7 +157,7 @@ function mapRemoteInputs(frameDt=.05){
     const max=185,energyRate=1.5;
     actor.en=Math.max(0,(Number(actor.en)||0)-energyRate*dt);
     actor.sx=Math.max(20,Math.min(M.w-20,actor.sx+dx/Math.max(1,length)*max*dt));
-    actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*max*dt));
+    actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*max*dt*(window.__shPrisonerMoveMultiplier?.(actor,{x:actor.sx,y:actor.sy})||1)));
    }
    if(d({x:actor.sx,y:actor.sy},actor)>actor.range||actor.en<=0)actor.soul=false;
   }else if(length>.08){
@@ -169,8 +169,8 @@ function mapRemoteInputs(frameDt=.05){
    if(actor.hitBoost>0)speed*=1.22;
    if(Number(actor.borrowedTimeUntil)>performance.now())speed*=1.5;
    moveSmart(actor,dx,dy,speed,dt);
-  }
-  if(actor.decodeTarget&&!actor.soul&&!length&& !actor.down&&!actor.decodeTarget.done){
+  }else if(!actor.soul&&!actor.down&&!actor.carried){actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);}
+  if(actor.decodeTarget&&(!actor.soul||actor.role==='prisoner')&&!length&& !actor.down&&!actor.decodeTarget.done){
    const target=actor.decodeTarget;
    const rate=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*
     (window.SOUL_HUNT_BALANCE?.survivor?.decodeRate?.[actor.role]||1);
@@ -231,10 +231,10 @@ function installAuthorityAI(){
   if(runtime.active&&runtime.isAuthority&&actor&&actor._shMatchUserId){
    const packet=runtime.remoteInputs.get(actor._shMatchUserId);
    if(packet&&['rescue','heal'].includes(actor.ai?.mode)&&Number(actor.ai?._shRemoteCommandUntil)>now()){
-    actor.ai.decision=Math.min(Number(actor.ai.decision)||0,0);
+    original.call(this,dt,actor);
+    return;
    }
    updateSurvivorSpecial(actor,dt,false);
-   if(actor.hitStun>0)actor.hitStun=Math.max(0,actor.hitStun-dt);
    return;
   }
   if(runtime.active&&!runtime.isAuthority)return;
