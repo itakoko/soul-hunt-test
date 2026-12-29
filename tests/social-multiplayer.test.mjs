@@ -7,6 +7,8 @@ const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.ur
 const aiMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000400_ai_party_and_live_game_sync.sql',import.meta.url),'utf8');
 const secureMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000500_secure_multiplayer_broadcast_and_host_failover.sql',import.meta.url),'utf8');
 const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_ai_pick_personality_and_unlocks.sql',import.meta.url),'utf8');
+const requeueMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000700_allow_requeue_after_finished_matches.sql',import.meta.url),'utf8');
+const activeMemberMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000800_active_match_membership_lookup.sql',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
@@ -93,4 +95,11 @@ test('survivor actors keep server slot identity across client-specific local slo
  assert.match(html,/function survivorId\(v\)\{return v\?\(v\._shMatchSlot\?/);
  assert.match(runtime,/Number\(a\?\._shMatchSlot\)===Number\(entry\.slot\)/);
  assert.doesNotMatch(runtime,/slots\[0\]\.id='s1'/);
+});
+
+test('finished matches do not block re-queue and party readiness resets',()=>{
+ assert.match(requeueMigration,/r\.status in\('picking','loading','playing'\)/);
+ assert.match(requeueMigration,/update public\.sh_party_members set ready=false/);
+ assert.match(activeMemberMigration,/sh_match_current_member/);
+ assert.match(js,/sh_match_current_member/);
 });
