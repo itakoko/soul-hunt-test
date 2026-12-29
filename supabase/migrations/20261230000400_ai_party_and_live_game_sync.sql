@@ -12,7 +12,7 @@ alter table public.sh_party_ai_members enable row level security;
 revoke all on public.sh_party_ai_members from public,anon,authenticated;
 create policy sh_party_ai_members_read on public.sh_party_ai_members
   for select to authenticated
-  using (public.sh_private.is_party_member(party_id,auth.uid()));
+  using (sh_private.is_party_member(party_id,auth.uid()));
 grant select on public.sh_party_ai_members to authenticated;
 
 alter table public.sh_match_queue_groups
@@ -40,7 +40,7 @@ create index if not exists sh_match_ai_members_room_idx on public.sh_match_ai_me
 alter table public.sh_match_ai_members enable row level security;
 revoke all on public.sh_match_ai_members from public,anon,authenticated;
 create policy sh_match_ai_members_read on public.sh_match_ai_members
-  for select to authenticated using(public.sh_private.is_match_member(room_id,auth.uid()));
+  for select to authenticated using(sh_private.is_match_member(room_id,auth.uid()));
 grant select on public.sh_match_ai_members to authenticated;
 
 create table if not exists public.sh_match_game_sessions(
@@ -54,7 +54,7 @@ create table if not exists public.sh_match_game_sessions(
 alter table public.sh_match_game_sessions enable row level security;
 revoke all on public.sh_match_game_sessions from public,anon,authenticated;
 create policy sh_match_game_sessions_member_read on public.sh_match_game_sessions
-  for select to authenticated using(public.sh_private.is_match_member(room_id,auth.uid()));
+  for select to authenticated using(sh_private.is_match_member(room_id,auth.uid()));
 grant select on public.sh_match_game_sessions to authenticated;
 
 create table if not exists public.sh_match_results(
@@ -66,7 +66,7 @@ create table if not exists public.sh_match_results(
 alter table public.sh_match_results enable row level security;
 revoke all on public.sh_match_results from public,anon,authenticated;
 create policy sh_match_results_member_read on public.sh_match_results
-  for select to authenticated using(public.sh_private.is_match_member(room_id,auth.uid()));
+  for select to authenticated using(sh_private.is_match_member(room_id,auth.uid()));
 grant select on public.sh_match_results to authenticated;
 
 create or replace function sh_private.sh_ai_choose_character(p_ai text,p_team text,p_used text[] default '{}'::text[])
