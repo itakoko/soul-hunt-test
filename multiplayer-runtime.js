@@ -185,14 +185,14 @@ function mapRemoteInputs(frameDt=.05){
    if(HN.possession>0||actor.possessedByIvy)speed*=.8;
    if(hunterVisual==='flab'&&flabColorAt(actor)==='red')speed*=.75;
    if(actor.role==='prisoner'&&window.__shPrisonerMoveMultiplier)speed*=window.__shPrisonerMoveMultiplier(actor,actor);
+   if(actor.role==='mercenary'&&Number(actor.elbowDash)>0)movement.skipMovement=true;
+   if(actor.role==='doctor'&&actor.doctorActive)movement.skipMovement=true;
    if(length>.08&&!movement.skip&&!movement.skipMovement){
     actor.faceX=dx/length;actor.faceY=dy/length;
     moveSmart(actor,dx,dy,speed,dt);
    }else if(!length&&!actor.down&&!actor.carried){
     actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);
    }
-   if(actor.role==='mercenary'&&Number(actor.elbowDash)>0)movement.skipMovement=true;
-   if(actor.role==='doctor'&&actor.doctorActive)movement.skipMovement=true;
    if(actor.decodeTarget&&!actor.soul&&!length&&!movement.skipMovement&&!actor.decodeTarget.done&&Number(actor.decodeTarget._shSealedUntil||0)<=performance.now()/1000){
     const target=actor.decodeTarget,base=Number(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds)||53;
     const decodeContext={multiplier:1,now:performance.now()};
