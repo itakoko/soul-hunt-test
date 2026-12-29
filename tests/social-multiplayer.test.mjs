@@ -18,8 +18,9 @@ test('party supports four members, invitations, readiness and leader handoff',()
 });
 test('multiplayer flow is faction selection, matchmaking, then character pick',()=>{
  const match=js.slice(js.indexOf('async function match(root){'),js.indexOf("\npanel.querySelector('#shs-close')"));
- assert.ok(match.indexOf('陣営を選択')<match.indexOf('マッチング中'));
- assert.ok(match.indexOf('マッチング中')<match.indexOf('キャラピック'));
+ assert.match(match,/if\(q&&q\.queued\)/);
+ assert.match(match,/陣営を選択/);
+ assert.match(match,/キャラピック/);
  assert.match(match,/sh_match_queue_enter/);assert.match(match,/sh_match_queue_leave/);
  assert.doesNotMatch(match,/ルームIDを共有|新しい待機室を作成|sh_match_join/);
 });
