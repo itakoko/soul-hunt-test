@@ -12,6 +12,7 @@ const secureMigration=fs.readFileSync(new URL('../supabase/migrations/2026123000
 const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_ai_pick_personality_and_unlocks.sql',import.meta.url),'utf8');
 const requeueMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000700_allow_requeue_after_finished_matches.sql',import.meta.url),'utf8');
 const activeMemberMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000800_active_match_membership_lookup.sql',import.meta.url),'utf8');
+const inputSecurityMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000900_harden_private_input_channel_policies.sql',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
@@ -111,7 +112,7 @@ test('remote survivor abilities execute against the assigned actor and not only 
  assert.match(survivorModule,/__shUseSkillForActor=function\(actor,characterId\)/);
  assert.match(knightModule,/useActorSkill\(v,action='up'\)/);
  assert.match(runtime,/__shUseSkillForActor\?\.\(actor,character\)/);
- assert.match(runtime,/knight:\\(up\|left\|right\|down\|handle\|dance\|whetstone\|residual\|spirit\\)/);
+ assert.ok(runtime.includes("/^knight:(up|left|right|down|handle|dance|whetstone|residual|spirit)$/"));
 });
 test('Prisoner transmission choices and soul decoding synchronize in multiplayer',()=>{
  assert.match(prisonerModule,/root\.__shPrisoner=\{state:fieldState/);
@@ -119,4 +120,10 @@ test('Prisoner transmission choices and soul decoding synchronize in multiplayer
  assert.match(runtime,/snapshot\.prisoner/);
  assert.match(runtime,/updateSoulDecode\?\.\(dt,actor\)/);
  assert.match(runtime,/prisonerSoulDecode/);
+});
+
+test('private input channels bind user and host identity without unsafe casts',()=>{
+ assert.match(inputSecurityMigration,/topic='sh-input-'\|\|m\.room_id::text\|\|'-'\|\|m\.user_id::text/);
+ assert.match(inputSecurityMigration,/s\.authority_user_id=auth\.uid\(\)/);
+ assert.doesNotMatch(inputSecurityMigration,/substring\(topic from 47\)::uuid/);
 });
