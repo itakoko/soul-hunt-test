@@ -486,6 +486,58 @@ const AI_SKILL_HANDLERS=Object.freeze({
  offense:()=>false,
  farmer:(v,ctx)=>{if(!ctx.threat||Number(v.shFarmerCharges)<=0||Number(v.shFarmerCooldown)>0)return false;const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,dx=v.x-hp.x,dy=v.y-hp.y,l=Math.hypot(dx,dy)||1,ox=v.x,oy=v.y;v.x=Math.max(24,Math.min(M.w-24,v.x+dx/l*55));v.y=Math.max(24,Math.min(M.h-24,v.y+dy/l*55));const planted=plantFarmerSeed(v,false);v.x=ox;v.y=oy;return planted;}
 });
+window.__shUseSkillForActor=function(actor,characterId){
+ if(!actor||actor.alive===false||actor.down||actor.carried||actor.escaped)return false;
+ const now=performance.now(),hp=HN.soul?{x:HN.sx,y:HN.sy}:HN;
+ const near=Math.hypot(actor.x-hp.x,actor.y-hp.y);
+ const context={dt:.05,autoSkillCD:0,threat:true,near,bodyDist:near,skillUse:Number(actor.ai?.profile?.traits?.skillUse)||.5,hasTarget:true,used:false,cooldown:0,useRangeChecks:false};
+ const aiHandler=AI_SKILL_HANDLERS[characterId];
+ if(aiHandler&&!['traveler','helper','magician','collector','offense'].includes(characterId)){
+  if(aiHandler(actor,context))return true;
+ }
+ if(characterId==='traveler'){
+  if(actor.shSoulSwapUsed||!actor.soul)return false;
+  const bx=Number(actor.x),by=Number(actor.y),tx=Number(actor.sx),ty=Number(actor.sy);
+  if(![bx,by,tx,ty].every(Number.isFinite)||Math.hypot(tx-bx,ty-by)<8||circleBlocked(tx,ty,16))return false;
+  actor.x=tx;actor.y=ty;actor.sx=bx;actor.sy=by;actor.soul=false;actor.soulTarget=null;actor.soulInitialized=true;actor.shSoulSwapUsed=true;return true;
+ }
+ if(characterId==='helper'){
+  if(!actor.soul||(Number(actor.shSupportCD)||0)>0)return false;
+  const target=SURVIVORS().filter(v=>v!==actor&&v.alive!==false&&!v.down&&!v.escaped&&!v.carried)
+   .sort((a,b)=>Math.hypot(actor.sx-a.x,actor.sy-a.y)-Math.hypot(actor.sx-b.x,actor.sy-b.y))[0];
+  if(!target||Math.hypot(actor.sx-target.x,actor.sy-target.y)>62)return false;
+  target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;actor.shSupportCD=40;return true;
+ }
+ if(characterId==='magician'){
+  if(!actor.shMagicMark){
+   if((Number(actor.shMagicCD)||0)>0||(Number(actor.shMagicCharges)||0)<=0)return false;
+   const fx=Number(actor.faceX)||1,fy=Number(actor.faceY)||0,l=Math.hypot(fx,fy)||1;
+   const m={x:Math.max(24,Math.min(M.w-24,actor.x+fx/l*160)),y:Math.max(24,Math.min(M.h-24,actor.y+fy/l*160))};
+   if(circleBlocked(m.x,m.y,18))return false;actor.shMagicMark=m;return true;
+  }
+  const m=actor.shMagicMark;if(circleBlocked(m.x,m.y,18))return false;
+  actor.x=m.x;actor.y=m.y;actor.sx=m.x;actor.sy=m.y;actor.shMagicMark=null;
+  actor.shMagicCharges=Math.max(0,(Number(actor.shMagicCharges)||0)-1);
+  actor.shInvisibleUntil=now+2000;actor.shMagicSpeedUntil=now+2000;actor.shMagicCD=10;return true;
+ }
+ if(characterId==='offense'){
+  if(typeof offenseControlLocked==='function'&&offenseControlLocked(actor))return false;
+  if(Number(actor.shBallDash)>0){actor.shBallDash=0;actor.shBallSteer=null;actor.shBallCD=Math.max(Number(actor.shBallCD)||0,5);return true;}
+  if((Number(actor.shBallCD)||0)>0||Number(actor.shBall)<9)return false;
+  const fx=Number(actor.faceX)||1,fy=Number(actor.faceY)||0,l=Math.hypot(fx,fy)||1;
+  actor.shBallDir={x:fx/l,y:fy/l};actor.shBallSteer=null;actor.shBallDash=1;actor.shBallDistance=0;return true;
+ }
+ if(characterId==='collector')return !!collectSoul(actor);
+ if(characterId==='farmer'){
+  if((Number(actor.shFarmerCharges)||0)<=0||(Number(actor.shFarmerCooldown)||0)>0)return false;
+  const ox=actor.x,oy=actor.y,dx=actor.x-hp.x,dy=actor.y-hp.y,l=Math.hypot(dx,dy)||1;
+  actor.x=Math.max(24,Math.min(M.w-24,actor.x+dx/l*55));actor.y=Math.max(24,Math.min(M.h-24,actor.y+dy/l*55));
+  const result=plantFarmerSeed(actor,false);actor.x=ox;actor.y=oy;return !!result;
+ }
+ if(characterId==='knight')return !!window.__shKnight?.useActorSkill?.(actor,'up');
+ if(characterId==='prisoner')return true; // the configuration panel is operated locally and synchronized on commit.
+ return false;
+};
 const AI_TIMERS_HANDLERS=Object.freeze({
  dopagagi:(v,dt)=>{const now=performance.now();v.shDopaOverdriveCD=Math.max(0,(Number(v.shDopaOverdriveCD)||0)-dt);v.shDopaPeekCD=Math.max(0,(Number(v.shDopaPeekCD)||0)-dt);if(v.shDopaBottleUntil&&now>=v.shDopaBottleUntil){v.shDopaBottleUntil=0;v.shDopaBottlePenaltyUntil=now+4000;}if(v.soul)v._shDopaWasSoul=true;else if(v._shDopaWasSoul){if(v._shDopaMainBodyHit){v.hitStun=Math.max(Number(v.hitStun)||0,.8);v._shDopaMainBodyHit=false;}v._shDopaWasSoul=false;}},
  itako:(v,dt)=>{v.cd=Math.max(0,(Number(v.cd)||0)-dt);},
