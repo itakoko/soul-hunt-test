@@ -141,7 +141,7 @@ test('legacy match entry points and direct table mutation paths are disabled',()
  assert.match(legacyMigration,/sh_create_match_room\(text,text,jsonb\).*from public,anon,authenticated/s);
  assert.match(legacyMigration,/sh_match_join\(uuid,text,text,jsonb\).*from public,anon,authenticated/s);
  for(const token of ['revoke insert,update,delete','sh_party_members_join','sh_match_members_create_self','sh_match_rooms_create','security definer','sh_party_respond'])assert.ok(rpcOnlyMigration.includes(token),token);
- assert.match(rpcOnlyMigration,/update public\.sh_party_members set ready=false/); 
+ assert.match(requeueMigration,/update public\.sh_party_members set ready=false/); 
 });
 test('AI helper functions are private and party slots are serialized',()=>{
  assert.match(helperSecurityMigration,/sh_ai_choose_character\(text,text,text\[\]\).*from public,anon,authenticated/s);
@@ -151,7 +151,7 @@ test('AI helper functions are private and party slots are serialized',()=>{
 test('AI survivor choices avoid redundant roles while honoring character unlocks',()=>{
  assert.match(balanceMigration,/has_rescue/);
  assert.match(balanceMigration,/has_decoder/);
- assert.match(balanceMigration,/then -2\.5 else 0/);
+ assert.match(balanceMigration,/- case when c=any\(used\) then 2\.5 else 0/);
  assert.match(balanceMigration,/inventory->'characters'->p_team/);
 });
 test('remote player updates preserve queued actions and advance character state',()=>{
@@ -171,7 +171,7 @@ test('unranked public matchmaking fills missing seats with personality-driven AI
 });
 test('AI pick logic recognizes the actual seeded Soul Hunt personality labels',()=>{
  for(const label of ['積極派','協力型','慎重派','職人肌','読み合い重視','マイペース','勝負師','冷静沈着','救助優先','奇襲好き'])assert.ok(seededPersonalityMigration.includes(label),label);
- assert.match(seededPersonalityMigration,/style='egoist'/);
+ assert.match(seededPersonalityMigration,/when egoist then 'egoist'/);
  assert.match(runtime,/function setAIHunterIdentity/);
  assert.match(runtime,/setAIHunterIdentity\(hunter\)/);
 });
