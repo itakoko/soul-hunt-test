@@ -49,9 +49,11 @@ function buildSnapshot(){
  const boardState=boards.map(b=>({down:b.down,broken:b.broken,falling:b.falling,fallElapsed:b.fallElapsed,breaking:b.breaking,breakElapsed:b.breakElapsed,brokenAt:b.brokenAt}));
  const spiritState=spirits.map(q=>({got:q.got}));
  const chairState=typeof chairs!=='undefined'?chairs.map(ch=>({x:ch.x,y:ch.y,occupantId:ch.occupant?.id||null,progress:ch.progress,chairProgress:ch.chairProgress,used:ch.used,locked:ch.locked})): [];
+ const prisonerState=window.__shPrisoner?.state;
+ const prisoner=prisonerState?{mode:prisonerState.mode,red:cps.map((q,i)=>prisonerState.redMachines?.includes(q)?i:-1).filter(i=>i>=0),blue:cps.map((q,i)=>prisonerState.blueMachines?.includes(q)?i:-1).filter(i=>i>=0),owner:prisonerState.owner}:null;
  return {version:1,seq:++runtime.seq,at:now(),time,phase:'play',presence,
    authorityId:runtime.authorityId,survivors,hunter:packActor(HN),ciphers:cipherState,boards:boardState,
-   spirits:spiritState,chairs:chairState,matchState:window.__shMatchResult||null};
+   spirits:spiritState,chairs:chairState,prisoner,matchState:window.__shMatchResult||null};
 }
 function applySnapshot(snapshot){
  if(!snapshot||snapshot.version!==1)return;
@@ -65,6 +67,7 @@ function applySnapshot(snapshot){
  if(typeof chairs!=='undefined'){
   (snapshot.chairs||[]).forEach((v,i)=>{const ch=chairs[i];if(!ch)return;ch.progress=v.progress;ch.chairProgress=v.chairProgress;ch.used=v.used;ch.locked=v.locked;ch.occupant=v.occupantId?actors().find(a=>String(a.id)===String(v.occupantId))||null:null;});
  }
+ const ps=window.__shPrisoner?.state;if(ps&&snapshot.prisoner){ps.mode=snapshot.prisoner.mode||null;ps.redMachines=(snapshot.prisoner.red||[]).map(i=>cps[i]).filter(Boolean);ps.blueMachines=(snapshot.prisoner.blue||[]).map(i=>cps[i]).filter(Boolean);ps.machines=ps.mode==='yellow'?cps.slice():[];ps.owner=snapshot.prisoner.owner||null;}
  if(Number.isFinite(Number(snapshot.time)))time=Number(snapshot.time);
  if(snapshot.matchState){window.__shMatchResult=snapshot.matchState;const target=snapshot.matchState.winner==='draw'?'draw':(snapshot.matchState.playerWon?'win':'lose');if(typeof state!=='undefined')state=target;window.__shShowMatchResult?.(snapshot.matchState);}else if(typeof state!=='undefined'&&state!=='play')state='play';
 }
@@ -173,7 +176,8 @@ function mapRemoteInputs(frameDt=.05){
    if(Number(actor.borrowedTimeUntil)>performance.now())speed*=1.5;
    moveSmart(actor,dx,dy,speed,dt);
   }else if(!actor.soul&&!actor.down&&!actor.carried){actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);}
-  if(actor.decodeTarget&&(!actor.soul||actor.role==='prisoner')&&!length&& !actor.down&&!actor.decodeTarget.done){
+  if(actor.role==='prisoner'&&actor.soul)window.__shPrisoner?.updateSoulDecode?.(dt,actor);
+  if(actor.decodeTarget&&!actor.soul&&!length&& !actor.down&&!actor.decodeTarget.done){
    const target=actor.decodeTarget;
    const rate=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*
     (window.SOUL_HUNT_BALANCE?.survivor?.decodeRate?.[actor.role]||1);
@@ -197,6 +201,17 @@ function runRemoteAction(actor,action){
   if(action==='spirit'){
    const list=['探索','走者','癒し','欺き'];const available=list.filter(v=>(actor.have||[]).includes(v));
    if(available.length)actor.eq=available[(available.indexOf(actor.eq)+1)%available.length];return;
+  }
+  if(action&&typeof action==='object'&&action.type==='prisonerConfig'&&character==='prisoner'){
+   const ps=window.__shPrisoner?.state;if(!ps)return;
+   const valid=arr=>Array.isArray(arr)?arr.filter(i=>Number.isInteger(i)&&i>=0&&i<cps.length).slice(0,3).map(i=>cps[i]):[];
+   ps.redMachines=valid(action.red);ps.blueMachines=valid(action.blue);ps.mode=action.yellow?'yellow':null;
+   ps.machines=action.yellow?cps.slice():[];ps.owner=actor.id;ps.pendingMode=null;ps.pendingMachines=[];ps.dwell?.clear?.();return;
+  }
+  if(action==='prisonerSoulDecode'){
+   if(character!=='prisoner'||!actor.soul)return;
+   const target=cps.filter(v=>!v.done&&v!==actor.decodeTarget&&d({x:actor.sx,y:actor.sy},v)<75).sort((a,b)=>d({x:actor.sx,y:actor.sy},a)-d({x:actor.sx,y:actor.sy},b))[0];
+   actor.shPrisonerSoulTarget=target||null;return;
   }
   if(action==='skill'){
    if(window.__shUseSkillForActor?.(actor,character))return;
@@ -264,6 +279,17 @@ function onActionEvent(event){
  if(action)queueAction(action);
 }
 document.addEventListener('pointerdown',onActionEvent,true);
+document.addEventListener('click',event=>{
+ const button=event.target?.closest?.('#sh-prisoner-activate,#sh-prisoner-off');
+ if(!button||!runtime.active||runtime.isAuthority||runtime.team!=='survivor')return;
+ setTimeout(()=>{
+  const ps=window.__shPrisoner?.state;if(!ps)return;
+  const red=(ps.redMachines||[]).map(q=>cps.indexOf(q)).filter(i=>i>=0);
+  const blue=(ps.blueMachines||[]).map(q=>cps.indexOf(q)).filter(i=>i>=0);
+  queueAction({type:'prisonerConfig',yellow:ps.mode==='yellow',red,blue});
+ },0);
+});
+
 document.addEventListener('keydown',event=>{
  const map={e:'act',r:'skill',' ':'soul',q:'spirit',x:'interact',z:'hAttack'};
  if(map[event.key])queueAction(map[event.key]);
@@ -343,7 +369,7 @@ async function connectChannel(){
   if(!allowed||userId===runtime.userId)return;
   const previous=runtime.remoteInputs.get(userId);
   if(previous&&Number(payload.sequence)<=Number(previous.sequence))return;
-  const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>(typeof v==='string'&&(Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)||/^knight:(up|left|right|down|handle|dance|whetstone|residual|spirit)$/.test(v)))).slice(0,8):[];
+  const safeActions=Array.isArray(payload.actions)?payload.actions.filter(v=>(typeof v==='string'&&(Object.values(controlActions).includes(v)||['rescue','heal','decode','selfheal','vault','board'].includes(v)||/^knight:(up|left|right|down|handle|dance|whetstone|residual|spirit)$/.test(v)))||(v&&typeof v==='object'&&v.type==='prisonerConfig'&&Array.isArray(v.red)&&Array.isArray(v.blue)&&v.red.length<=3&&v.blue.length<=3&&[...v.red,...v.blue].every(i=>Number.isInteger(i)&&i>=0&&i<cps.length))).slice(0,8):[];
   runtime.remoteInputs.set(userId,{...payload,user_id:userId,x:Math.max(-1,Math.min(1,Number(payload.x)||0)),y:Math.max(-1,Math.min(1,Number(payload.y)||0)),actions:safeActions,receivedAt:now()});
  };
  if(runtime.isAuthority){
