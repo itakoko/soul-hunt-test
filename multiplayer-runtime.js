@@ -8,6 +8,7 @@ const characterNames={
  magician:'マジシャン',collector:'収集家',offense:'オフェンス',farmer:'農家',dopagagi:'ドパガギ',
  knight:'騎士',prisoner:'囚人',flab:'フラバルー',ivy:'アイヴィ',idora:'イドーラ',marie:'王妃',nurse:'ナース',judge:'ジャジメント'
 };
+const actorOriginalIds=new Map(survivorSlots().map(a=>[a,a.id]));
 const runtime={
  active:false,roomId:null,userId:null,team:null,authorityId:null,isAuthority:false,
  channel:null,client:null,seq:0,remoteInputs:new Map(),inputChannel:null,inputChannels:[],lastInputAt:0,lastStateAt:0,lastPersistAt:0,
@@ -63,7 +64,7 @@ function applySnapshot(snapshot){
   (snapshot.chairs||[]).forEach((v,i)=>{const ch=chairs[i];if(!ch)return;ch.progress=v.progress;ch.chairProgress=v.chairProgress;ch.used=v.used;ch.locked=v.locked;ch.occupant=v.occupantId?actors().find(a=>String(a.id)===String(v.occupantId))||null:null;});
  }
  if(Number.isFinite(Number(snapshot.time)))time=Number(snapshot.time);
- if(typeof state!=='undefined'&&state!=='play')state='play';
+ if(snapshot.matchState){window.__shMatchResult=snapshot.matchState;const target=snapshot.matchState.winner==='draw'?'draw':(snapshot.matchState.playerWon?'win':'lose');if(typeof state!=='undefined')state=target;window.__shShowMatchResult?.(snapshot.matchState);}else if(typeof state!=='undefined'&&state!=='play')state='play';
 }
 function setParticipantActor(actor,p){
  actor._shMatchSlot=Number(p.slot)||0;
@@ -114,7 +115,7 @@ function startLocalGame(hunterId,participants,localMember){
  assignment.forEach((p,i)=>setParticipantActor(slots[i],p));
  if(ownRole==='survivor'){
   const mine=assignment[0];
-  slots[0].id='s1';slots[0].role=mine.character_id||'itako';
+  slots[0].role=mine.character_id||'itako';
   survivor2Visual=assignment[1]?.character_id||'gambler';
   if(slots[1])slots[1].role=survivor2Visual;
  }
@@ -262,7 +263,8 @@ function sendSnapshot(){
  const t=now();if(t-runtime.lastStateAt<100)return;runtime.lastStateAt=t;
  const snapshot=buildSnapshot();
  runtime.channel.send({type:'broadcast',event:'game_state',payload:snapshot});
- if(t-runtime.lastPersistAt>1000){
+ if(snapshot.matchState&&!runtime.ending){runtime.ending=true;runtime.client.rpc('sh_match_finish_game',{p_room:runtime.roomId,p_result:snapshot.matchState}).then(({error})=>{if(error)window.__shMultiplayerFinishError=error.message;});runtime.channel.send({type:'broadcast',event:'game_finished',payload:{roomId:runtime.roomId,result:snapshot.matchState}});}
+ if(t-runtime.lastPersistAt>1000&&!snapshot.matchState){
   runtime.lastPersistAt=t;
   runtime.client.rpc('sh_match_store_game_state',{p_room:runtime.roomId,p_sequence:snapshot.seq,p_state:snapshot})
    .then(({error})=>{if(error)window.__shMultiplayerPersistError=error.message;});
@@ -356,6 +358,8 @@ async function heartbeat(){
  }
 }
 async function startFromLobby({roomId,room,participants,localMember}){
+ if(runtime.active&&runtime.roomId!==roomId)stop();
+ survivorSlots().forEach(a=>{a._shMatchSlot=0;a._shMatchUserId=null;a._shMatchAIId=null;a.multiplayerName=null;if(actorOriginalIds.has(a))a.id=actorOriginalIds.get(a);});
  if(runtime.active&&runtime.roomId===roomId)return true;
  runtime.client=await window.SoulHuntAICloud.getPlayerClient();
  const {data:{user},error}=await runtime.client.auth.getUser();
@@ -390,7 +394,9 @@ function stop(){
  if(runtime.inputChannel&&runtime.client)runtime.client.removeChannel(runtime.inputChannel);
  for(const ch of runtime.inputChannels)if(runtime.client)runtime.client.removeChannel(ch);
  runtime.channel=null;runtime.inputChannel=null;runtime.inputChannels=[];runtime.roomId=null;runtime.latestSnapshot=null;
+ survivorSlots().forEach(a=>{a._shMatchSlot=0;a._shMatchUserId=null;a._shMatchAIId=null;a.multiplayerName=null;if(actorOriginalIds.has(a))a.id=actorOriginalIds.get(a);});
  document.body.classList.remove('sh-multiplayer-match','sh-multiplayer-authority');
 }
+document.addEventListener('click',e=>{if(e.target?.id==='sh-result-return'&&runtime.active)stop();});
 window.SoulHuntMultiplayer={startFromLobby,stop,getState:()=>({active:runtime.active,roomId:runtime.roomId,userId:runtime.userId,authorityId:runtime.authorityId,isAuthority:runtime.isAuthority,connected:runtime.connected,sequence:runtime.seq,participants:runtime.participants.map(p=>({team:p.team,slot:p.slot,character_id:p.character_id,kind:p.kind,name:participantLabel(p)}))})};
 })();
