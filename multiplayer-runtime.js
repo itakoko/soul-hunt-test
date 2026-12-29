@@ -160,7 +160,6 @@ function mapRemoteInputs(frameDt=.05){
     const soulMoveMultiplier=window.__shPrisonerMoveMultiplier?.(actor,{x:actor.sx,y:actor.sy})||1;
     actor.sx=Math.max(20,Math.min(M.w-20,actor.sx+dx/Math.max(1,length)*max*dt*soulMoveMultiplier));
     actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*max*dt*soulMoveMultiplier));
-   }
    }else{actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);}
    if(d({x:actor.sx,y:actor.sy},actor)>actor.range||actor.en<=0)actor.soul=false;
   }else if(length>.08){
