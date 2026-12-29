@@ -4516,6 +4516,8 @@ if(typeof oldStart==='function')window.startMatch=function(){
  const r=oldStart.apply(this,arguments);
  return r;
 };
+window.__shShowMatchResult=showResult;
+window.__shEnsureMatchResultPanel=ensurePanel;
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  const r=oldUpdate.apply(this,arguments);
