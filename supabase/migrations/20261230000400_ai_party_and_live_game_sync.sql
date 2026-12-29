@@ -70,7 +70,7 @@ create policy sh_match_results_member_read on public.sh_match_results
 grant select on public.sh_match_results to authenticated;
 
 create or replace function sh_private.sh_ai_choose_character(p_ai text,p_team text,p_used text[] default '{}'::text[])
-returns text language plpgsql volatile security definer set search_path='' as $
+returns text language plpgsql volatile security definer set search_path='' as $fn$
 declare
   a public.soul_hunt_ai_accounts%rowtype;
   allowed text[];
@@ -154,7 +154,7 @@ begin
   end if;
   return coalesce(picked,allowed[1]);
 end
-$$;
+$fn$;
 
 create or replace function public.sh_party_ai_add(p_ai text) returns boolean
 language plpgsql security definer set search_path='' as $$
