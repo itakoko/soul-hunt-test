@@ -87,6 +87,7 @@ async function match(root){
   if(q&&q.queued){
    root.innerHTML='<section class="shs-card"><h3>マッチング中</h3><p>選択陣営：'+(q.team==='hunter'?'ハンター':'サバイバー')+'</p><p>対戦相手を探しています。マッチング成立後にキャラピックへ進みます。</p><div class="shs-actions"><button class="shs-muted" id="shs-cancel-queue">マッチングをキャンセル</button></div></section>';
    $('shs-cancel-queue').onclick=async()=>{try{await call('sh_match_queue_leave');await match(root);}catch(e){notify(e.message);}};
+   if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
    return;
   }
   root.innerHTML='<section class="shs-card"><h3>陣営を選択</h3><p>最初に陣営だけを選びます。キャラクターはマッチング成立後に選択します。</p><div class="shs-actions"><button class="shs-primary" id="shs-queue-survivor">サバイバーで参加</button><button id="shs-queue-hunter">ハンターで参加</button></div><p>サバイバー4人対ハンター1人。パーティはサバイバー側で参加します。キャラクター重複可。</p></section>';
