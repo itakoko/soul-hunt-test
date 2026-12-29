@@ -187,12 +187,13 @@ function mapRemoteInputs(frameDt=.05){
  });
 }
 function runRemoteAction(actor,action){
- if(!action||typeof action!=='string')return;
+ if(!action||(typeof action!=='string'&&!(typeof action==='object'&&action.type==='prisonerConfig')))return;
  const character=actor.role||'itako',runtime=window.SoulHuntCharacterRuntime;
  try{
   if(action==='soul'){if(!actor.soul){if(!actor.soulInitialized){actor.sx=actor.x;actor.sy=actor.y;actor.soulInitialized=true;}actor.soul=true;}else actor.soul=false;return;}
   if(action==='soulReturn'){actor.soul=false;return;}
   if(action==='act'){
+   if(actor.role==='collector'&&actor.soul&&window.__shCollectSoulForActor?.(actor))return;
    if(actor.soul){const found=spirits.find(v=>!v.got&&d({x:actor.sx,y:actor.sy},v)<55);if(found){found.got=true;actor.have=actor.have||[];actor.have.push(found.t);actor.eq=actor.eq||found.t;actor.en=Math.max(0,(Number(actor.en)||0)-7);}return;}
    const target=cps.filter(v=>!v.done).sort((a,b)=>d(actor,a)-d(actor,b))[0];
    if(target&&d(actor,target)<75)actor.decodeTarget=target;
