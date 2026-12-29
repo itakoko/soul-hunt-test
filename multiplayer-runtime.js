@@ -11,7 +11,7 @@ const characterNames={
 const actorOriginalIds=new Map(survivorSlots().map(a=>[a,a.id]));
 const runtime={
  active:false,roomId:null,userId:null,team:null,authorityId:null,isAuthority:false,
- channel:null,client:null,seq:0,remoteInputs:new Map(),inputChannel:null,inputChannels:[],lastInputAt:0,lastStateAt:0,lastPersistAt:0,
+ channel:null,client:null,seq:0,inputSeq:0,remoteInputs:new Map(),inputChannel:null,inputChannels:[],lastInputAt:0,lastStateAt:0,lastPersistAt:0,
  latestSnapshot:null,participants:[],localMember:null,originalUpdate:null,originalDraw:null,
  originalSurvivorAI:null,frameCount:0,actions:[],connected:false,startedAt:0,ending:false
 };
@@ -55,6 +55,7 @@ function buildSnapshot(){
 }
 function applySnapshot(snapshot){
  if(!snapshot||snapshot.version!==1)return;
+ runtime.seq=Math.max(Number(runtime.seq)||0,Number(snapshot.seq)||0);
  runtime.latestSnapshot=snapshot;
  (snapshot.survivors||[]).forEach(entry=>{const actor=actors().find(a=>Number(a?._shMatchSlot)===Number(entry.slot))||actors()[Number(entry.slot)-1];applyActor(actor,entry.state);});
  if(snapshot.hunter)applyActor(HN,snapshot.hunter);
@@ -268,7 +269,7 @@ document.addEventListener('keydown',event=>{
 function sendInput(){
  if(!runtime.active||runtime.isAuthority||!runtime.inputChannel||!runtime.connected||runtime.team!=='survivor')return;
  const t=now();if(t-runtime.lastInputAt<50)return;runtime.lastInputAt=t;
- const packet={user_id:runtime.userId,sequence:++runtime.seq,x:Number(input.x)||0,y:Number(input.y)||0,
+ const packet={user_id:runtime.userId,sequence:++runtime.inputSeq,x:Number(input.x)||0,y:Number(input.y)||0,
   dt:.05,actions:runtime.actions.splice(0,8)};
  runtime.inputChannel.send({type:'broadcast',event:'player_input',payload:packet});
 }
@@ -364,6 +365,7 @@ async function heartbeat(){
  const {data,error}=await runtime.client.rpc('sh_match_game_ping',{p_room:runtime.roomId});
  if(error){window.__shMultiplayerHeartbeatError=error.message;return;}
  const previousAuthority=runtime.authorityId;
+ runtime.seq=Math.max(Number(runtime.seq)||0,Number(data?.sequence)||0);
  if(data?.authority_user_id){
   runtime.authorityId=data.authority_user_id;
   runtime.isAuthority=runtime.authorityId===runtime.userId;
@@ -391,13 +393,14 @@ async function startFromLobby({roomId,room,participants,localMember}){
  runtime.userId=user.id;runtime.roomId=roomId;runtime.team=localMember.team;
  runtime.localMember=localMember;runtime.participants=participants;runtime.authorityId=room.host_id;
  runtime.isAuthority=runtime.authorityId===runtime.userId;
- runtime.seq=0;runtime.remoteInputs.clear();runtime.actions=[];runtime.latestSnapshot=null;
+ runtime.seq=0;runtime.inputSeq=0;runtime.remoteInputs.clear();runtime.actions=[];runtime.latestSnapshot=null;
  runtime.lastInputAt=0;runtime.lastStateAt=0;runtime.lastPersistAt=0;runtime.ending=false;runtime.connected=false;
  const hunter=participants.find(p=>p.team==='hunter');
  startLocalGame(hunter?.character_id,participants,localMember);
  const {data:session,error:startError}=await runtime.client.rpc('sh_match_start_game',{p_room:roomId});
  if(startError)throw startError;
  runtime.authorityId=session.authority_user_id;runtime.isAuthority=runtime.authorityId===runtime.userId;
+ runtime.seq=Math.max(Number(runtime.seq)||0,Number(session.sequence)||0);
  document.body.classList.toggle('sh-multiplayer-authority',runtime.isAuthority);
  runtime.active=true;runtime.startedAt=now();installAuthorityAI();installGameLoopBridge();
  try{await connectChannel();}catch(error){stop();throw error;}
