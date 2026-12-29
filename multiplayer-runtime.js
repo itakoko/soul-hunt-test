@@ -51,7 +51,7 @@ function buildSnapshot(){
  const chairState=typeof chairs!=='undefined'?chairs.map(ch=>({x:ch.x,y:ch.y,occupantId:ch.occupant?.id||null,progress:ch.progress,chairProgress:ch.chairProgress,used:ch.used,locked:ch.locked})): [];
  const prisonerState=window.__shPrisoner?.state;
  const prisoner=prisonerState?{mode:prisonerState.mode,red:cps.map((q,i)=>prisonerState.redMachines?.includes(q)?i:-1).filter(i=>i>=0),blue:cps.map((q,i)=>prisonerState.blueMachines?.includes(q)?i:-1).filter(i=>i>=0),owner:prisonerState.owner}:null;
- return {version:1,seq:++runtime.seq,at:now(),time,phase:'play',presence,
+ return {version:1,seq:++runtime.seq,at:now(),time,phase:'play',
    authorityId:runtime.authorityId,survivors,hunter:packActor(HN),ciphers:cipherState,boards:boardState,
    spirits:spiritState,chairs:chairState,prisoner,matchState:window.__shMatchResult||null};
 }
@@ -157,7 +157,6 @@ function mapRemoteInputs(frameDt=.05){
   if(actor.down||actor.carried||actor.hitStun>0||actor.vaulting||actor.palletVaulting)return;
   const character=actor.role||'itako',runtimeAPI=window.SoulHuntCharacterRuntime;
   try{
-   updateSurvivorSpecial(actor,dt,false);
    runtimeAPI?.invokeFor('survivor',character,'aiTimers',actor,{dt});
    runtimeAPI?.dispatchFor('survivor',character,'aiPostUpdate',dt,{actor,player:false});
   }catch(error){window.__shMultiplayerCharacterTickError=String(error&&error.stack||error);}
@@ -194,7 +193,6 @@ function mapRemoteInputs(frameDt=.05){
    }
    if(actor.role==='mercenary'&&Number(actor.elbowDash)>0)movement.skipMovement=true;
    if(actor.role==='doctor'&&actor.doctorActive)movement.skipMovement=true;
-   if(actor.role==='prisoner'&&actor.soul)window.__shPrisoner?.updateSoulDecode?.(dt,actor);
    if(actor.decodeTarget&&!actor.soul&&!length&&!movement.skipMovement&&!actor.decodeTarget.done&&Number(actor.decodeTarget._shSealedUntil||0)<=performance.now()/1000){
     const target=actor.decodeTarget,base=Number(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds)||53;
     const decodeContext={multiplier:1,now:performance.now()};
@@ -445,12 +443,13 @@ async function heartbeat(){
   runtime.latestSnapshot=data.game_state;applySnapshot(data.game_state);
  }
  if(previousAuthority!==runtime.authorityId){
+  runtime.connected=false;
   await connectChannel();
-  if(runtime.isAuthority){
-   installAuthorityAI();
-   await sendSnapshot();
-   notice('通信ホストを引き継ぎました');
-  }else notice('通信ホストが切り替わりました');
+  if(runtime.isAuthority){installAuthorityAI();await sendSnapshot();notice('通信ホストを引き継ぎました');}
+  else notice('通信ホストが切り替わりました');
+ }else if(!runtime.connected){
+  await connectChannel();
+  if(runtime.isAuthority){installAuthorityAI();await sendSnapshot();}
  }
 }
 async function startFromLobby({roomId,room,participants,localMember}){
@@ -466,20 +465,22 @@ async function startFromLobby({roomId,room,participants,localMember}){
  runtime.seq=0;runtime.inputSeq=0;runtime.remoteInputs.clear();runtime.actions=[];runtime.latestSnapshot=null;
  runtime.lastInputAt=0;runtime.lastStateAt=0;runtime.lastPersistAt=0;runtime.ending=false;runtime.connected=false;
  const hunter=participants.find(p=>p.team==='hunter');
- startLocalGame(hunter?.character_id,participants,localMember);
  const {data:session,error:startError}=await runtime.client.rpc('sh_match_start_game',{p_room:roomId});
  if(startError)throw startError;
  runtime.authorityId=session.authority_user_id;runtime.isAuthority=runtime.authorityId===runtime.userId;
  runtime.seq=Math.max(Number(runtime.seq)||0,Number(session.sequence)||0);
  document.body.classList.toggle('sh-multiplayer-authority',runtime.isAuthority);
+ startLocalGame(hunter?.character_id,participants,localMember);
  runtime.active=true;runtime.startedAt=now();installAuthorityAI();installGameLoopBridge();
- try{await connectChannel();}catch(error){stop();throw error;}
  if(session.game_state&&Object.keys(session.game_state).length){runtime.latestSnapshot=session.game_state;applySnapshot(session.game_state);}
- if(runtime.isAuthority){
-  await sendSnapshot();
-  notice('マルチ対戦開始：あなたがホストです');
- }else{
-  notice('マルチ対戦開始：同期中');
+ try{
+  await connectChannel();
+  if(runtime.isAuthority){await sendSnapshot();notice('マルチ対戦開始：あなたがホストです');}
+  else notice('マルチ対戦開始：同期中');
+ }catch(error){
+  runtime.connected=false;
+  window.__shMultiplayerConnectError=String(error&&error.stack||error);
+  notice('マルチ対戦の通信を再接続しています。試合状態は同期を待っています。');
  }
  if(runtime.heartbeatTimer)clearInterval(runtime.heartbeatTimer);
  runtime.heartbeatTimer=setInterval(()=>heartbeat().catch(e=>window.__shMultiplayerHeartbeatError=String(e)),2500);
