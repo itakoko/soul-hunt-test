@@ -49,11 +49,15 @@ function buildSnapshot(){
  const boardState=boards.map(b=>({down:b.down,broken:b.broken,falling:b.falling,fallElapsed:b.fallElapsed,breaking:b.breaking,breakElapsed:b.breakElapsed,brokenAt:b.brokenAt}));
  const spiritState=spirits.map(q=>({got:q.got}));
  const chairState=typeof chairs!=='undefined'?chairs.map(ch=>({x:ch.x,y:ch.y,occupantId:ch.occupant?.id||null,progress:ch.progress,chairProgress:ch.chairProgress,used:ch.used,locked:ch.locked})): [];
+ const gateState=typeof gates!=='undefined'?gates.map(g=>({p:g.p,open:g.open})):[];
+ const idoraState=window.__SH_IDORA_INTEGRATION__?.isActive?.()?window.__SH_IDORA_INTEGRATION__.serializeMatchState?.():null;
+ const farmerVines=Array.isArray(window.__shFarmerVines)?window.__shFarmerVines.map(v=>({...v})):[];
  const prisonerState=window.__shPrisoner?.state;
  const prisoner=prisonerState?{mode:prisonerState.mode,red:cps.map((q,i)=>prisonerState.redMachines?.includes(q)?i:-1).filter(i=>i>=0),blue:cps.map((q,i)=>prisonerState.blueMachines?.includes(q)?i:-1).filter(i=>i>=0),owner:prisonerState.owner}:null;
  return {version:1,seq:++runtime.seq,at:now(),time,phase:'play',
    authorityId:runtime.authorityId,survivors,hunter:packActor(HN),ciphers:cipherState,boards:boardState,
-   spirits:spiritState,chairs:chairState,prisoner,matchState:window.__shMatchResult||null};
+   spirits:spiritState,chairs:chairState,gates:gateState,carriedId:typeof carried!=='undefined'?(carried?.id||null):null,
+   gateWork:typeof gateWork!=='undefined'?!!gateWork:false,presence,idora:idoraState,farmerVines,prisoner,matchState:window.__shMatchResult||null};
 }
 function applySnapshot(snapshot){
  if(!snapshot||snapshot.version!==1)return;
@@ -65,11 +69,17 @@ function applySnapshot(snapshot){
  (snapshot.boards||[]).forEach((v,i)=>{if(boards[i])Object.assign(boards[i],v);});
  (snapshot.spirits||[]).forEach((v,i)=>{if(spirits[i])spirits[i].got=!!v.got;});
  if(typeof chairs!=='undefined'){
-  (snapshot.chairs||[]).forEach((v,i)=>{const ch=chairs[i];if(!ch)return;ch.progress=v.progress;ch.chairProgress=v.chairProgress;ch.used=v.used;ch.locked=v.locked;ch.occupant=v.occupantId?actors().find(a=>String(a.id)===String(v.occupantId))||null:null;});
+  (snapshot.chairs||[]).forEach((v,i)=>{const ch=chairs[i];if(!ch)return;ch.progress=v.progress;ch.chairProgress=v.chairProgress;ch.used=v.used;ch.locked=v.locked;ch.locked=v.locked;ch.occupant=v.occupantId?actors().find(a=>String(a.id)===String(v.occupantId))||null:null;});
  }
+ if(typeof gates!=='undefined')(snapshot.gates||[]).forEach((v,i)=>{if(gates[i]){gates[i].p=v.p;gates[i].open=!!v.open;}});
+ if(typeof carried!=='undefined')carried=snapshot.carriedId?actors().find(a=>String(a.id)===String(snapshot.carriedId))||null:null;
+ if(typeof gateWork!=='undefined')gateWork=!!snapshot.gateWork;
+ if(Number.isFinite(Number(snapshot.presence)))presence=Number(snapshot.presence);
+ if(snapshot.idora&&window.__SH_IDORA_INTEGRATION__?.restoreMatchState){window.__SH_IDORA_INTEGRATION__.restoreMatchState(snapshot.idora);}
+ if(Array.isArray(snapshot.farmerVines))window.__shFarmerVines=snapshot.farmerVines.map(v=>({...v}));
  const ps=window.__shPrisoner?.state;if(ps&&snapshot.prisoner){ps.mode=snapshot.prisoner.mode||null;ps.redMachines=(snapshot.prisoner.red||[]).map(i=>cps[i]).filter(Boolean);ps.blueMachines=(snapshot.prisoner.blue||[]).map(i=>cps[i]).filter(Boolean);ps.machines=ps.mode==='yellow'?cps.slice():[];ps.owner=snapshot.prisoner.owner||null;}
  if(Number.isFinite(Number(snapshot.time)))time=Number(snapshot.time);
- if(snapshot.matchState){window.__shMatchResult=snapshot.matchState;const target=snapshot.matchState.winner==='draw'?'draw':(snapshot.matchState.playerWon?'win':'lose');if(typeof state!=='undefined')state=target;window.__shShowMatchResult?.(snapshot.matchState);}else if(typeof state!=='undefined'&&state!=='play')state='play';
+ if(snapshot.matchState){const localResult={...snapshot.matchState,playerWon:snapshot.matchState.winner==='draw'?false:snapshot.matchState.winner===(runtime.team==='hunter'?'hunter':'survivors')};window.__shMatchResult=localResult;const target=localResult.winner==='draw'?'draw':(localResult.playerWon?'win':'lose');if(typeof state!=='undefined')state=target;window.__shShowMatchResult?.(localResult);}else if(typeof state!=='undefined'&&state!=='play')state='play';
 }
 function setParticipantActor(actor,p){
  actor._shMatchSlot=Number(p.slot)||0;
