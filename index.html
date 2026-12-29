@@ -4516,8 +4516,6 @@ if(typeof oldStart==='function')window.startMatch=function(){
  const r=oldStart.apply(this,arguments);
  return r;
 };
-window.__shShowMatchResult=showResult;
-window.__shEnsureMatchResultPanel=ensurePanel;
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  const r=oldUpdate.apply(this,arguments);
@@ -6380,6 +6378,8 @@ function showResult(r){
  ].map(([k,v])=>'<div style="background:#ffffff10;border:1px solid #ffffff20;border-radius:10px;padding:10px"><div style="font-size:10px;color:#aab8cc">'+k+'</div><b style="font-size:17px">'+v+'</b></div>').join('');
  p.style.display='flex';
 }
+window.__shShowMatchResult=showResult;
+window.__shEnsureMatchResultPanel=ensurePanel;
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  const out=oldUpdate.apply(this,arguments);
