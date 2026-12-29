@@ -23,7 +23,7 @@ const style=document.createElement('style');style.textContent=`
 .shs-actions{display:flex;gap:7px;flex-wrap:wrap}.shs-primary{background:#98713f!important}.shs-muted{background:#253548!important}
 .shs-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
 .shs-slot{border:1px solid #ffffff2b;background:linear-gradient(145deg,#263b53,#111c2b);border-radius:12px;padding:13px;min-height:100px}
-.shs-slot strong{display:block;font-size:13px;color:#c7d8eb}.shs-slot b{display:block;margin:10px 0 4px}.shs-slot.ready{border-color:#69c99b}
+.shs-slot strong{display:block;font-size:13px;color:#c7d8eb}.shs-slot b{display:block;margin:10px 0 4px}.shs-slot.ready{border-color:#69c99b}.shs-persona{display:block;min-height:30px;color:#f2d39a;font-size:11px;line-height:1.4;margin-bottom:8px}.shs-portrait{display:grid;place-items:center;min-height:76px;border-radius:8px;background:linear-gradient(145deg,#39516c,#172538);font-weight:900;font-size:15px;margin-bottom:8px}.shs-team-slots{grid-template-columns:repeat(5,minmax(115px,1fr))}.shs-input{font-family:inherit}@media(max-width:700px){.shs-team-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #sh-social-notice{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172d43;border:1px solid #80b6db;border-radius:10px;padding:10px 16px;transition:.2s;max-width:90vw;text-align:center}
 #sh-social-notice.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:600px){.shs-shell{min-height:95vh}.shs-shell header{align-items:flex-start}#shs-content{min-height:300px}}
@@ -78,23 +78,47 @@ async function party(root){
  if(isLeader&&$('shs-invite'))$('shs-invite').onclick=async()=>{try{await call('sh_party_invite',{target:$('shs-invite-target').value});notify('招待を送信しました');}catch(e){notify(e.message);}};
 }
 async function match(root){
- const mine=await client.from('sh_match_members').select('room_id,team,slot,character_id,ready').eq('user_id',me).maybeSingle();
- if(mine.error)throw mine.error;
- if(!mine.data){root.innerHTML='<div class="shs-grid"><section class="shs-card"><h3>マルチモード</h3><p>サバイバー4人対ハンター1人。キャラ重複を許可します。キャラバン・スポーン選択はありません。</p><label>参加陣営</label><select class="shs-select" id="shs-team"><option value="survivor">サバイバー</option><option value="hunter">ハンター</option></select><label>使用キャラクター</label><select class="shs-select" id="shs-character"></select><button class="shs-primary" id="shs-create-room">新しい待機室を作成</button></section><section class="shs-card"><h3>待機室に参加</h3><p>ルームIDを共有して参加します。</p><input class="shs-input" id="shs-room-id" placeholder="ルームID"><button id="shs-join-room">参加する</button></section></div>';
- const fill=()=>{const team=$('shs-team').value;const list=team==='hunter'?hunters:survivors;$('shs-character').innerHTML=list.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');};$('shs-team').onchange=fill;fill();
- $('shs-create-room').onclick=async()=>{try{const team=$('shs-team').value,char=$('shs-character').value;const id=await call('sh_create_match_room',{team_name:team,char_id:char,persona_data:{}});room=id;notify('待機室を作成しました。ルームIDを共有してください');await match(root);}catch(e){notify(e.message);}};
- $('shs-join-room').onclick=async()=>{try{const id=$('shs-room-id').value.trim(),team=$('shs-team')?.value||'survivor';if(!id)throw new Error('ルームIDを入力してください');await call('sh_match_join',{p_room:id,p_team:team,p_character:'itako',p_persona:{}});room=id;await match(root);}catch(e){notify(e.message);}};return;
+ const memberQ=await client.from('sh_match_members').select('room_id,user_id,team,slot,character_id,outfit_id,persona,ready').eq('user_id',me).maybeSingle();
+ if(memberQ.error)throw memberQ.error;
+ if(!memberQ.data){
+  const queueQ=await client.rpc('sh_match_queue_status');
+  if(queueQ.error)throw queueQ.error;
+  const q=queueQ.data;
+  if(q&&q.queued){
+   root.innerHTML='<section class="shs-card"><h3>マッチング中</h3><p>選択陣営：'+(q.team==='hunter'?'ハンター':'サバイバー')+'</p><p>対戦相手を探しています。マッチング成立後にキャラピックへ進みます。</p><div class="shs-actions"><button class="shs-muted" id="shs-cancel-queue">マッチングをキャンセル</button></div></section>';
+   $('shs-cancel-queue').onclick=async()=>{try{await call('sh_match_queue_leave');await match(root);}catch(e){notify(e.message);}};
+   return;
+  }
+  root.innerHTML='<section class="shs-card"><h3>陣営を選択</h3><p>最初に陣営だけを選びます。キャラクターはマッチング成立後に選択します。</p><div class="shs-actions"><button class="shs-primary" id="shs-queue-survivor">サバイバーで参加</button><button id="shs-queue-hunter">ハンターで参加</button></div><p>サバイバー4人対ハンター1人。パーティはサバイバー側で参加します。キャラクター重複可。</p></section>';
+  const enter=async team=>{try{await call('sh_match_queue_enter',{p_team:team});await match(root);}catch(e){notify(e.message||'マッチングに参加できませんでした');}};
+  $('shs-queue-survivor').onclick=()=>enter('survivor');$('shs-queue-hunter').onclick=()=>enter('hunter');return;
  }
- room=mine.data.room_id;
- const [r,m]=await Promise.all([client.from('sh_match_rooms').select('id,host_id,status,revision,snapshot').eq('id',room).single(),client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,ready').eq('room_id',room).order('team').order('slot')]);
- if(r.error)throw r.error;if(m.error)throw m.error;
- const list=mine.data.team==='hunter'?hunters:survivors;
- root.innerHTML='<section class="shs-card"><h3>キャラピック待機室</h3><p>ルームID：<code>'+esc(room)+'</code> ・ 同期リビジョン '+r.data.revision+'</p><div class="shs-slots">'+['hunter','survivor','survivor','survivor','survivor'].map((team,i)=>{const slot=m.data.find(x=>x.team===team&&(team==='hunter'?x.slot===1:x.slot===(i)));const n=team==='hunter'?'ハンター':'サバイバー '+i;return '<div class="shs-slot '+(slot?.ready?'ready':'')+'"><strong>'+n+'</strong><b>'+(slot?esc(slot.character_id||'未選択'):'参加待ち')+'</b><small>'+(slot?(slot.ready?'準備完了':'選択中'):'空き')+'</small></div>';}).join('')+'</div><label>キャラクター</label><select class="shs-select" id="shs-pick">'+list.map(x=>'<option value="'+x[0]+'" '+(x[0]===mine.data.character_id?'selected':'')+'>'+x[1]+'</option>').join('')+'</select><div class="shs-actions"><button class="shs-primary" id="shs-pick-ready">選択を確定して準備完了</button><button class="shs-muted" id="shs-pick-edit">選択を変更</button><button class="shs-muted" id="shs-leave-room">退出</button></div><p>キャラクター重複は許可。キャラバン・スポーン選択はありません。</p></section>';
- const save=async readyState=>{await call('sh_match_pick',{p_room:room,p_character:$('shs-pick').value,p_outfit:null,p_persona:{},p_ready:readyState});await match(root);};
- $('shs-pick-ready').onclick=()=>save(true).catch(e=>notify(e.message));$('shs-pick-edit').onclick=()=>save(false).catch(e=>notify(e.message));
- $('shs-leave-room').onclick=async()=>{try{const {error}=await client.from('sh_match_members').delete().eq('room_id',room).eq('user_id',me);if(error)throw error;await match(root);}catch(e){notify(e.message);}};
+ room=memberQ.data.room_id;
+ const [roomQ,membersQ]=await Promise.all([
+  client.from('sh_match_rooms').select('id,status,revision,snapshot,created_at,updated_at').eq('id',room).single(),
+  client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',room).order('team').order('slot')
+ ]);
+ if(roomQ.error)throw roomQ.error;if(membersQ.error)throw membersQ.error;
+ const mine=membersQ.data.find(x=>x.user_id===me);if(!mine)throw new Error('試合参加情報が見つかりません');
+ const survivorNames=new Map(survivors),hunterNames=new Map(hunters);
+ const label=x=>(x.team==='hunter'?hunterNames:survivorNames).get(x.character_id)||x.character_id||'未選択';
+ const personaText=x=>{const p=x.persona||{};if(Array.isArray(p)){return p.map(v=>typeof v==='string'?v:(v.name||v.label||v.id||'')).filter(Boolean).join(' ・ ');}if(typeof p==='object')return Object.entries(p).filter(([k,v])=>v!==null&&v!==false&&v!=='').map(([k,v])=>typeof v==='string'?v:(v.name||v.label||k)).join(' ・ ')||'人格未設定';return '人格未設定';};
+ const cards=team=>membersQ.data.filter(x=>x.team===team).sort((a,b)=>a.slot-b.slot).map(x=>'<div class="shs-slot '+(x.ready?'ready':'')+'"><small class="shs-persona">'+esc(personaText(x))+'</small><div class="shs-portrait">'+esc(label(x))+'</div><strong>'+(team==='hunter'?'ハンター':'サバイバー '+x.slot)+'</strong><small>'+(x.ready?'選択確定':'選択中')+'</small></div>').join('');
+ const isPicking=roomQ.data.status==='picking';
+ const snapshot=roomQ.data.snapshot||{};
+ const deadline=mine.team==='hunter'?snapshot.hunter_pick_deadline:snapshot.survivor_pick_deadline;
+ const remaining=deadline?Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000)):null;
+ const myList=mine.team==='hunter'?hunters:survivors;
+ root.innerHTML='<section class="shs-card"><h3>'+(isPicking?'キャラピック':'試合準備')+'</h3><p>サバイバー4人 対 ハンター1人 ・ 同キャラ選択可</p><p>あなたの陣営：'+(mine.team==='hunter'?'ハンター':'サバイバー')+' ・ 残り時間：'+(remaining===null?'--':remaining+'秒')+'</p><div class="shs-slots shs-team-slots">'+cards('survivor')+cards('hunter')+'</div>'+(isPicking?'<label>使用キャラクター</label><select class="shs-select" id="shs-pick">'+myList.map(x=>'<option value="'+x[0]+'" '+(x[0]===mine.character_id?'selected':'')+'>'+x[1]+'</option>').join('')+'</select><label>人格構成（このキャラクターの上に全員分が表示されます）</label><textarea class="shs-input" id="shs-persona" rows="2" placeholder="人格名や構成を入力">'+esc(JSON.stringify(mine.persona||{}))+'</textarea><div class="shs-actions"><button class="shs-primary" id="shs-pick-ready">'+(mine.ready?'確定済み':'キャラ・人格を確定')+'</button><button class="shs-muted" id="shs-pick-edit">選択を変更</button><button class="shs-muted" id="shs-leave-room">退出</button></div>':'<p>全員の選択が確定しました。試合開始処理を同期しています。</p>')+'<p>キャラバン・スポーン選択はありません。</p></section>';
+ if(isPicking){
+  const save=async readyState=>{let persona={};try{persona=JSON.parse($('shs-persona').value||'{}');}catch{persona={build:$('shs-persona').value};}await call('sh_match_pick',{p_room:room,p_character:$('shs-pick').value,p_outfit:null,p_persona:persona,p_ready:readyState});await match(root);};
+  $('shs-pick-ready').onclick=()=>save(true).catch(e=>notify(e.message));$('shs-pick-edit').onclick=()=>save(false).catch(e=>notify(e.message));
+  $('shs-leave-room').onclick=async()=>{try{await call('sh_match_room_leave',{p_room:room});await match(root);}catch(e){notify(e.message);}};
+ }
  if(channel)client.removeChannel(channel);
  channel=client.channel('sh-match-'+room).on('postgres_changes',{event:'*',schema:'public',table:'sh_match_members',filter:'room_id=eq.'+room},()=>match(root)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'sh_match_rooms',filter:'id=eq.'+room},()=>match(root)).subscribe();
+ if(refreshTimer)clearInterval(refreshTimer);
+ refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
 }
 panel.querySelector('#shs-close').onclick=close;panel.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.addEventListener('click',e=>{const b=e.target.closest('#sh-menu-match');if(b){e.preventDefault();open('match');} });
