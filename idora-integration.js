@@ -1772,6 +1772,40 @@
   }
 
   installUI();
+  function serializeMatchState() {
+    if (!game.state) return null;
+    try {
+      return JSON.parse(JSON.stringify({
+        state: game.state, removalTask: game.removalTask, parasiteMode: game.parasiteMode,
+        wallAngle: game.wallAngle, wallPlacementActive: game.wallPlacementActive,
+        conveyBlockedUntil: game.conveyBlockedUntil, attack: game.attack
+      }));
+    } catch (error) {
+      root.__shIdoraSnapshotError = String(error && error.message || error);
+      return null;
+    }
+  }
+  function restoreMatchState(snapshot) {
+    if (!snapshot || !snapshot.state || snapshot.state.version !== 1 ||
+        !snapshot.state.body || !Array.isArray(snapshot.state.followers) ||
+        !Array.isArray(snapshot.state.walls)) return false;
+    try {
+      game.state = JSON.parse(JSON.stringify(snapshot.state));
+      game.removalTask = snapshot.removalTask ? JSON.parse(JSON.stringify(snapshot.removalTask)) : null;
+      game.parasiteMode = !!snapshot.parasiteMode;
+      game.wallAngle = Number(snapshot.wallAngle) || 0;
+      game.wallPlacementActive = !!snapshot.wallPlacementActive;
+      game.conveyBlockedUntil = Number(snapshot.conveyBlockedUntil) || 0;
+      game.attack = snapshot.attack ? JSON.parse(JSON.stringify(snapshot.attack)) : null;
+      syncHunterFromActor();
+      if (typeof refreshControls === 'function') refreshControls();
+      return true;
+    } catch (error) {
+      root.__shIdoraRestoreError = String(error && error.message || error);
+      return false;
+    }
+  }
+
   root.__SH_IDORA_INTEGRATION__ = {
     getState: () => game.state,
     start: () => root.startMatch('idora'),
