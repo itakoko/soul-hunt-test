@@ -104,14 +104,14 @@ async function party(root){
  root.querySelectorAll('[data-ai-remove]').forEach(b=>b.onclick=async()=>{try{await call('sh_party_ai_remove',{p_ai:b.dataset.aiRemove});await party(root);}catch(e){notify(e.message);}});
 }
 async function match(root){
- let memberQ=await client.from('sh_match_members').select('room_id,user_id,team,slot,character_id,outfit_id,persona,ready').eq('user_id',me).maybeSingle();
+ let memberQ=await client.rpc('sh_match_current_member').maybeSingle();
  if(memberQ.error)throw memberQ.error;
  if(!memberQ.data){
   const queueQ=await client.rpc('sh_match_queue_status');
   if(queueQ.error)throw queueQ.error;
   const q=queueQ.data;
   if(q&&q.matched&&q.room_id){
-   memberQ=await client.from('sh_match_members').select('room_id,user_id,team,slot,character_id,outfit_id,persona,ready').eq('user_id',me).maybeSingle();
+   memberQ=await client.rpc('sh_match_current_member').maybeSingle();
    if(memberQ.error)throw memberQ.error;
   }
   if(!memberQ.data&&q&&q.queued){
