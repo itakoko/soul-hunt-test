@@ -50,7 +50,7 @@ language plpgsql security definer set search_path='' as $$
 declare
  me uuid:=auth.uid(); pid uuid; leader uuid; ids uuid[]; n integer; gid uuid;
  hunter_group uuid; survivor_group uuid; survivor_ids uuid[]:=array[]::uuid[];
- survivor_count integer:=0; room_id uuid; member_id uuid; slot_no integer:=0; grp record;
+ survivor_count integer:=0; room_id uuid; member_id uuid; slot_no integer:=0; grp record; party_ids uuid[]:=array[]::uuid[];
 begin
  if me is null then raise exception 'ログインが必要です'; end if;
  if p_team not in('survivor','hunter') then raise exception '陣営が不正です'; end if;
@@ -83,7 +83,7 @@ begin
    end if;
  end loop;
  if survivor_count<>4 then return jsonb_build_object('queued',true,'group_id',gid); end if;
- select id into survivor_group from public.sh_match_queue_groups where team='survivor' and member_ids @> survivor_ids and cardinality(member_ids)=4 order by created_at limit 1;
+ select array_agg(party_id) filter(where party_id is not null) into party_ids from public.sh_match_queue_groups where team='survivor' and member_ids <@ survivor_ids;
  -- The selected four can span several parties; room membership is copied from the queue user rows.
  insert into public.sh_match_rooms(host_id,status,snapshot)
  select leader_id,'picking',jsonb_build_object(
@@ -102,7 +102,7 @@ begin
    values(room_id,member_id,'survivor',slot_no,null,'{}'::jsonb);
  end loop;
  delete from public.sh_match_queue_groups where id=hunter_group or (team='survivor' and member_ids <@ survivor_ids);
- update public.sh_parties set status='closed',updated_at=now() where id in(select party_id from public.sh_match_queue_groups where false);
+ if party_ids is not null then update public.sh_parties set status='open',updated_at=now() where id=any(party_ids); end if;
  return jsonb_build_object('queued',false,'matched',true,'room_id',room_id);
 end$$;
 
