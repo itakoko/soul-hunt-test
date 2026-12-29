@@ -20,7 +20,8 @@ function actors(){return survivorSlots();}
 function actorForUser(id){return actors().find(a=>a&&a._shMatchUserId===id)||null;}
 function humanParticipant(p){return p.kind!=='ai'&&!!p.user_id;}
 function participantLabel(p){return p.name||p.display_name||p.personality||characterNames[p.character_id]||'プレイヤー';}
-function jsonSafe(value){return JSON.parse(JSON.stringify(value,(key,v)=>{
+function jsonSafe(value){const seen=new WeakSet();return JSON.parse(JSON.stringify(value,(key,v)=>{
+ if(v&&typeof v==='object'){if(seen.has(v))return undefined;seen.add(v);}
  if(typeof v==='function')return undefined;
  if(key==='decodeTarget'||key==='soulTarget')return undefined;
  if(key==='_shPath'||key==='_shPathGrid'||key==='_shPathCache'||key==='_shNavGrid')return undefined;
@@ -155,10 +156,12 @@ function mapRemoteInputs(frameDt=.05){
   if(actor.soul){
    if(length>.08){
     const max=185,energyRate=1.5;
-    actor.en=Math.max(0,(Number(actor.en)||0)-energyRate*dt);
-    actor.sx=Math.max(20,Math.min(M.w-20,actor.sx+dx/Math.max(1,length)*max*dt));
-    actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*max*dt*(window.__shPrisonerMoveMultiplier?.(actor,{x:actor.sx,y:actor.sy})||1)));
+    actor.en=Math.max(0,(Number(actor.en)||0)-(actor.role==='gambler'&&actor.gamblerFailure>0?5:energyRate)*dt);
+    const soulMoveMultiplier=window.__shPrisonerMoveMultiplier?.(actor,{x:actor.sx,y:actor.sy})||1;
+    actor.sx=Math.max(20,Math.min(M.w-20,actor.sx+dx/Math.max(1,length)*max*dt*soulMoveMultiplier));
+    actor.sy=Math.max(20,Math.min(M.h-20,actor.sy+dy/Math.max(1,length)*max*dt*soulMoveMultiplier));
    }
+   }else{actor.en=Math.min(100,(Number(actor.en)||0)+5*dt);}
    if(d({x:actor.sx,y:actor.sy},actor)>actor.range||actor.en<=0)actor.soul=false;
   }else if(length>.08){
    actor.faceX=dx/length;actor.faceY=dy/length;
@@ -380,9 +383,9 @@ async function heartbeat(){
  }
 }
 async function startFromLobby({roomId,room,participants,localMember}){
- if(runtime.active&&runtime.roomId!==roomId)stop();
- survivorSlots().forEach(a=>{a._shMatchSlot=0;a._shMatchUserId=null;a._shMatchAIId=null;a.multiplayerName=null;if(actorOriginalIds.has(a))a.id=actorOriginalIds.get(a);});
  if(runtime.active&&runtime.roomId===roomId)return true;
+ if(runtime.active&&runtime.roomId!==roomId)stop();
+ survivorSlots().forEach(a=>{a._shMatchSlot=0;a._shMatchUserId=null;a._shMatchAIId=null;a.multiplayerName=null;a._shRuntimeAIIdentity=null;if(actorOriginalIds.has(a))a.id=actorOriginalIds.get(a);});
  runtime.client=await window.SoulHuntAICloud.getPlayerClient();
  const {data:{user},error}=await runtime.client.auth.getUser();
  if(error||!user)throw error||new Error('認証できませんでした');
@@ -390,6 +393,7 @@ async function startFromLobby({roomId,room,participants,localMember}){
  runtime.localMember=localMember;runtime.participants=participants;runtime.authorityId=room.host_id;
  runtime.isAuthority=runtime.authorityId===runtime.userId;
  runtime.seq=0;runtime.remoteInputs.clear();runtime.actions=[];runtime.latestSnapshot=null;
+ runtime.lastInputAt=0;runtime.lastStateAt=0;runtime.lastPersistAt=0;runtime.ending=false;runtime.connected=false;
  const hunter=participants.find(p=>p.team==='hunter');
  startLocalGame(hunter?.character_id,participants,localMember);
  const {data:session,error:startError}=await runtime.client.rpc('sh_match_start_game',{p_room:roomId});
@@ -416,7 +420,7 @@ function stop(){
  if(runtime.inputChannel&&runtime.client)runtime.client.removeChannel(runtime.inputChannel);
  for(const ch of runtime.inputChannels)if(runtime.client)runtime.client.removeChannel(ch);
  runtime.channel=null;runtime.inputChannel=null;runtime.inputChannels=[];runtime.roomId=null;runtime.latestSnapshot=null;
- survivorSlots().forEach(a=>{a._shMatchSlot=0;a._shMatchUserId=null;a._shMatchAIId=null;a.multiplayerName=null;if(actorOriginalIds.has(a))a.id=actorOriginalIds.get(a);});
+ survivorSlots().forEach(a=>{a._shMatchSlot=0;a._shMatchUserId=null;a._shMatchAIId=null;a.multiplayerName=null;a._shRuntimeAIIdentity=null;if(actorOriginalIds.has(a))a.id=actorOriginalIds.get(a);});
  document.body.classList.remove('sh-multiplayer-match','sh-multiplayer-authority');
 }
 document.addEventListener('click',e=>{if(e.target?.id==='sh-result-return'&&runtime.active)stop();});
