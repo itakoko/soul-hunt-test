@@ -2,7 +2,6 @@
 'use strict';
 if(window.SoulHuntMultiplayer)return;
 const now=()=>Date.now();
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const survivorSlots=()=>[S,ALLY2,ALLY3,ALLY4];
 const characterNames={
  itako:'イタコ',gambler:'ギャンブラー',doctor:'医師',mercenary:'傭兵',traveler:'旅人',helper:'助手',
@@ -64,6 +63,7 @@ function applySnapshot(snapshot){
   (snapshot.chairs||[]).forEach((v,i)=>{const ch=chairs[i];if(!ch)return;ch.progress=v.progress;ch.chairProgress=v.chairProgress;ch.used=v.used;ch.locked=v.locked;ch.occupant=v.occupantId?actors().find(a=>String(a.id)===String(v.occupantId))||null:null;});
  }
  if(Number.isFinite(Number(snapshot.time)))time=Number(snapshot.time);
+ if(typeof state!=='undefined'&&state!=='play')state='play';
 }
 function setParticipantActor(actor,p){
  actor._shMatchSlot=Number(p.slot)||0;
@@ -79,7 +79,7 @@ function setParticipantActor(actor,p){
     strengths:profile.strengths||[],weaknesses:profile.weaknesses||[]};
   actor.ai.personality=profile.personality||p.persona?.name||'マイペース';
   actor.ai.egoist=!!p.persona?.egoist;
-  actor.ai.mode=p.persona?.focus==='rescue'?'rescue':p.persona?.focus==='decode'?'decode':'decode';
+  actor.ai.mode=p.persona?.focus==='rescue'?'rescue':p.persona?.focus==='chase'?'chase':'decode';
  }else{
   actor.ai=actor.ai||{};
   actor.ai.profile={personality:p.display_name||'プレイヤー',traits:{teamwork:.6,efficiency:.6,skillUse:.6,caution:.5,routeSense:.5,rescueSense:.5,aggression:.5}};
@@ -136,6 +136,7 @@ function mapRemoteInputs(frameDt=.05){
   const dt=Math.max(0,Math.min(.08,Number(frameDt)||.05));
   const dx=Number(packet.x)||0,dy=Number(packet.y)||0;
   (packet.actions||[]).splice(0).forEach(action=>runRemoteAction(actor,action));
+  if(!packet||now()-(packet.receivedAt||0)>350)return;
   if(actor.down||actor.carried||actor.hitStun>0||actor.vaulting||actor.palletVaulting)return;
   const length=Math.hypot(dx,dy);
   if(actor.soul){
@@ -154,7 +155,7 @@ function mapRemoteInputs(frameDt=.05){
    if(actor.role==='mercenary'&&actor.adrenaline>0)speed*=1.18;
    if(actor.hitBoost>0)speed*=1.22;
    if(Number(actor.borrowedTimeUntil)>performance.now())speed*=1.5;
-   moveSmart(actor,dx,dy,speed,Math.min(.08,Math.max(0,packet.dt||dt)));
+   moveSmart(actor,dx,dy,speed,dt);
   }
   if(actor.decodeTarget&&!actor.soul&&!length&& !actor.down&&!actor.decodeTarget.done){
    const target=actor.decodeTarget;
@@ -216,10 +217,8 @@ function installAuthorityAI(){
  window.updateSecondSurvivorAI=function(dt,actor){
   if(runtime.active&&runtime.isAuthority&&actor&&actor._shMatchUserId){
    const packet=runtime.remoteInputs.get(actor._shMatchUserId);
-   if(!packet){actor.ai=actor.ai||{};actor.ai.decision=0;return;}
-   if(['rescue','heal'].includes(actor.ai?.mode)&&Number(actor.ai?._shRemoteCommandUntil)>now()){
-    original.call(this,dt,actor);
-    return;
+   if(packet&&['rescue','heal'].includes(actor.ai?.mode)&&Number(actor.ai?._shRemoteCommandUntil)>now()){
+    actor.ai.decision=Math.min(Number(actor.ai.decision)||0,0);
    }
    updateSurvivorSpecial(actor,dt,false);
    if(actor.hitStun>0)actor.hitStun=Math.max(0,actor.hitStun-dt);
