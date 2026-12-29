@@ -937,6 +937,8 @@ async function checkIdoraMatchIntegration() {
         v.y = Math.max(40, M.h - 120 - index * 45);
       });
       S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      // Keep the selected attack target stationary during the wind-up; this test isolates hit registration.
+      S.ai = S.ai || {}; S.ai.decision = 3;
       // Make the hit assertion deterministic: this test targets follower attack wiring,
       // not the separate last-cipher one-hit shield or Tide Turner damage buffering.
       S._shWellEarnedShieldUntil = 0; S._shWellEarnedShieldSpent = true;
