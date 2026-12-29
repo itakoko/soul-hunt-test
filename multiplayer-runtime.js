@@ -264,7 +264,7 @@ function runRemoteAction(actor,action){
   if(action==='interact'){
    const hurt=actors().filter(v=>v!==actor&&!v.down&&!v.carried&&!v.beingHealed&&v.hp===1)
     .sort((a,b)=>d(actor,a)-d(actor,b))[0];
-   if(hurt&&d(actor,hurt)<110){hurt.beingHealed=true;hurt.healBy='ai';hurt.healerId=actor.id;actor.ai.mode='heal';return;}
+   if(hurt&&d(actor,hurt)<110){actor.ai=actor.ai||{};actor.ai.mode='heal';actor.ai._shRemoteCommandUntil=now()+18000;window.soulHuntTeamState?.tryHeal?.(actor,hurt);return;}
    const board=boards.find(b=>b.down&&!b.broken&&d(actor,{x:b.x+b.w/2,y:b.y+b.h/2})<90);
    if(board&&window.dropSoulHuntPallet)window.dropSoulHuntPallet(board,actor);
    return;
@@ -272,7 +272,7 @@ function runRemoteAction(actor,action){
   if(action==='rescue'){actor.ai=actor.ai||{};actor.ai.mode='rescue';actor.ai._shRemoteCommandUntil=now()+18000;const target=window.soulHuntTeamState?.getRescueTarget?.(actor);if(target&&d(actor,target)<125&&window.soulHuntTeamState?.canStartRescue?.(actor,target)!==false)window.soulHuntTeamState?.tryRescue?.(actor);return;}
   if(action==='heal'){actor.ai=actor.ai||{};actor.ai.mode='heal';actor.ai._shRemoteCommandUntil=now()+18000;const target=window.soulHuntTeamState?.getHealTarget?.(actor);if(target?.target&&d(actor,target)<95)window.soulHuntTeamState?.tryHeal?.(actor,target.target);return;}
   if(action==='decode'){const target=cps.filter(v=>!v.done).sort((a,b)=>d(actor,a)-d(actor,b))[0];actor.decodeTarget=target&&d(actor,target)<90?target:null;return;}
-  if(action==='selfheal'){actor.selfHealing=true;return;}
+  if(action==='selfheal'){actor.selfHealing=true;actor._shRemoteSelfHealUntil=now()+7000;return;}
   if(action==='vault'){window.beginSoulHuntPalletVault?.(actor);return;}
   if(action==='board'){
    const b=boards.find(v=>!v.down&&!v.broken&&d(actor,{x:v.x+v.w/2,y:v.y+v.h/2})<90);
