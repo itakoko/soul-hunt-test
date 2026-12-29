@@ -1772,6 +1772,40 @@
   }
 
   installUI();
+  function serializeMatchState() {
+    if (!game.state) return null;
+    try {
+      return JSON.parse(JSON.stringify({
+        state: game.state, removalTask: game.removalTask, parasiteMode: game.parasiteMode,
+        wallAngle: game.wallAngle, wallPlacementActive: game.wallPlacementActive,
+        conveyBlockedUntil: game.conveyBlockedUntil, attack: game.attack
+      }));
+    } catch (error) {
+      root.__shIdoraSnapshotError = String(error && error.message || error);
+      return null;
+    }
+  }
+  function restoreMatchState(snapshot) {
+    if (!snapshot || !snapshot.state || snapshot.state.version !== 1 ||
+        !snapshot.state.body || !Array.isArray(snapshot.state.followers) ||
+        !Array.isArray(snapshot.state.walls)) return false;
+    try {
+      game.state = JSON.parse(JSON.stringify(snapshot.state));
+      game.removalTask = snapshot.removalTask ? JSON.parse(JSON.stringify(snapshot.removalTask)) : null;
+      game.parasiteMode = !!snapshot.parasiteMode;
+      game.wallAngle = Number(snapshot.wallAngle) || 0;
+      game.wallPlacementActive = !!snapshot.wallPlacementActive;
+      game.conveyBlockedUntil = Number(snapshot.conveyBlockedUntil) || 0;
+      game.attack = snapshot.attack ? JSON.parse(JSON.stringify(snapshot.attack)) : null;
+      syncHunterFromActor();
+      if (typeof refreshControls === 'function') refreshControls();
+      return true;
+    } catch (error) {
+      root.__shIdoraRestoreError = String(error && error.message || error);
+      return false;
+    }
+  }
+
   root.__SH_IDORA_INTEGRATION__ = {
     getState: () => game.state,
     start: () => root.startMatch('idora'),
@@ -1780,7 +1814,7 @@
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
     toggleSoul: () => { const a=actor(); return !!a && Idora.toggleSoul(game.state,a.id); },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v,game.state.elapsed,survivorId(v)); },
-    updateAISymbols,
+    updateAISymbols, serializeMatchState, restoreMatchState,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
     getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive('hunter')?.id || null, updateTicks:game.updateTicks,lastUpdateDt:game.lastUpdateDt,attackAdvanceTicks:game.attackAdvanceTicks,lastAttackAdvance:game.lastAttackAdvance,actor:actor()?{id:actor().id,kind:actor().kind,x:actor().x,y:actor().y,soulActive:actor().soulActive,soulX:actor().soulX,soulY:actor().soulY,hitStun:actor().hitStun,attackCooldown:actor().attackCooldown}:null,bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
