@@ -296,12 +296,6 @@ function installAuthorityAI(){
  const original=runtime.originalSurvivorAI;
  window.updateSecondSurvivorAI=function(dt,actor){
   if(runtime.active&&runtime.isAuthority&&actor&&actor._shMatchUserId){
-   const packet=runtime.remoteInputs.get(actor._shMatchUserId);
-   if(packet&&['rescue','heal'].includes(actor.ai?.mode)&&Number(actor.ai?._shRemoteCommandUntil)>now()){
-    original.call(this,dt,actor);
-    return;
-   }
-   updateSurvivorSpecial(actor,dt,false);
    return;
   }
   if(runtime.active&&!runtime.isAuthority)return;
