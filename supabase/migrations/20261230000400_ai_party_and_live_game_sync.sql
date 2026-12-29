@@ -70,7 +70,7 @@ create policy sh_match_results_member_read on public.sh_match_results
 grant select on public.sh_match_results to authenticated;
 
 create or replace function sh_private.sh_ai_choose_character(p_ai text,p_team text,p_used text[] default '{}'::text[])
-returns text language plpgsql stable security definer set search_path='' as $$
+returns text language plpgsql volatile security definer set search_path='' as $
 declare
   a public.soul_hunt_ai_accounts%rowtype;
   allowed text[];
@@ -84,6 +84,9 @@ declare
   rescue_sense numeric:=0.5;
   route_sense numeric:=0.5;
   skill_use numeric:=0.5;
+  caution numeric:=0.5;
+  adaptability numeric:=0.5;
+  prediction numeric:=0.5;
 begin
   select * into a from public.soul_hunt_ai_accounts where id=p_ai;
   if not found then raise exception 'AIアカウントが見つかりません'; end if;
@@ -94,6 +97,9 @@ begin
   rescue_sense:=coalesce(nullif(traits->>'rescueSense','')::numeric,.5);
   route_sense:=coalesce(nullif(traits->>'routeSense','')::numeric,.5);
   skill_use:=coalesce(nullif(traits->>'skillUse','')::numeric,.5);
+  caution:=coalesce(nullif(traits->>'caution','')::numeric,.5);
+  adaptability:=coalesce(nullif(traits->>'adaptability','')::numeric,.5);
+  prediction:=coalesce(nullif(traits->>'prediction','')::numeric,.5);
   if p_team='survivor' then
     allowed:=array['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'];
   elsif p_team='hunter' then
