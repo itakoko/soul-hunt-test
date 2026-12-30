@@ -56,7 +56,12 @@ function installAIHook(){
    const actions=remote.actions.splice(0,4);actions.forEach(action=>executeRemoteAction(a,action));
    if(remote.forceAI){remote.forceAI=false;return fn.apply(this,arguments);}
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
-   if(l>.04){moveSmart(a,dx,dy,116,dt);a.faceX=dx/l;a.faceY=dy/l;}
+   const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,threatDistance=Math.hypot(a.x-hp.x,a.y-hp.y);
+   const ctx={dt,speed:116,threatDistance,threat:threatDistance<360,strictStop:false,skip:false,skipMovement:false};
+   const rt=window.SoulHuntCharacterRuntime,character=String(a.role||'itako');
+   if(rt){rt.invokeFor('survivor',character,'aiTimers',a,ctx);rt.invokeFor('survivor',character,'aiMovement',a,ctx);}
+   if(l>.04&&!ctx.skip&&!ctx.skipMovement){const speed=Number(ctx.speed)||116;moveSmart(a,dx,dy,speed,dt);a.faceX=dx/l;a.faceY=dy/l;}
+   if(rt)rt.invokeFor('survivor',character,'aiMovementPost',a,ctx);
    return;
   }
   return fn.apply(this,arguments);
