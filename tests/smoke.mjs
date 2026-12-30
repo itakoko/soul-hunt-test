@@ -969,6 +969,16 @@ async function checkIdoraMatchIntegration() {
       const dx = S.x - actor.x, dy = S.y - actor.y;
       const length = Math.hypot(dx, dy) || 1;
       actor.dirX = dx / length; actor.dirY = dy / length;
+      // Hold the target at the exact in-range position through the attack wind-up.
+      // This keeps the test focused on follower hit resolution rather than survivor AI evasion.
+      const target = { x:S.x, y:S.y };
+      window.__shIdoraSmokeHoldTarget = true;
+      const holdTarget = () => {
+        if (!window.__shIdoraSmokeHoldTarget) return;
+        S.x = target.x; S.y = target.y;
+        requestAnimationFrame(holdTarget);
+      };
+      requestAnimationFrame(holdTarget);
     });
     await page.locator("#hAttack").click();
     // Wait for the game simulation to advance through the deliberate wind-up.
@@ -984,6 +994,7 @@ async function checkIdoraMatchIntegration() {
     if (attackStarted.phase !== 'recovery' || attackStarted.scopeId !== 'idora') {
       throw new Error("Idora attack button did not enter the Idora-owned attack state: " + JSON.stringify(attackStarted));
     }
+    await page.evaluate(() => { window.__shIdoraSmokeHoldTarget = false; });
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge,
