@@ -82,8 +82,7 @@ async function start(c){
   const ordered=c.members.filter(x=>x.team==='survivor').sort((a,b)=>a.slot-b.slot);
   for(let slot=1;slot<=4;slot++){const m=ordered.find(x=>x.slot===slot);const a=actorForSlot(slot);if(a&&m){a.role=m.character_id;a.id='s'+slot;}}
   if(c.team==='survivor'){S.role=c.mine.character_id;S.id='s'+c.mine.slot;}
-  if(config.isAuthority){window.__SH_MULTIPLAYER_REPLICA=false;for(const m of c.members)installInputChannel(m);}else{window.__SH_MULTIPLAYER_REPLICA=true;ownInputChannel=client.channel('sh-input-'+roomId+'-'+me,{config:{private:true}});ownInputChannel.subscribe();}
-  else window.__SH_MULTIPLAYER_REPLICA=true;
+  if(config.isAuthority){window.__SH_MULTIPLAYER_REPLICA=false;for(const m of c.members)installInputChannel(m);}else{window.__SH_MULTIPLAYER_REPLICA=true;if(c.team==='survivor'){ownInputChannel=client.channel('sh-input-'+roomId+'-'+me,{config:{private:true}});ownInputChannel.subscribe();}}
   channel=client.channel('sh-game-'+roomId,{config:{private:true}});
   channel.on('broadcast',{event:'state'},msg=>{if(!config?.isAuthority&&msg?.payload)applySnapshot(msg.payload);});
   await new Promise(resolve=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;resolve();}},2500);channel.subscribe(status=>{if(status==='SUBSCRIBED'&&!done){done=true;clearTimeout(t);resolve();}});});
