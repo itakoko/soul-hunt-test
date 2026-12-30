@@ -178,13 +178,14 @@ async function nextMatch(){
  panel.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='match'));
  $('shs-title').textContent='マルチモード';
  const root=$('shs-content');
- const q=await client.from('sh_match_members').select('room_id,team').eq('user_id',me).maybeSingle();
+ const fallbackTeam=typeof playerRole==='string'&&playerRole==='hunter'?'hunter':'survivor';
+ if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();
+ const q=await client.rpc('sh_match_current_member');
  if(q.error)throw q.error;
- if(q.data){
-  if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();
-  await call('sh_match_room_leave',{p_room:q.data.room_id});
-  await call('sh_match_queue_enter',{p_team:q.data.team});
- }
+ const current=Array.isArray(q.data)?q.data[0]||null:q.data||null;
+ const team=current?.team||fallbackTeam;
+ if(current?.room_id)await call('sh_match_room_leave',{p_room:current.room_id});
+ await call('sh_match_queue_enter',{p_team:team});
  await match(root);
 }
 window.SoulHuntSocial={open,close,refresh:render,nextMatch};
