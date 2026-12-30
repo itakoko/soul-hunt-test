@@ -41,7 +41,8 @@
    const machine=actor.decodeTarget||actor.ai?.decodeTarget||null;
    const progress=Number(machine?.p)||0;
    const down=!!actor.down;
-   const healing=!!actor.beingHealed||!!actor.healingTarget;
+   const healTarget=actor.healingTarget||(actor.beingHealed?actor:null);
+   const healing=!!healTarget;
    const rescue=mode==='rescue'||!!actor.ai?.rescueTarget;
    const x=Number(actor.x)||0,y=Number(actor.y)||0;
    const moved=old.x==null?0:Math.hypot(x-old.x,y-old.y);
@@ -56,7 +57,7 @@
    }
    if(role==='survivor'&&nearHunter&&mode==='flee'){
     m.chaseSeconds+=dt;
-    if(moved<Math.max(1,dt*10)){m.stuckEvents++;changed=true;}
+    const stuck=moved<Math.max(1,dt*10);if(stuck&&!old.stuck){m.stuckEvents++;changed=true;}old.stuck=stuck;
    }
    if(old.nearHunter&&!nearHunter&&old.mode==='flee'){push(m,'chase_escaped');changed=true;}
    if(old.nearHunter&&nearHunter&&down&&!old.down){m.chaseDowns++;push(m,'chase_down');changed=true;}
@@ -67,10 +68,12 @@
    }else if(old.mode==='decode'&&old.machineId&&!old.machineDone&&old.progress<99){
     m.decodeInterruptions++;push(m,'decode_interrupted');changed=true;
    }
+   const healTargetHP=healTarget?Number(healTarget.hp)||0:0;
    if(healing&&!old.healing){m.healsStarted++;push(m,'heal_started');changed=true;}
-   if(old.healing&&!healing){push(m,actor.hp>old.hp?'heal_completed':'heal_interrupted');if(actor.hp>old.hp)m.healsCompleted++;changed=true;}
-   const target=actor.ai?.rescueTarget||actor.ai?.decodeTarget||null;
-   snapshots.set(key,{at:now(),x,y,mode,rescue,rescueTarget:target||old.rescueTarget||null,nearHunter,down,healing,machineId:machine?.id||machine||null,progress,machineDone:!!machine?.done});
+   if(old.healing&&!healing){const completed=healTargetHP>old.healTargetHP||!!old.healTarget?.down===false;if(completed)m.healsCompleted++;push(m,completed?'heal_completed':'heal_interrupted');changed=true;}
+   const rescueTarget=root.soulHuntTeamState?.getRescueTarget?.(actor)||actor.ai?.rescueTarget||null;
+   const target=rescueTarget||actor.ai?.decodeTarget||null;
+   snapshots.set(key,{at:now(),x,y,mode,rescue,rescueTarget:rescueTarget||old.rescueTarget||null,nearHunter,down,healing,healTarget,healTargetHP,machineId:machine?.id||machine||null,progress,machineDone:!!machine?.done});
   }
   if(changed&&now()-lastSave>1200){lastSave=now();api()?.save?.();}
  }
