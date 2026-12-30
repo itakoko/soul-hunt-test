@@ -87,7 +87,7 @@ test('five-client state replication uses private per-survivor input and room sta
  assert.match(runtime,/remoteInputs/);
 });
 test('replica clients do not independently simulate authoritative game state',()=>{
- assert.match(ix.result.content,/__SH_MULTIPLAYER_REPLICA===true\)return/);
+ assert.match(html,/__SH_MULTIPLAYER_REPLICA===true\)return/);
  assert.match(runtime,/window\.__SH_MULTIPLAYER_REPLICA=true/);
 });
 test('multiplayer runtime persists the final match result and supports reconnect snapshots',()=>{
