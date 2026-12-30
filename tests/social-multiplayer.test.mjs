@@ -56,3 +56,16 @@ test('no caravan or spawn selection is part of multiplayer',()=>{
 test('match lobby subscribes to server updates and polls queue state',()=>{
  assert.match(js,/postgres_changes/);assert.match(js,/setInterval\(\(\)=>\{if\(panel\.style\.display==='block'&&activeTab==='match'\)/);
 });
+
+test('AI friends can be added to and removed from a party through guarded RPCs',()=>{
+ assert.match(js,/sh_party_ai_add/);
+ assert.match(js,/sh_party_ai_remove/);
+ assert.match(js,/sh_party_ai_members/);
+ assert.match(js,/sh_ai_friendships/);
+ assert.match(js,/AIフレンドをパーティに追加/);
+});
+test('AI match participants are included in both faction pick displays',()=>{
+ assert.match(js,/sh_match_ai_members/);
+ assert.match(js,/isAi:true/);
+ assert.match(js,/AI/);
+});
