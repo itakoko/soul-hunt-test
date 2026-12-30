@@ -89,7 +89,7 @@
    const m=getMem(account,role,char);
    const hunterId=typeof hunterVisual!=='undefined'?hunterVisual:(typeof HN!=='undefined'?HN.type:'unknown');
    const opponentId=role==='survivor'?hunterId:'survivor_team';
-   return {id:account.id,role,characterId:char,opponentId:String(opponentId).toLowerCase().replace(/[^a-z_]/g,'').slice(0,24)||'unknown',counters:{
+   return {id:account.id,role,characterId:char,opponentId:String(opponentId).toLowerCase().replace(/[^a-z_]/g,'').slice(0,24)||'unknown',recentEvents:m.recent.slice(-20).map(event=>({type:String(event.type||'unknown'),at:Number(event.at)||now()})),counters:{
     rescueAttempts:clamp(m.rescueAttempts),rescueSuccesses:clamp(m.rescueSuccesses),rescueAborts:clamp(m.rescueAborts),
     chaseSeconds:clamp(m.chaseSeconds,36000),chaseDowns:clamp(m.chaseDowns),
     decodeSeconds:clamp(m.decodeSeconds,36000),decodeInterruptions:clamp(m.decodeInterruptions),decodeCompleted:clamp(m.decodeCompleted),
