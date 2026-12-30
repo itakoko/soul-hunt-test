@@ -97,7 +97,7 @@ test('multiplayer runtime persists the final match result and supports reconnect
 });
 
 test('remote survivor skill, soul, rescue, healing and interaction commands are relayed to authority',()=>{
- for(const action of ['skill','soul','rescue','heal','selfheal','decode','board','vault'])assert.match(runtime,new RegExp("action==='\\"+action+"\\"'"));
+ for(const action of ['skill','soul','rescue','heal','selfheal','decode','board','vault'])assert.ok(runtime.includes("action==='"+action+"'"),action);
  assert.match(runtime,/installActionCapture/);
  assert.match(runtime,/pendingActions\.splice/);
  assert.match(runtime,/executeRemoteAction/);
