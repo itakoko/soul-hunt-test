@@ -112,3 +112,17 @@ test('match snapshots include shared chair, gate, carry and cipher state',()=>{
 test('each multiplayer client displays the result from its own faction perspective',()=>{
  assert.match(html,/playerWon:result\.winner==='draw'\?false:result\.winner===playerRole/);
 });
+
+test('multiplayer pick keeps human persona private and offers saved local builds',()=>{
+ assert.match(js,/localStorage\.getItem\('sh-personality-v2'\)/);
+ assert.match(js,/保存済みの人格から選択/);
+ assert.match(js,/人格：非公開/);
+ assert.match(js,/x\.user_id===me&&x\.persona/);
+});
+test('closing the multiplayer panel stops the click from reaching underlying controls',()=>{
+ assert.match(js,/stopImmediatePropagation/);
+ assert.match(js,/stopImmediatePropagation/);
+});
+test('the lobby never exposes the full saved human persona payload to other members',()=>{
+ assert.match(js,/x\.user_id===me&&x\.persona/);
+});
