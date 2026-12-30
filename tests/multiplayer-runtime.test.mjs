@@ -209,3 +209,8 @@ test('multiplayer snapshots are persisted at least twice per second',()=>{
 test('selected survivor visual is restored after startMatch initializes defaults',()=>{
  assert.match(source,/startMatch\(hunterVisual\);\s*survivorVisual=c\.team==='survivor'\?c\.mine\.character_id/);
 });
+
+test('remote character actions fall back to runtime handlers when the native UI button is unavailable',()=>{
+ assert.match(runtime,/if\(dispatched\)return/);
+ assert.match(runtime,/rt\.invokeFor\('survivor',id,'newSkill',S\)/);
+});
