@@ -65,3 +65,14 @@ test('multiplayer AI hunter runtime uses the server-selected character ID, never
   assert.match(indexHtml, /HN\.aiCharacterId\|\|HN\.type\|\|hunterVisual\|\|window\.__shAIHunterCharacter/);
   assert.match(indexHtml, /if\(!id\)\{window\.__SH_MULTIPLAYER_HUNTER_ID_ERROR/);
 });
+
+
+test('multiplayer hunter identity stays locked across snapshots and invalid IDs fall back to Ivy', () => {
+  assert.match(runtime, /let config=null,pendingActions=\[\],inputSession=null,inputSequence=0,selectedHunterId='ivy'/);
+  assert.match(runtime, /function enforceHunterIdentity\(\)/);
+  assert.match(runtime, /selectedHunterId=validHunterIds\.includes\(requestedHunterId\)\?requestedHunterId:'ivy'/);
+  assert.match(runtime, /if\(k!=='type'&&k!=='aiCharacterId'\)HN\[k\]=clone\(value\)/);
+  assert.match(runtime, /h\.type=enforceHunterIdentity\(\);h\.aiCharacterId=selectedHunterId/);
+  assert.match(runtime, /startMatch\(hunterId\);[\s\S]*?enforceHunterIdentity\(\)/);
+  assert.match(indexHtml, /const id=\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(selectedId\)\?selectedId:'ivy'/);
+});
