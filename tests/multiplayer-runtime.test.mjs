@@ -211,6 +211,6 @@ test('selected survivor visual is restored after startMatch initializes defaults
 });
 
 test('remote character actions fall back to runtime handlers when the native UI button is unavailable',()=>{
- assert.match(runtime,/if\(dispatched\)return/);
- assert.match(runtime,/rt\.invokeFor\('survivor',id,'newSkill',S\)/);
+ assert.match(source,/if\(dispatched\)return/);
+ assert.match(source,/rt\.invokeFor\('survivor',id,'newSkill',S\)/);
 });
