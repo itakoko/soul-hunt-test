@@ -142,3 +142,83 @@ drop trigger if exists soul_hunt_ai_character_learning on public.soul_hunt_ai_ac
 create trigger soul_hunt_ai_character_learning
 before update of stats, history, equipped on public.soul_hunt_ai_accounts
 for each row execute function private.track_ai_character_learning();
+
+-- Merge bounded, whitelisted tactical counters into each AI account's durable
+-- per-character memory. Values are counters, never executable strategy text.
+create or replace function public.apply_soul_hunt_ai_tactical_memory(
+  p_ai_accounts text[],
+  p_match_id text,
+  p_tactical jsonb
+) returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_item jsonb;
+  v_id text;
+  v_role text;
+  v_char text;
+  v_counters jsonb;
+  v_memory jsonb;
+  v_chars jsonb;
+  v_role_chars jsonb;
+  v_char_memory jsonb;
+  v_recent jsonb;
+  v_key text;
+  v_value integer;
+  v_processed integer := 0;
+begin
+  if p_ai_accounts is null or cardinality(p_ai_accounts) <> 4
+     or jsonb_typeof(p_tactical) is distinct from 'array'
+     or jsonb_array_length(p_tactical) <> 4 then
+    raise exception 'invalid tactical roster' using errcode='22023';
+  end if;
+  for v_item in select value from jsonb_array_elements(p_tactical)
+  loop
+    v_id := v_item->>'id';
+    v_role := v_item->>'role';
+    v_char := v_item->>'characterId';
+    v_counters := coalesce(v_item->'counters','{}'::jsonb);
+    if v_id is null or not (v_id=any(p_ai_accounts))
+       or v_role not in ('survivor','hunter')
+       or v_char !~ '^[a-z_]{2,24}$'
+       or jsonb_typeof(v_counters) is distinct from 'object' then
+      raise exception 'invalid tactical participant' using errcode='22023';
+    end if;
+    v_memory := '{}'::jsonb;
+    select coalesce(behavior_memory,'{}'::jsonb) into v_memory
+      from public.soul_hunt_ai_accounts where id=v_id for update;
+    if not found then raise exception 'unknown AI account' using errcode='22023'; end if;
+    v_chars := coalesce(v_memory->'characters','{}'::jsonb);
+    v_role_chars := coalesce(v_chars->v_role,'{}'::jsonb);
+    v_char_memory := coalesce(v_role_chars->v_char,'{}'::jsonb);
+    foreach v_key in array array[
+      'rescueAttempts','rescueSuccesses','rescueAborts','chaseSeconds','chaseDowns',
+      'decodeSeconds','decodeInterruptions','decodeCompleted','healsStarted',
+      'healsCompleted','stuckEvents','skillUses'
+    ] loop
+      if coalesce(v_counters->>v_key,'') ~ '^[0-9]{1,6}$' then
+        v_value := least(36000,(v_counters->>v_key)::integer);
+        v_char_memory := jsonb_set(v_char_memory,array[v_key],
+          to_jsonb(least(1000000,coalesce((v_char_memory->>v_key)::integer,0)+v_value)),true);
+      end if;
+    end loop;
+    v_recent := coalesce(v_char_memory->'recent_tactical_matches','[]'::jsonb)
+      || jsonb_build_array(jsonb_build_object('match_id',p_match_id,'at',now(),'counters',v_counters));
+    select coalesce(jsonb_agg(value order by ord),'[]'::jsonb) into v_recent
+      from (select value,ord from jsonb_array_elements(v_recent) with ordinality as r(value,ord)
+        order by ord desc limit 20) recent;
+    v_char_memory := jsonb_set(v_char_memory,'{recent_tactical_matches}',v_recent,true);
+    v_char_memory := jsonb_set(v_char_memory,'{tactical_updated_at}',to_jsonb(now()),true);
+    v_role_chars := jsonb_set(v_role_chars,array[v_char],v_char_memory,true);
+    v_chars := jsonb_set(v_chars,array[v_role],v_role_chars,true);
+    v_memory := jsonb_set(v_memory,'{characters}',v_chars,true);
+    update public.soul_hunt_ai_accounts set behavior_memory=v_memory where id=v_id;
+    v_processed := v_processed+1;
+  end loop;
+  return v_processed;
+end;
+$$;
+revoke all on function public.apply_soul_hunt_ai_tactical_memory(text[],text,jsonb) from public, anon, authenticated;
+grant execute on function public.apply_soul_hunt_ai_tactical_memory(text[],text,jsonb) to service_role;
