@@ -47,10 +47,11 @@
    const x=Number(actor.x)||0,y=Number(actor.y)||0;
    const moved=old.x==null?0:Math.hypot(x-old.x,y-old.y);
    const dt=old.at?Math.max(0,Math.min(2,(now()-old.at)/1000)):.4;
-   const nearHunter=role==='survivor'&&root.HN&&Math.hypot(x-(Number(root.HN.x)||0),y-(Number(root.HN.y)||0))<420;
+   const hunterActor=typeof HN!=='undefined'?HN:root.HN;
+   const nearHunter=role==='survivor'&&hunterActor&&Math.hypot(x-(Number(hunterActor.x)||0),y-(Number(hunterActor.y)||0))<420;
    if(rescue&&!old.rescue){m.rescueAttempts++;push(m,'rescue_attempt');changed=true;}
    if(old.rescue&&!rescue&&old.rescueTarget){
-    const stillChaired=typeof root.chairOf==='function'&&root.chairOf(old.rescueTarget);
+    const stillChaired=typeof chairOf==='function'?chairOf(old.rescueTarget):typeof root.chairOf==='function'&&root.chairOf(old.rescueTarget);
     if(!stillChaired){m.rescueSuccesses++;push(m,'rescue_success');}
     else{m.rescueAborts++;push(m,'rescue_aborted');}
     changed=true;
@@ -83,7 +84,8 @@
   reportFor(account,role){
    const char=role==='hunter'?(account.equipped?.hunterCharacter||'ivy'):(account.equipped?.survivorCharacter||'itako');
    const m=getMem(account,role,char);
-   const opponentId=role==='survivor'?(root.hunterVisual||root.HN?.type||'unknown'):'survivor_team';
+   const hunterId=typeof hunterVisual!=='undefined'?hunterVisual:(typeof HN!=='undefined'?HN.type:'unknown');
+   const opponentId=role==='survivor'?hunterId:'survivor_team';
    return {id:account.id,role,characterId:char,opponentId:String(opponentId).toLowerCase().replace(/[^a-z_]/g,'').slice(0,24)||'unknown',counters:{
     rescueAttempts:clamp(m.rescueAttempts),rescueSuccesses:clamp(m.rescueSuccesses),rescueAborts:clamp(m.rescueAborts),
     chaseSeconds:clamp(m.chaseSeconds,36000),chaseDowns:clamp(m.chaseDowns),
