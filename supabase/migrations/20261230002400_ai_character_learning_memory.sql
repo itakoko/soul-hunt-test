@@ -243,7 +243,7 @@ declare
   v_tactical jsonb;
 begin
   select coalesce(jsonb_agg(jsonb_build_object(
-    'id',p->>'id','role',p->>'role','characterId',p->>'characterId',
+    'id',p->>'id','role',p->>'role','characterId',p->>'characterId','opponentId',p->>'opponentId',
     'counters',coalesce(p->'tactical'->'counters','{}'::jsonb)
   )),'[]'::jsonb)
   into v_tactical
