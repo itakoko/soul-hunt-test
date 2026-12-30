@@ -194,4 +194,6 @@ test('Knight multiplayer actions invoke actor-aware sword and special skill meth
  assert.match(knightSource,/function swipeFor\(v,dir\)/);
  assert.match(source,/knight-direction:/);
  assert.match(source,/useExtraFor\?\.\(actor/);
+ assert.match(source,/document\.addEventListener\('pointerup'/);
+ assert.match(knightSource,/__shKnightGuideMoved/);
 });
