@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const js=fs.readFileSync(new URL('../social-multiplayer.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
+const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
 test('social client is loaded on the test game and home buttons are wired',()=>{
@@ -68,4 +69,29 @@ test('AI match participants are included in both faction pick displays',()=>{
  assert.match(js,/sh_match_ai_members/);
  assert.match(js,/isAi:true/);
  assert.match(js,/AI/);
+});
+
+test('multiplayer game start is connected to the authoritative session RPC',()=>{
+ assert.match(js,/SoulHuntMultiplayerRuntime\.start/);
+ assert.match(js,/sh_match_start_game/);
+ assert.match(runtime,/sh_match_start_game/);
+ assert.match(runtime,/sh_match_game_ping/);
+});
+test('five-client state replication uses private per-survivor input and room state channels',()=>{
+ assert.match(runtime,/sh-input-/);
+ assert.match(runtime,/sh-game-/);
+ assert.match(runtime,/event:'input'/);
+ assert.match(runtime,/event:'state'/);
+ assert.match(runtime,/sh_match_store_game_state/);
+ assert.match(runtime,/applySnapshot/);
+ assert.match(runtime,/remoteInputs/);
+});
+test('replica clients do not independently simulate authoritative game state',()=>{
+ assert.match(ix.result.content,/__SH_MULTIPLAYER_REPLICA===true\)return/);
+ assert.match(runtime,/window\.__SH_MULTIPLAYER_REPLICA=true/);
+});
+test('multiplayer runtime persists the final match result and supports reconnect snapshots',()=>{
+ assert.match(runtime,/sh_match_finish_game/);
+ assert.match(runtime,/game_state/);
+ assert.match(runtime,/authority_user_id/);
 });
