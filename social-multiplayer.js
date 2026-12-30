@@ -65,17 +65,27 @@ async function party(root){
  root.querySelectorAll('[data-join]').forEach(b=>b.onclick=async()=>{try{await call('sh_party_respond',{invite_id:b.dataset.join,accept:true});await party(root);}catch(e){notify(e.message);}});
  root.querySelectorAll('[data-reject]').forEach(b=>b.onclick=async()=>{try{await call('sh_party_respond',{invite_id:b.dataset.reject,accept:false});await party(root);}catch(e){notify(e.message);}});return;
  }
- const [partyInfo,members,friendRows]=await Promise.all([client.from('sh_parties').select('id,leader_id,status').eq('id',mine.data.party_id).single(),client.from('sh_party_members').select('user_id,ready,joined_at').eq('party_id',mine.data.party_id).order('joined_at'),client.from('sh_friendships').select('requester_id,addressee_id').eq('status','accepted')]);
- if(partyInfo.error)throw partyInfo.error;if(members.error)throw members.error;
+ const [partyInfo,members,friendRows,partyAiQ,aiFriendQ]=await Promise.all([client.from('sh_parties').select('id,leader_id,status').eq('id',mine.data.party_id).single(),client.from('sh_party_members').select('user_id,ready,joined_at').eq('party_id',mine.data.party_id).order('joined_at'),client.from('sh_friendships').select('requester_id,addressee_id').eq('status','accepted'),client.from('sh_party_ai_members').select('ai_account_id,joined_at').eq('party_id',mine.data.party_id).order('joined_at'),client.from('sh_ai_friendships').select('ai_account_id').eq('user_id',me)]);
+ if(partyInfo.error)throw partyInfo.error;if(members.error)throw members.error;if(partyAiQ.error)throw partyAiQ.error;if(aiFriendQ.error)throw aiFriendQ.error;
  const ids=members.data.map(x=>x.user_id);const profiles=await client.from('sh_profiles').select('user_id,display_name').in('user_id',ids);
  const names=new Map((profiles.data||[]).map(x=>[x.user_id,x.display_name]));
+ const aiIds=partyAiQ.data.map(x=>x.ai_account_id);
+ const aiRows=aiIds.length?(await client.from('soul_hunt_ai_accounts').select('id,name,personality,main_role').in('id',aiIds)).data||[]:[];
+ const aiNames=new Map(aiRows.map(x=>[x.id,x]));
+ const myAiIds=aiFriendQ.data.map(x=>x.ai_account_id).filter(id=>!aiIds.includes(id));
+ const aiFriends=myAiIds.length?(await client.from('soul_hunt_ai_accounts').select('id,name,personality,main_role').in('id',myAiIds)).data||[]:[];
  const isLeader=partyInfo.data.leader_id===me;
  const friendIds=[...new Set(friendRows.data.map(x=>x.requester_id===me?x.addressee_id:x.requester_id))].filter(id=>!ids.includes(id));
  const friendProfiles=friendIds.length?(await client.from('sh_profiles').select('user_id,display_name').in('user_id',friendIds)).data||[]:[];
- root.innerHTML='<section class="shs-card"><h3>パーティ '+esc(mine.data.party_id.slice(0,8))+'</h3><p>最大4人 ・ '+(isLeader?'あなたがリーダーです':'リーダー：'+esc(names.get(partyInfo.data.leader_id)||partyInfo.data.leader_id.slice(0,8)))+'</p><div class="shs-slots">'+members.data.map((m,i)=>'<div class="shs-slot '+(m.ready?'ready':'')+'"><strong>PLAYER '+(i+1)+'</strong><b>'+esc(names.get(m.user_id)||m.user_id.slice(0,8))+'</b><small>'+(m.ready?'準備完了':'準備中')+'</small></div>').join('')+Array.from({length:4-members.data.length},(_,i)=>'<div class="shs-slot"><strong>PLAYER '+(members.data.length+i+1)+'</strong><b>空き</b></div>').join('')+'</div><div class="shs-actions"><button id="shs-ready">'+(mine.data.ready?'準備解除':'準備完了')+'</button><button class="shs-muted" id="shs-leave">パーティを退出</button></div></section>'+(isLeader?'<section class="shs-card"><h3>フレンドを招待</h3><select class="shs-select" id="shs-invite-target"><option value="">フレンドを選択</option>'+friendProfiles.map(x=>'<option value="'+x.user_id+'">'+esc(x.display_name)+'</option>').join('')+'</select><button id="shs-invite">招待を送る</button></section>':'');
+ const total=members.data.length+partyAiQ.data.length;
+ const humanSlots=members.data.map((m,i)=>'<div class="shs-slot '+(m.ready?'ready':'')+'"><strong>PLAYER '+(i+1)+'</strong><b>'+esc(names.get(m.user_id)||m.user_id.slice(0,8))+'</b><small>'+(m.ready?'準備完了':'準備中')+'</small></div>').join('');
+ const aiSlots=partyAiQ.data.map((m,i)=>'<div class="shs-slot ready"><strong>AI FRIEND</strong><b>'+esc(aiNames.get(m.ai_account_id)?.name||m.ai_account_id)+'</b><small>性格：'+esc(aiNames.get(m.ai_account_id)?.personality||'マイペース')+'</small>'+(isLeader?'<button class="shs-muted" data-party-ai-remove="'+esc(m.ai_account_id)+'">AIを外す</button>':'')+'</div>').join('');
+ root.innerHTML='<section class="shs-card"><h3>パーティ '+esc(mine.data.party_id.slice(0,8))+'</h3><p>最大4人（プレイヤー・AI合計） ・ '+(isLeader?'あなたがリーダーです':'リーダー：'+esc(names.get(partyInfo.data.leader_id)||partyInfo.data.leader_id.slice(0,8)))+'</p><div class="shs-slots">'+humanSlots+aiSlots+Array.from({length:Math.max(0,4-total)},(_,i)=>'<div class="shs-slot"><strong>PLAYER '+(total+i+1)+'</strong><b>空き</b></div>').join('')+'</div><div class="shs-actions"><button id="shs-ready">'+(mine.data.ready?'準備解除':'準備完了')+'</button><button class="shs-muted" id="shs-leave">パーティを退出</button></div></section>'+(isLeader?'<section class="shs-card"><h3>フレンドを招待</h3><select class="shs-select" id="shs-invite-target"><option value="">フレンドを選択</option>'+friendProfiles.map(x=>'<option value="'+x.user_id+'">'+esc(x.display_name)+'</option>').join('')+'</select><button id="shs-invite">招待を送る</button><h3>AIフレンドをパーティに追加</h3><select class="shs-select" id="shs-party-ai"><option value="">AIフレンドを選択</option>'+aiFriends.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' / '+esc(x.personality||'マイペース')+'</option>').join('')+'</select><button id="shs-party-ai-add" '+(total>=4?'disabled':'')+'>AIフレンドを追加</button></section>':'');
  $('shs-ready').onclick=async()=>{try{await call('sh_party_ready',{is_ready:!mine.data.ready});await party(root);}catch(e){notify(e.message);}};
  $('shs-leave').onclick=async()=>{try{await call('sh_party_leave');await party(root);}catch(e){notify(e.message);}};
  if(isLeader&&$('shs-invite'))$('shs-invite').onclick=async()=>{try{await call('sh_party_invite',{target:$('shs-invite-target').value});notify('招待を送信しました');}catch(e){notify(e.message);}};
+ if(isLeader&&$('shs-party-ai-add'))$('shs-party-ai-add').onclick=async()=>{try{const id=$('shs-party-ai').value;if(!id)throw new Error('AIフレンドを選択してください');await call('sh_party_ai_add',{p_ai:id});notify('AIフレンドを追加しました');await party(root);}catch(e){notify(e.message||'AIを追加できませんでした');}};
+ root.querySelectorAll('[data-party-ai-remove]').forEach(b=>b.onclick=async()=>{try{await call('sh_party_ai_remove',{p_ai:b.dataset.partyAiRemove});await party(root);}catch(e){notify(e.message);}});
 }
 async function match(root){
  const memberQ=await client.from('sh_match_members').select('room_id,user_id,team,slot,character_id,outfit_id,persona,ready').eq('user_id',me).maybeSingle();
@@ -95,16 +105,17 @@ async function match(root){
   $('shs-queue-survivor').onclick=()=>enter('survivor');$('shs-queue-hunter').onclick=()=>enter('hunter');return;
  }
  room=memberQ.data.room_id;
- const [roomQ,membersQ]=await Promise.all([
+ const [roomQ,membersQ,aiMembersQ]=await Promise.all([
   client.from('sh_match_rooms').select('id,status,revision,snapshot,created_at,updated_at').eq('id',room).single(),
-  client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',room).order('team').order('slot')
+  client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',room).order('team').order('slot'),
+  client.from('sh_match_ai_members').select('ai_account_id,team,slot,character_id,persona,ready').eq('room_id',room).order('team').order('slot')
  ]);
- if(roomQ.error)throw roomQ.error;if(membersQ.error)throw membersQ.error;
+ if(roomQ.error)throw roomQ.error;if(membersQ.error)throw membersQ.error;if(aiMembersQ.error)throw aiMembersQ.error;
  const mine=membersQ.data.find(x=>x.user_id===me);if(!mine)throw new Error('試合参加情報が見つかりません');
  const survivorNames=new Map(survivors),hunterNames=new Map(hunters);
  const label=x=>(x.team==='hunter'?hunterNames:survivorNames).get(x.character_id)||x.character_id||'未選択';
  const personaText=x=>{const p=x.persona||{};if(Array.isArray(p)){return p.map(v=>typeof v==='string'?v:(v.name||v.label||v.id||'')).filter(Boolean).join(' ・ ');}if(typeof p==='object')return Object.entries(p).filter(([k,v])=>v!==null&&v!==false&&v!=='').map(([k,v])=>typeof v==='string'?v:(v.name||v.label||k)).join(' ・ ')||'人格未設定';return '人格未設定';};
- const cards=team=>membersQ.data.filter(x=>x.team===team).sort((a,b)=>a.slot-b.slot).map(x=>'<div class="shs-slot '+(x.ready?'ready':'')+'"><small class="shs-persona">'+esc(personaText(x))+'</small><div class="shs-portrait">'+esc(label(x))+'</div><strong>'+(team==='hunter'?'ハンター':'サバイバー '+x.slot)+'</strong><small>'+(x.ready?'選択確定':'選択中')+'</small></div>').join('');
+ const cards=team=>membersQ.data.filter(x=>x.team===team).map(x=>({...x,isAi:false})).concat(aiMembersQ.data.filter(x=>x.team===team).map(x=>({...x,isAi:true}))).sort((a,b)=>a.slot-b.slot).map(x=>'<div class="shs-slot '+(x.ready?'ready':'')+'"><small class="shs-persona">'+esc(personaText(x))+'</small><div class="shs-portrait">'+esc(label(x))+'</div><strong>'+(team==='hunter'?'ハンター':'サバイバー '+x.slot)+(x.isAi?' / AI':'')+'</strong><small>'+(x.ready?'選択確定':'選択中')+'</small></div>').join('');
  const isPicking=roomQ.data.status==='picking';
  const snapshot=roomQ.data.snapshot||{};
  const deadline=mine.team==='hunter'?snapshot.hunter_pick_deadline:snapshot.survivor_pick_deadline;
