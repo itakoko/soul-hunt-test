@@ -112,6 +112,14 @@ async function match(root){
  ]);
  if(roomQ.error)throw roomQ.error;if(membersQ.error)throw membersQ.error;if(aiMembersQ.error)throw aiMembersQ.error;
  const mine=membersQ.data.find(x=>x.user_id===me);if(!mine)throw new Error('試合参加情報が見つかりません');
+ if(roomQ.data.status==='loading'||roomQ.data.status==='playing'){
+  const allMembers=membersQ.data.map(x=>({...x,isAi:false})).concat(aiMembersQ.data.map(x=>({...x,isAi:true,user_id:null})));
+  const hunter=allMembers.find(x=>x.team==='hunter');
+  if(!hunter)throw new Error('ハンター参加者が見つかりません');
+  if(window.SoulHuntMultiplayerRuntime){
+   await window.SoulHuntMultiplayerRuntime.start({client,me,roomId:room,team:mine.team,slot:mine.slot,mine,members:allMembers,hunter});
+  }else throw new Error('マルチ同期モジュールが読み込まれていません');
+ }
  const survivorNames=new Map(survivors),hunterNames=new Map(hunters);
  const label=x=>(x.team==='hunter'?hunterNames:survivorNames).get(x.character_id)||x.character_id||'未選択';
  const personaText=x=>{const p=x.persona||{};if(Array.isArray(p)){return p.map(v=>typeof v==='string'?v:(v.name||v.label||v.id||'')).filter(Boolean).join(' ・ ');}if(typeof p==='object')return Object.entries(p).filter(([k,v])=>v!==null&&v!==false&&v!=='').map(([k,v])=>typeof v==='string'?v:(v.name||v.label||k)).join(' ・ ')||'人格未設定';return '人格未設定';};
@@ -126,7 +134,7 @@ async function match(root){
   if(remaining===0)call('sh_match_pick_timeout',{p_room:room}).then(()=>match(root)).catch(e=>notify(e.message));
   const save=async readyState=>{let persona={};try{persona=JSON.parse($('shs-persona').value||'{}');}catch{persona={build:$('shs-persona').value};}await call('sh_match_pick',{p_room:room,p_character:$('shs-pick').value,p_outfit:null,p_persona:persona,p_ready:readyState});await match(root);};
   $('shs-pick-ready').onclick=()=>save(true).catch(e=>notify(e.message));$('shs-pick-edit').onclick=()=>save(false).catch(e=>notify(e.message));
-  $('shs-leave-room').onclick=async()=>{try{await call('sh_match_room_leave',{p_room:room});await match(root);}catch(e){notify(e.message);}};
+  $('shs-leave-room').onclick=async()=>{try{if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();await call('sh_match_room_leave',{p_room:room});await match(root);}catch(e){notify(e.message);}};
  }
  if(channel)client.removeChannel(channel);
  channel=client.channel('sh-match-'+room).on('postgres_changes',{event:'*',schema:'public',table:'sh_match_members',filter:'room_id=eq.'+room},()=>match(root)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'sh_match_rooms',filter:'id=eq.'+room},()=>match(root)).subscribe();
