@@ -5175,7 +5175,9 @@ window.soulHuntTeamState={
  tryHeal(v,target){if(state!=='play'||!v||!v.ai||!target||d(v,target)>=88||v.down||v.carried||v._hitFleeTimer>0||(target.hp<=0&&!target.down)||target.escaped||target.carried||chairOf(target)||target.selfHealing||target.beingHealed)return false;if(!(target.down||target.hp===1))return false;target.beingHealed=true;target.healBy='ai';target.healerId=v.id;target.healProgress=Number(target.healProgress)||0;target._healProgressHp=target.hp;v.healingTarget=target;v.healAnchorX=v.x;v.healAnchorY=v.y;return true;},
  getDownTarget(v){const q=near(v,all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing));return q?{x:q.x,y:q.y,target:q}:null;},
  rescueCarriedByTackle(actor){if(state!=='play'||!carried||!actor)return false;const v=carried;carried=null;v.carried=false;v.down=false;v.hp=1;v.selfHealing=true;v.beingHealed=false;v.healProgress=0;v.hitInvuln=Math.max(Number(v.hitInvuln)||0,.45);actor.shRescueDecode=Math.min(2,(Number(actor.shRescueDecode)||0)+1);say('タックル成功！運搬中の味方を救出しました。');return true;},
- rescueCarriedByKnight(actor){if(state!=='play'||!carried||!actor)return false;const v=carried;carried=null;v.carried=false;v.down=false;v.hp=1;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.downSince=0;v.hitInvuln=Math.max(Number(v.hitInvuln)||0,1.5);v.shKnightRescueSpeedUntil=performance.now()+1500;say('騎士の救出の刃！担がれた仲間を救出しました。');return true;}
+ rescueCarriedByKnight(actor){if(state!=='play'||!carried||!actor)return false;const v=carried;carried=null;v.carried=false;v.down=false;v.hp=1;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.downSince=0;v.hitInvuln=Math.max(Number(v.hitInvuln)||0,1.5);v.shKnightRescueSpeedUntil=performance.now()+1500;say('騎士の救出の刃！担がれた仲間を救出しました。');return true;},
+ getMultiplayerState(){return{chairs:chairs.map(ch=>({id:ch.id,occupantId:ch.occupant?survivorId(ch.occupant):null})),gates:gates.map(g=>({id:g.id,p:g.p,open:!!g.open})),carriedId:carried?survivorId(carried):null,gateWork:!!gateWork};},
+ applyMultiplayerState(data){if(!data||typeof data!=='object')return false;const roster=all();if(Array.isArray(data.chairs))data.chairs.forEach(v=>{const ch=chairs.find(q=>q.id===v.id);if(ch)ch.occupant=v.occupantId?roster.find(a=>String(a.id)===String(v.occupantId))||null:null;});if(Array.isArray(data.gates))data.gates.forEach(v=>{const g=gates.find(q=>q.id===v.id);if(g){g.p=Math.max(0,Math.min(16,Number(v.p)||0));g.open=!!v.open;}});carried=data.carriedId?roster.find(a=>String(a.id)===String(data.carriedId))||null:null;gateWork=!!data.gateWork;return true;}
 };
 })();
 </script>
@@ -6379,6 +6381,7 @@ function showResult(r){
  ].map(([k,v])=>'<div style="background:#ffffff10;border:1px solid #ffffff20;border-radius:10px;padding:10px"><div style="font-size:10px;color:#aab8cc">'+k+'</div><b style="font-size:17px">'+v+'</b></div>').join('');
  p.style.display='flex';
 }
+window.addEventListener('sh-multiplayer-result',event=>{const result=event.detail;if(!result)return;window.__shMatchResult=result;state=result.winner==='draw'?'draw':(result.playerWon?'win':'lose');shownForMatch=false;showResult(result);});
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  const out=oldUpdate.apply(this,arguments);
