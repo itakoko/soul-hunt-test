@@ -173,7 +173,7 @@ async function match(root){
  if(channel)client.removeChannel(channel);
  channel=client.channel('sh-match-'+room).on('postgres_changes',{event:'*',schema:'public',table:'sh_match_members',filter:'room_id=eq.'+room},()=>refreshMatchSafely(root)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'sh_match_rooms',filter:'id=eq.'+room},()=>refreshMatchSafely(root)).subscribe();
  if(refreshTimer)clearInterval(refreshTimer);
- refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
+ refreshTimer=setInterval(()=>{refreshMatchSafely(root);},10000);
 }
 panel.querySelector('#shs-close').onclick=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();close();};panel.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.addEventListener('click',e=>{const b=e.target.closest('#sh-menu-match');if(b){e.preventDefault();open('match');} });
