@@ -8,7 +8,7 @@ let client=null,roomId=null,authorityId=null,me=null,channel=null,ownInputChanne
 let config=null,pendingActions=[];
 const clone=(v,depth=0)=>{if(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean')return v;if(depth>3)return null;if(Array.isArray(v))return v.slice(0,120).map(x=>clone(x,depth+1));if(typeof v==='object'){const o={};for(const [k,x] of Object.entries(v)){if(['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k))continue;if(typeof x!=='function')o[k]=clone(x,depth+1);}return o;}return null;};
 const actorForSlot=slot=>{if(config?.team==='hunter')return actors()[slot-1];if(slot===config?.slot)return S;const others=actors().slice(1);const slots=[1,2,3,4].filter(x=>x!==config?.slot);return others[slots.indexOf(slot)]||null;};
-const slotForActor=a=>{if(a===S&&config?.team==='survivor')return config.slot;return actors().indexOf(a)+1;};
+const slotForActor=a=>{if(config?.team==='survivor'){if(a===S)return config.slot;const slots=[1,2,3,4].filter(x=>x!==config.slot);return slots[actors().slice(1).indexOf(a)]||0;}return actors().indexOf(a)+1;};
 function personaBuild(value){
  if(!value||typeof value!=='object')return null;
  if(value.points&&typeof value.points==='object')return clone(value);
@@ -32,6 +32,7 @@ function applySnapshot(s){
  if(Array.isArray(s.boards)&&Array.isArray(boards))s.boards.forEach((v,i)=>{const q=boards[i];if(q){q.down=!!v.down;q.broken=!!v.broken;q.falling=!!v.falling;q.fallElapsed=Number(v.fallElapsed)||0;if(v.fallSpeed!==undefined)q._shFallSpeed=v.fallSpeed;}});
  if(s.team)window.soulHuntTeamState?.applyMultiplayerState?.(s.team);
  if(Number.isFinite(s.time))time=s.time;if(Number.isFinite(s.presence))presence=s.presence;
+ if(Number.isFinite(s.sequence))sequence=Math.max(sequence,s.sequence);
  if(s.phase&&['win','lose','draw'].includes(s.phase))state=s.phase;
  if(s.result){window.__shMatchResult=s.result;window.dispatchEvent(new CustomEvent('sh-multiplayer-result',{detail:s.result}));}
  lastSnapshotAt=Date.now();return true;
@@ -96,7 +97,12 @@ async function ping(){
   const {data,error}=await client.rpc('sh_match_game_ping',{p_room:roomId});if(error)throw error;
   if(!data)return;
   const next=data.authority_user_id;
-  if(next&&next!==authorityId){authorityId=next;config.isAuthority=next===me;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;if(data.game_state&&data.game_state.protocol===1)applySnapshot(data.game_state);if(config.isAuthority){for(const m of config.members)installInputChannel(m);}}
+  if(next&&next!==authorityId){
+   authorityId=next;config.isAuthority=next===me;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;
+   if(data.game_state&&data.game_state.protocol===1)applySnapshot(data.game_state);
+   if(config.isAuthority){for(const m of config.members)installInputChannel(m);if(!snapshotTimer)snapshotTimer=setInterval(publishSnapshot,100);installAIHook();}
+   else{if(snapshotTimer){clearInterval(snapshotTimer);snapshotTimer=null;}for(const ch of inputChannels)client.removeChannel(ch);inputChannels=[];}
+  }
   if(data.game_state&&Number(data.sequence)>sequence)applySnapshot(data.game_state);
  }catch(e){window.__SH_MULTIPLAYER_LAST_ERROR=String(e?.message||e);}
 }
