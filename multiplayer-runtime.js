@@ -40,15 +40,16 @@ function applySnapshot(s){
 function replaceObject(target,source){for(const k of Object.keys(target))if(!Object.prototype.hasOwnProperty.call(source,k))delete target[k];Object.assign(target,source);}
 function withRemoteSurvivor(actor,callback){
  if(!actor||typeof callback!=='function')return false;
- const team=window.soulHuntTeamState;
- if(actor!==S&&typeof team?.getChairProgress==='function'){const ownChair=team.getChairProgress(S),remoteChair=team.getChairProgress(actor);if((ownChair!==null&&ownChair!==undefined)||(remoteChair!==null&&remoteChair!==undefined))return false;}
- const oldRole=playerRole,oldVisual=survivorVisual,savedS=Object.assign({},S),savedActor=actor===S?null:Object.assign({},actor);
+ const team=window.soulHuntTeamState,oldRole=playerRole,oldVisual=survivorVisual;
+ const savedS=Object.assign({},S),savedActor=actor===S?null:Object.assign({},actor);
+ const worldBefore=team?.getMultiplayerState?.()||null;
  try{
-  if(actor!==S){replaceObject(S,savedActor);replaceObject(actor,savedS);}
+  if(actor!==S){replaceObject(S,savedActor);replaceObject(actor,savedS);if(worldBefore)team.applyMultiplayerState(worldBefore);}
   playerRole='survivor';survivorVisual=String(actor.role||'itako');
   return callback();
  }finally{
-  if(actor!==S){const changed=Object.assign({},S);replaceObject(actor,changed);replaceObject(S,savedS);}
+  const worldAfter=team?.getMultiplayerState?.()||worldBefore;
+  if(actor!==S){const changed=Object.assign({},S);replaceObject(actor,changed);replaceObject(S,savedS);if(worldAfter)team.applyMultiplayerState(worldAfter);}
   playerRole=oldRole;survivorVisual=oldVisual;
  }
 }
