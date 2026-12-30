@@ -102,6 +102,7 @@ async function ping(){
    if(data.game_state&&data.game_state.protocol===1)applySnapshot(data.game_state);
    if(config.isAuthority){for(const m of config.members)installInputChannel(m);if(!snapshotTimer)snapshotTimer=setInterval(publishSnapshot,100);installAIHook();}
    else{if(snapshotTimer){clearInterval(snapshotTimer);snapshotTimer=null;}for(const ch of inputChannels)client.removeChannel(ch);inputChannels=[];}
+   window.__SH_MULTIPLAYER_STATUS={roomId,authorityId,isAuthority:config.isAuthority,protocol:1};
   }
   if(data.game_state&&Number(data.sequence)>sequence)applySnapshot(data.game_state);
  }catch(e){window.__SH_MULTIPLAYER_LAST_ERROR=String(e?.message||e);}
