@@ -117,7 +117,7 @@ test('five participants exchange survivor movement and skill intent through the 
   assert.equal(prevented, true);
   await survivor2.run(50);
   host.updateSecondSurvivorAI(0.016, host.ALLY2);
-  assert.ok(host.invoked.some(x => x.control === 'aiSkill' && x.actor === host.ALLY2), 'authority should execute the remote character skill intent');
+  assert.ok(host.invoked.some(x => x.control === 'newSkill' && x.actor === host.ALLY2), 'authority should execute the remote character skill intent');
 });
 
 test('authority snapshots restore all four survivors, ciphers, chair state and match results', async () => {
