@@ -142,3 +142,24 @@ test('faction selection buttons have separated responsive layout and usable touc
  assert.match(js,/grid-template-columns:1fr/);
  assert.match(js,/min-height:58px/);
 });
+
+test('only hunter identity and persona are hidden; survivor picks remain visible',()=>{
+ assert.match(js,/const secretHunter=x\.team==='hunter'&&\(x\.isAi\|\|x\.user_id!==me\)/);
+ assert.match(js,/ハンター（非公開）/);
+ assert.match(js,/cards\('survivor'\)\+cards\('hunter'\)/);
+});
+test('character and persona changes persist immediately before readiness confirmation',()=>{
+ assert.match(js,/persistPick=async\(\)=>/);
+ assert.match(js,/p_ready:false/);
+ assert.match(js,/pendingPick\[room\]/);
+ assert.match(js,/Date\.now\(\)>pickInteractionUntil/);
+});
+test('the accidental helper placeholder is not offered as a playable survivor',()=>{
+ assert.doesNotMatch(js,/\['helper','助手'\]/);
+ assert.match(js,/x\.character_id==='helper'\?'未選択'/);
+});
+test('multiplayer lobby header, close button and navigation cannot be positioned over content by global styles',()=>{
+ assert.match(js,/header\{position:relative!important/);
+ assert.match(js,/nav\{position:static!important/);
+ assert.match(js,/button\{position:static!important/);
+});
