@@ -6346,7 +6346,7 @@ function ensurePanel(){
  resultPanel.innerHTML='<div style="width:min(440px,94vw);max-height:88dvh;overflow:auto;background:linear-gradient(145deg,#1a2334,#0b101b);border:1px solid #ffffff44;border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 18px 70px #000b"><div id="sh-result-kicker" style="font-size:12px;color:#a9b8d0;letter-spacing:.12em">MATCH RESULT</div><h1 id="sh-result-title" style="font-size:28px;margin:9px 0 8px">試合終了</h1><p id="sh-result-reason" style="font-size:13px;color:#d5deed;margin:0 0 18px"></p><div id="sh-result-stats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:13px;margin-bottom:20px"></div><button id="sh-result-return" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:12px;background:#315d9a;border:1px solid #ffffff55;color:#fff;font-size:15px">キャラクター選択に戻る</button></div>';
  document.body.appendChild(resultPanel);
  resultPanel.querySelector('#sh-result-return').addEventListener('click',()=>{
-  resultPanel.style.display='none';shownForMatch=false;window.__shMatchResult=null;
+  resultPanel.style.display='none';shownForMatch=false;window.__shMatchResult=null;if(window.SoulHuntMultiplayerRuntime)window.SoulHuntMultiplayerRuntime.stop();
   state='select';const canvas=document.getElementById('c'),select=document.getElementById('hunterSelect');
   if(canvas)canvas.style.display='none';if(select)select.style.display='flex';
  });
