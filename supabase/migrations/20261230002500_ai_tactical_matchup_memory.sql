@@ -15,6 +15,7 @@ declare
   v_char text;
   v_opponent text;
   v_counters jsonb;
+  v_events jsonb;
   v_memory jsonb;
   v_chars jsonb;
   v_role_chars jsonb;
@@ -41,11 +42,13 @@ begin
     v_char := v_item->>'characterId';
     v_opponent := coalesce(v_item->>'opponentId','unknown');
     v_counters := coalesce(v_item->'counters','{}'::jsonb);
+    v_events := coalesce(v_item->'recentEvents','[]'::jsonb);
     if v_id is null or not (v_id=any(p_ai_accounts))
        or v_role not in ('survivor','hunter')
        or length(v_char) not between 2 and 24 or v_char ~ '[^a-z_]'
        or length(v_opponent) not between 2 and 24 or v_opponent ~ '[^a-z_]'
-       or jsonb_typeof(v_counters) is distinct from 'object' then
+       or jsonb_typeof(v_counters) is distinct from 'object'
+       or jsonb_typeof(v_events) is distinct from 'array' then
       raise exception 'invalid tactical participant' using errcode='22023';
     end if;
 
@@ -75,6 +78,11 @@ begin
       from (select value,ord from jsonb_array_elements(v_recent) with ordinality as r(value,ord)
         order by ord desc limit 20) recent;
     v_char_memory := jsonb_set(v_char_memory,'{recent_tactical_matches}',v_recent,true);
+    v_recent := coalesce(v_char_memory->'recent_tactical_events','[]'::jsonb) || v_events;
+    select coalesce(jsonb_agg(value order by ord),'[]'::jsonb) into v_recent
+      from (select value,ord from jsonb_array_elements(v_recent) with ordinality as r(value,ord)
+        order by ord desc limit 40) recent;
+    v_char_memory := jsonb_set(v_char_memory,'{recent_tactical_events}',v_recent,true);
     v_char_memory := jsonb_set(v_char_memory,'{tactical_updated_at}',to_jsonb(now()),true);
 
     v_matchups := coalesce(v_char_memory->'matchups','{}'::jsonb);
@@ -126,7 +134,8 @@ declare
 begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'id',p->>'id','role',p->>'role','characterId',p->>'characterId','opponentId',p->>'opponentId',
-    'counters',coalesce(p->'tactical'->'counters','{}'::jsonb)
+    'counters',coalesce(p->'tactical'->'counters','{}'::jsonb),
+    'recentEvents',coalesce(p->'tactical'->'recentEvents','[]'::jsonb)
   )),'[]'::jsonb)
   into v_tactical
   from jsonb_array_elements(coalesce(new.report->'participants','[]'::jsonb)) as item(p);
