@@ -6346,7 +6346,7 @@ let resultPanel=null,shownForMatch=false,eliminationPanel=null,eliminationChoice
 function spectatorCandidates(){
  return [S,ALLY2,ALLY3,ALLY4].map((v,i)=>({actor:v,slot:i+1})).filter(x=>x.actor&&x.actor.alive!==false&&!x.actor.escaped);
 }
-function spectatorEscape(value){return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch]));}
+function spectatorEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function spectatorLabel(item){
  const v=item.actor,who=v.aiAccountName||('サバイバー '+item.slot),character=(typeof survivorName==='function'?survivorName(v):'')||v.role||'キャラクター未設定';
  return who+'（'+character+'）';
