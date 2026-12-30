@@ -59,7 +59,14 @@ function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null
   const weights=fitTable[id]||{},entries=Object.entries(weights),sum=entries.reduce((n,[,w])=>n+w,0)||1;
   const fit=entries.reduce((n,[key,w])=>n+(Math.max(0,Math.min(1,Number(traits[key])||0))*w),0)/sum;
   const mastery=Math.max(0,Number(account?.mastery?.[role]?.[id])||0);
-  let weight=.42+fit*1.6+getCharacterSpotlight(id)*1.15+Math.min(.22,mastery*.01);if(id==='prisoner')weight+=1.8+Math.max(0,(Number(traits.efficiency)||0)-.45)*1.4;
+  const characterMemory=account?.behaviorMemory?.characters?.[role]?.[id]||{};
+  const learnedMatches=Math.max(0,Number(characterMemory.matches)||0);
+  const observedWinRate=(Math.max(0,Number(characterMemory.wins)||0)+1)/(learnedMatches+2);
+  const learningConfidence=Math.min(1,learnedMatches/12);
+  // Give a character's observed results a gradual influence only after enough
+  // matches; the prior keeps one lucky win/loss from dominating character picks.
+  const learnedPerformance=(observedWinRate-.5)*1.1*learningConfidence;
+  let weight=.42+fit*1.6+getCharacterSpotlight(id)*1.15+Math.min(.22,mastery*.01)+learnedPerformance;if(id==='prisoner')weight+=1.8+Math.max(0,(Number(traits.efficiency)||0)-.45)*1.4;
   if(used.has(id))weight*=.38;
   if(requested===id)weight+=.22;
   return {id,weight:Math.max(.04,weight)};
