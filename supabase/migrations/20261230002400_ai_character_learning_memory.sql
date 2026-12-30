@@ -185,7 +185,11 @@ begin
     v_counters := coalesce(v_item->'counters','{}'::jsonb);
     if v_id is null or not (v_id=any(p_ai_accounts))
        or v_role not in ('survivor','hunter')
-       or v_char !~ '^[a-z_]{2,24}
+       or v_char !~ '^[a-z_]{2,24}$'
+       or v_opponent !~ '^[a-z_]{2,24}$'
+       or jsonb_typeof(v_counters) is distinct from 'object' then
+      raise exception 'invalid tactical participant' using errcode='22023';
+    end if;
     v_memory := '{}'::jsonb;
     select coalesce(behavior_memory,'{}'::jsonb) into v_memory
       from public.soul_hunt_ai_accounts where id=v_id for update;
