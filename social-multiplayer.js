@@ -113,15 +113,24 @@ async function match(root){
  if(roomQ.error)throw roomQ.error;if(membersQ.error)throw membersQ.error;if(aiMembersQ.error)throw aiMembersQ.error;
  const mine=membersQ.data.find(x=>x.user_id===me);if(!mine)throw new Error('試合参加情報が見つかりません');
  if(roomQ.data.status==='loading'||roomQ.data.status==='playing'){
-  const allMembers=membersQ.data.map(x=>({...x,isAi:false})).concat(aiMembersQ.data.map(x=>({...x,isAi:true,user_id:null})));
-  const hunter=allMembers.find(x=>x.team==='hunter');
-  if(!hunter)throw new Error('ハンター参加者が見つかりません');
-  if(window.SoulHuntMultiplayerRuntime){
+  const startCurrentMatch=async()=>{
+   const allMembers=membersQ.data.map(x=>({...x,isAi:false})).concat(aiMembersQ.data.map(x=>({...x,isAi:true,user_id:null})));
+   const hunter=allMembers.find(x=>x.team==='hunter');
+   if(!hunter)throw new Error('ハンター参加者が見つかりません');
+   if(!window.SoulHuntMultiplayerRuntime)throw new Error('マルチ同期モジュールが読み込まれていません');
    await window.SoulHuntMultiplayerRuntime.start({client,me,roomId:room,team:mine.team,slot:mine.slot,mine,members:allMembers,hunter});
-   // Runtime has initialized the actual match; close the pick/lobby overlay automatically.
    close();
+  };
+  if(roomQ.data.status==='playing'){
+   root.innerHTML='<section class="shs-card"><h3>進行中の試合があります</h3><p>現在の試合に入り直すか、退出して次の試合へ進むか選択してください。</p><div class="shs-actions"><button class="shs-primary" id="shs-rejoin-current">現在の試合に入り直す</button><button class="shs-muted" id="shs-next-match">次の試合へ進む</button></div></section>';
+   $('shs-rejoin-current').onclick=()=>startCurrentMatch().catch(e=>notify(e.message||'試合に入り直せませんでした'));
+   $('shs-next-match').onclick=()=>nextMatch().catch(e=>notify(e.message||'次の試合へ進めませんでした'));
+   if(refreshTimer)clearInterval(refreshTimer);
+   refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
    return;
-  }else throw new Error('マルチ同期モジュールが読み込まれていません');
+  }
+  await startCurrentMatch();
+  return;
  }
  const survivorNames=new Map(survivors),hunterNames=new Map(hunters);
  const label=x=>(x.team==='hunter'?hunterNames:survivorNames).get(x.character_id)||(x.character_id==='helper'?'未選択':x.character_id)||'未選択';
@@ -156,6 +165,21 @@ async function match(root){
 panel.querySelector('#shs-close').onclick=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();close();};panel.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.addEventListener('click',e=>{const b=e.target.closest('#sh-menu-match');if(b){e.preventDefault();open('match');} });
 const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){const matchLabel=$('sh-menu-match');if(matchLabel){const status=matchLabel.querySelector('em');if(status)status.textContent='テスト実装';}const add=(id,title,sub)=>{const b=document.createElement('button');b.type='button';b.className='sh-menu-card';b.id=id;b.innerHTML='<strong>'+title+'</strong><span>'+sub+'</span><em>利用可能</em>';grid.appendChild(b);};add('sh-menu-friends','👥 フレンド','プレイヤー・AIとフレンドになる');add('sh-menu-party','🛡️ パーティ','フレンドと最大4人で編成');$('sh-menu-friends').onclick=()=>open('friends');$('sh-menu-party').onclick=()=>open('party');}}
-window.SoulHuntSocial={open,close,refresh:render};
+async function nextMatch(){
+ if(!client)await ready();
+ panel.style.display='block';document.body.style.overflow='hidden';activeTab='match';
+ panel.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='match'));
+ $('shs-title').textContent='マルチモード';
+ const root=$('shs-content');
+ const q=await client.from('sh_match_members').select('room_id,team').eq('user_id',me).maybeSingle();
+ if(q.error)throw q.error;
+ if(q.data){
+  if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();
+  await call('sh_match_room_leave',{p_room:q.data.room_id});
+  await call('sh_match_queue_enter',{p_team:q.data.team});
+ }
+ await match(root);
+}
+window.SoulHuntSocial={open,close,refresh:render,nextMatch};
 window.addEventListener('sh-player-account-ready',()=>{if(panel.style.display==='block')render().catch(e=>notify(e.message));});
 })();
