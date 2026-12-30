@@ -216,6 +216,8 @@ test('remote actions use actor-aware skill, decode, soul and soul-return handler
  assert.match(source,/actor\.ai\.mode='decode'/);
  assert.match(source,/remote\.mode='decode';remote\.forceAI=true/);
  assert.match(source,/actor\.shSoulReturnCD=15/);
+ assert.match(source,/const keys=new Set\(\[\.\.\.Object\.keys\(target\),\.\.\.Object\.keys\(source\)\]\)/);
+ assert.doesNotMatch(source,/delete target\[k\]/);
  assert.match(source,/remoteInputs\.set\(member\.slot,current\);if\(Array\.isArray\(p\.actions\)\)/);
 });
 test('spectating clients cannot send movement or ability input',()=>{
