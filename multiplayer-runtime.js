@@ -168,7 +168,7 @@ async function start(c){
   if(initialStateError)window.__SH_MULTIPLAYER_LAST_ERROR=String(initialStateError.message||initialStateError);
   if(initialState?.game_state?.protocol===1)applySnapshot(initialState.game_state);
   installActionCapture();sendTimer=setInterval(sendInput,50);heartbeat=setInterval(ping,4000);
-  if(config.isAuthority){snapshotTimer=setInterval(publishSnapshot,100);installAIHook();publishSnapshot();}
+  if(config.isAuthority){snapshotTimer=setInterval(publishSnapshot,100);installAIHook();}
   startedRoom=roomId;window.__SH_MULTIPLAYER_STATUS={roomId,authorityId,isAuthority:config.isAuthority,protocol:1};
   return true;
  })().finally(()=>{starting=null;});
