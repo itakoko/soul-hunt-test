@@ -259,3 +259,12 @@ test('AI pick timeout never auto-readies an AI that has not confirmed readiness'
  const humanTimeout=aiReadyGateMigration.split('update public.sh_match_members')[1].split(';')[0];
  assert.doesNotMatch(humanTimeout,/ready\\s*=/);
 });
+
+test('players can set a searchable display name and send friend requests by name without sharing UUIDs',()=>{
+ assert.match(js,/shs-own-display-name/);
+ assert.match(js,/shs-save-display-name/);
+ assert.match(js,/shs-friend-search/);
+ assert.match(js,/ilike\('display_name'/);
+ assert.match(js,/data-search-friend/);
+ assert.match(js,/sh_send_friend_request/);
+});
