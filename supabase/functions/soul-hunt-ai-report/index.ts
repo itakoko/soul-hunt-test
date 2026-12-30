@@ -54,7 +54,19 @@ Deno.serve(async (req: Request) => {
     return {
       id: typeof p.id === "string" ? p.id : "",
       role: p.role === "survivor" || p.role === "hunter" ? p.role : "",
-      escaped: p.escaped === true
+      escaped: p.escaped === true,
+      characterId: typeof p.characterId === "string" && /^[a-z_]{2,24}$/.test(p.characterId) ? p.characterId : "",
+      tactical: p.tactical && typeof p.tactical === "object" ? {
+        counters: Object.fromEntries(
+          ["rescueAttempts","rescueSuccesses","rescueAborts","chaseSeconds","chaseDowns","decodeSeconds","decodeInterruptions","decodeCompleted","healsStarted","healsCompleted","stuckEvents","skillUses"]
+            .map((key) => {
+              const tactical = p.tactical as Record<string, unknown>;
+              const counters = tactical.counters && typeof tactical.counters === "object" ? tactical.counters as Record<string, unknown> : {};
+              const raw = Number(counters[key]);
+              return [key, Number.isFinite(raw) ? Math.max(0, Math.min(36000, Math.floor(raw))) : 0];
+            })
+        )
+      } : { counters: {} }
     };
   });
   if (new Set(participants.map((p) => p.id)).size !== 4 ||
