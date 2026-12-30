@@ -191,3 +191,26 @@ test('multiplayer pick shows the actual in-game talent names from saved personal
  assert.match(js,/危機一髪/);
  assert.match(js,/閉鎖空間/);
 });
+
+
+test('a survivor sees next-match and spectate choices immediately after their own elimination',()=>{
+ assert.match(html,/function showEliminationChoice\(\)/);
+ assert.match(html,/S\.alive!==false/);
+ assert.match(html,/sh-elimination-next/);
+ assert.match(html,/sh-elimination-watch/);
+ assert.match(html,/window\.__shSpectating=true/);
+ assert.match(html,/if\(state==='play'\)showEliminationChoice\(\)/);
+});
+test('re-entering an in-progress multiplayer match requires an explicit rejoin or next-match choice',()=>{
+ assert.match(js,/if\(roomQ\.data\.status==='playing'\)/);
+ assert.match(js,/shs-rejoin-current/);
+ assert.match(js,/shs-next-match/);
+ assert.match(js,/現在の試合に入り直す/);
+ assert.match(js,/次の試合へ進む/);
+});
+test('next-match flow leaves only the current player and queues the same faction again',()=>{
+ assert.match(js,/async function nextMatch\(\)/);
+ assert.match(js,/sh_match_room_leave/);
+ assert.match(js,/sh_match_queue_enter/);
+ assert.match(js,/p_team:q\.data\.team/);
+});
