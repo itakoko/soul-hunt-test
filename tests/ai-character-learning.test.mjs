@@ -44,6 +44,9 @@ test('tactical summaries are whitelisted and persisted atomically with the match
   assert.match(edge, /characterId/);
   assert.match(edge, /opponentId/);
   assert.match(telemetry, /opponentId/);
+  assert.match(telemetry, /recentEvents/);
+  assert.match(edge, /recentEvents/);
+  assert.match(tacticalMigration, /recent_tactical_events/);
   assert.match(tacticalMigration, /apply_soul_hunt_ai_tactical_memory/);
   assert.match(tacticalMigration, /matchups/);
   assert.match(accounts, /matchupFailure/);
