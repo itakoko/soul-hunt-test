@@ -130,6 +130,7 @@ function installAIHook(){
 }
 function installInputChannel(member){
  if(member.team!=='survivor'||!member.user_id||member.user_id===me)return;
+ if(!remoteInputs.has(member.slot))remoteInputs.set(member.slot,{session:null,seq:0,actions:[],x:0,y:0,at:Date.now(),aiTakeover:false});
  const topic='sh-input-'+roomId+'-'+member.user_id;
  const ch=client.channel(topic,{config:{private:true}});
  ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current)current={session:p.session,seq:0,actions:[],aiTakeover:false};else if(current.session!==p.session)current={...current,session:p.session,seq:0,actions:[],at:current.at||0};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();remoteInputs.set(member.slot,current);if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}});
