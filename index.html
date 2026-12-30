@@ -3466,7 +3466,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
   window.soulHuntCameraZoom=function(){
     var m=soulHuntCameraMode();
     // スマホは「キャラクターの周辺だけがドアップ」を避けるため大きく引く。
-    return m==='smartphone'?0.70:1.20;
+    return m==='smartphone'?0.70:0.82;
   };
   window.soulHuntResizeCanvas=function(){
     var vv=window.visualViewport;
@@ -7490,5 +7490,5 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 })();
 </script>
 
-<script src="multiplayer-runtime.js?v=20261230-5"></script>
+<script src="multiplayer-runtime.js?v=20261230-6"></script>
 <script src="social-multiplayer.js?v=20261230-9" defer></script>
