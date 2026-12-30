@@ -211,7 +211,7 @@ test('selected survivor visual is restored after startMatch initializes defaults
 });
 
 test('remote actions use actor-aware skill, decode, soul and soul-return handlers',()=>{
- assert.match(source,/scope\?\.controls\?\.has\('newSkill'\)/);
+ assert.match(source,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
  assert.match(source,/rt\.invokeFor\('survivor',id,'newSkill',S\)/);
  assert.match(source,/actor\.ai\.mode='decode'/);
  assert.match(source,/remote\.mode='decode';remote\.forceAI=true/);
