@@ -118,6 +118,9 @@ async function match(root){
   if(!hunter)throw new Error('ハンター参加者が見つかりません');
   if(window.SoulHuntMultiplayerRuntime){
    await window.SoulHuntMultiplayerRuntime.start({client,me,roomId:room,team:mine.team,slot:mine.slot,mine,members:allMembers,hunter});
+   // Runtime has initialized the actual match; close the pick/lobby overlay automatically.
+   close();
+   return;
   }else throw new Error('マルチ同期モジュールが読み込まれていません');
  }
  const survivorNames=new Map(survivors),hunterNames=new Map(hunters);
