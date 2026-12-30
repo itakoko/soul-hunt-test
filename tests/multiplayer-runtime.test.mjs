@@ -114,7 +114,7 @@ test('five participants exchange survivor movement and skill intent through the 
   const click = survivor2.sandbox.clickListeners[0];
   assert.ok(click, 'survivor action capture should be installed');
   let prevented = false;
-  click({ target: { closest: () => ({ id: 'skill' }) }, preventDefault(){ prevented = true; }, stopPropagation(){}, stopImmediatePropagation(){} });
+  click({ target: { closest: selector => selector === '[id]' ? ({ id: 'skill' }) : null }, preventDefault(){ prevented = true; }, stopPropagation(){}, stopImmediatePropagation(){} });
   assert.equal(prevented, true);
   await survivor2.run(50);
   host.updateSecondSurvivorAI(0.016, host.ALLY2);
