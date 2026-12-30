@@ -56,6 +56,11 @@ function withRemoteSurvivor(actor,callback){
 function executeRemoteAction(actor,action){
  const id=String(actor?.role||'itako'),rt=window.SoulHuntCharacterRuntime,team=window.soulHuntTeamState;
  if(!actor)return;
+ // Replay the real game control on the authority while S/player role are scoped to this remote survivor.
+ const controlIds={soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',decode:'interact',rescue:'sh-rescue-action',heal:'sh-heal-action',selfheal:'sh-selfheal-action',board:'sh-board-action',vault:'sh-vault-action'};
+ const controlId=controlIds[action];
+ if(controlId){withRemoteSurvivor(actor,()=>{const button=document.getElementById(controlId);if(button&&!button.disabled)button.click();});return;}
+
  if(action.startsWith('knight:')){window.__shKnight?.useExtraFor?.(actor,action.slice(7));}
  else if(action.startsWith('knight-direction:')){window.__shKnight?.swipeFor?.(actor,action.slice(17));}
  else if(action==='skill'&&rt){
@@ -74,7 +79,7 @@ function executeRemoteAction(actor,action){
 }
 function installActionCapture(){
  if(window.__SH_MULTIPLAYER_ACTION_CAPTURE)return;window.__SH_MULTIPLAYER_ACTION_CAPTURE=true;
- const map={soul:'soul',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',interact:'decode','sh-rescue-action':'rescue','sh-heal-action':'heal','sh-selfheal-action':'selfheal','sh-board-action':'board','sh-vault-action':'vault'};
+ const map={soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',interact:'decode','sh-rescue-action':'rescue','sh-heal-action':'heal','sh-selfheal-action':'selfheal','sh-board-action':'board','sh-vault-action':'vault'};
  document.addEventListener('click',e=>{if(!config||config.team!=='survivor'||config.isAuthority)return;const el=e.target?.closest?.('[id]');if(el?.id==='sh-knight-sword'&&window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=false;return;}const knight=e.target?.closest?.('[data-knight]'),direction=e.target?.closest?.('[data-knight-direction]');let action=knight?'knight:'+knight.dataset.knight:direction?'knight-direction:'+direction.dataset.knightDirection:(el&&map[el.id]);if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);const menu=document.getElementById('sh-knight-direction-menu');if(menu&&direction)menu.style.display='none';},{capture:true});
  document.addEventListener('pointerup',e=>{if(!config||config.team!=='survivor'||config.isAuthority)return;const el=e.target?.closest?.('#sh-knight-sword');if(!el||!window.__shKnightGuideMoved)return;const dir=window.__shKnightGuideDirection||'up';e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push('knight-direction:'+dir);window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=true;setTimeout(()=>{window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=false;},500);try{const cancel=new PointerEvent('pointercancel',{pointerId:e.pointerId,bubbles:true});el.dispatchEvent(cancel);}catch(_){}},{capture:true});
  window.addEventListener('keydown',e=>{if(!config||config.team!=='survivor'||config.isAuthority||e.repeat)return;const key=String(e.key||'').toLowerCase(),action=({' ':'soul',e:'act',r:'skill',q:'spirit',f:'mirror',g:'gate',x:'decode'})[key];if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);},{capture:true});
@@ -84,7 +89,7 @@ function installAIHook(){
  const wrapped=function(dt,target){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
   if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
-   const actions=remote.actions.splice(0,4);actions.forEach(action=>{try{executeRemoteAction(a,action);}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}});
+   remote.actions.length=0;
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
    if(remote.forceAI||((remote.mode==='decode'||remote.mode==='gate')&&l<.04)){remote.forceAI=false;return fn.apply(this,arguments);}
    if(l>.04)remote.mode='manual';
@@ -104,7 +109,7 @@ function installInputChannel(member){
  if(member.team!=='survivor'||!member.user_id||member.user_id===me)return;
  const topic='sh-input-'+roomId+'-'+member.user_id;
  const ch=client.channel(topic,{config:{private:true}});
- ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();if(Array.isArray(p.actions))current.actions.push(...p.actions.slice(0,4));remoteInputs.set(member.slot,current);});
+ ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}remoteInputs.set(member.slot,current);});
  ch.subscribe();inputChannels.push(ch);
 }
 async function sendInput(){
