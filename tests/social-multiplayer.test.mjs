@@ -7,6 +7,7 @@ const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_f
 const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
 const abandonMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000400_abandon_stuck_multiplayer_match.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
+const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_multiplayer_controls_ai_pick_requests.sql',import.meta.url),'utf8');
 
 test('social client is loaded on the test game and home buttons are wired',()=>{
  assert.match(html,/social-multiplayer\.js\?v=/);
@@ -213,4 +214,27 @@ test('next-match flow leaves only the current player and queues the same faction
  assert.match(js,/sh_match_room_leave/);
  assert.match(js,/sh_match_queue_enter/);
  assert.match(js,/p_team:q\.data\.team/);
+});
+
+test('remote survivor controls call registered handlers directly, including soul return and decode',()=>{
+ assert.match(runtime,/invokeFor\('survivor',id,'soulReturn',S\)/);
+ assert.match(runtime,/invokeSurvivorSkill\(\)/);
+ assert.match(runtime,/scoped\(\)=>interact\(\)/);
+ assert.doesNotMatch(runtime,/const controlIds=\{soul:/);
+});
+test('multiplayer rejoin force-closes the overlay after runtime initialization',()=>{
+ assert.match(js,/panel\.style\.setProperty\('display','none','important'\)/);
+ assert.match(js,/await window\.SoulHuntMultiplayerRuntime\.start/);
+});
+test('AI survivors can accept or decline character and rescue-role requests',()=>{
+ assert.match(js,/sh_match_ai_pick_request/);
+ assert.match(js,/AIサバイバーへの希望/);
+ assert.match(js,/このキャラを希望する/);
+ assert.match(js,/救助職が足りないと伝える/);
+});
+test('AI pick timeout fills missing AI picks and marks AI readiness without auto-readying humans',()=>{
+ assert.match(migration,/update public\.sh_match_ai_members/);
+ assert.match(migration,/ready=true/);
+ assert.match(migration,/update public\.sh_match_members/);
+ assert.doesNotMatch(migration,/set[^;]*ready=true/);
 });
