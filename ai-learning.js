@@ -49,6 +49,7 @@
    const dt=old.at?Math.max(0,Math.min(2,(now()-old.at)/1000)):.4;
    const hunterActor=typeof HN!=='undefined'?HN:root.HN;
    const nearHunter=role==='survivor'&&hunterActor&&Math.hypot(x-(Number(hunterActor.x)||0),y-(Number(hunterActor.y)||0))<420;
+   let stuck=false;
    if(rescue&&!old.rescue){m.rescueAttempts++;push(m,'rescue_attempt');changed=true;}
    if(old.rescue&&!rescue&&old.rescueTarget){
     const stillChaired=typeof chairOf==='function'?chairOf(old.rescueTarget):typeof root.chairOf==='function'&&root.chairOf(old.rescueTarget);
@@ -58,7 +59,7 @@
    }
    if(role==='survivor'&&nearHunter&&mode==='flee'){
     m.chaseSeconds+=dt;
-    const stuck=moved<Math.max(1,dt*10);if(stuck&&!old.stuck){m.stuckEvents++;changed=true;}old.stuck=stuck;
+    stuck=moved<Math.max(1,dt*10);if(stuck&&!old.stuck){m.stuckEvents++;changed=true;}
    }
    if(old.nearHunter&&!nearHunter&&old.mode==='flee'){push(m,'chase_escaped');changed=true;}
    if(old.nearHunter&&nearHunter&&down&&!old.down){m.chaseDowns++;push(m,'chase_down');changed=true;}
@@ -66,15 +67,17 @@
     m.decodeSeconds+=dt;
     if(old.machineId===machine&&progress<old.progress-.01){m.decodeInterruptions++;push(m,'decode_progress_lost');changed=true;}
     if(old.machineId===machine&&progress>=100&&old.progress<100){m.decodeCompleted++;push(m,'decode_completed');changed=true;}
-   }else if(old.mode==='decode'&&old.machineId&&!old.machineDone&&old.progress<99){
-    m.decodeInterruptions++;push(m,'decode_interrupted');changed=true;
+   }else if(old.mode==='decode'&&old.machineId){
+    if(old.machineDone||old.progress>=99){m.decodeCompleted++;push(m,'decode_completed');}
+    else{m.decodeInterruptions++;push(m,'decode_interrupted');}
+    changed=true;
    }
    const healTargetHP=healTarget?Number(healTarget.hp)||0:0;
    if(healing&&!old.healing){m.healsStarted++;push(m,'heal_started');changed=true;}
    if(old.healing&&!healing){const completed=healTargetHP>old.healTargetHP||!!old.healTarget?.down===false;if(completed)m.healsCompleted++;push(m,completed?'heal_completed':'heal_interrupted');changed=true;}
    const rescueTarget=root.soulHuntTeamState?.getRescueTarget?.(actor)||actor.ai?.rescueTarget||null;
    const target=rescueTarget||actor.ai?.decodeTarget||null;
-   snapshots.set(key,{at:now(),x,y,mode,rescue,rescueTarget:rescueTarget||old.rescueTarget||null,nearHunter,down,healing,healTarget,healTargetHP,machineId:machine?.id||machine||null,progress,machineDone:!!machine?.done});
+   snapshots.set(key,{at:now(),x,y,mode,rescue,rescueTarget:rescueTarget||(rescue?old.rescueTarget:null),nearHunter,down,healing,healTarget,healTargetHP,stuck,machineId:machine?.id||machine||null,progress,machineDone:!!machine?.done});
   }
   if(changed&&now()-lastSave>1200){lastSave=now();api()?.save?.();}
  }
