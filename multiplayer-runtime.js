@@ -80,7 +80,7 @@ function installAIHook(){
  const wrapped=function(dt,target){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
   if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
-   const actions=remote.actions.splice(0,4);actions.forEach(action=>executeRemoteAction(a,action));
+   const actions=remote.actions.splice(0,4);actions.forEach(action=>{try{executeRemoteAction(a,action);}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}});
    if(remote.forceAI){remote.forceAI=false;return fn.apply(this,arguments);}
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
    const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,threatDistance=Math.hypot(a.x-hp.x,a.y-hp.y);
