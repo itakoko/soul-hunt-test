@@ -3466,7 +3466,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
   window.soulHuntCameraZoom=function(){
     var m=soulHuntCameraMode();
     // スマホは「キャラクターの周辺だけがドアップ」を避けるため大きく引く。
-    return m==='smartphone'?0.70:0.82;
+    return m==='smartphone'?0.70:1.20;
   };
   window.soulHuntResizeCanvas=function(){
     var vv=window.visualViewport;
