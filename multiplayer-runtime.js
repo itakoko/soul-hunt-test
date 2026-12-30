@@ -34,7 +34,7 @@ function applySnapshot(s){
  if(Number.isFinite(s.time))time=s.time;if(Number.isFinite(s.presence))presence=s.presence;
  if(Number.isFinite(s.sequence))sequence=Math.max(sequence,s.sequence);
  if(s.phase&&['win','lose','draw'].includes(s.phase))state=s.phase;
- if(s.result){window.__shMatchResult=s.result;window.dispatchEvent(new CustomEvent('sh-multiplayer-result',{detail:s.result}));}
+ if(s.result){const old=window.__shMatchResult;const isNew=!old||old.winner!==s.result.winner||old.reason!==s.result.reason||old.escaped!==s.result.escaped||old.eliminated!==s.result.eliminated;if(isNew){window.__shMatchResult=s.result;window.dispatchEvent(new CustomEvent('sh-multiplayer-result',{detail:s.result}));}}
  lastSnapshotAt=Date.now();return true;
 }
 function replaceObject(target,source){for(const k of Object.keys(target))if(!Object.prototype.hasOwnProperty.call(source,k))delete target[k];Object.assign(target,source);}
