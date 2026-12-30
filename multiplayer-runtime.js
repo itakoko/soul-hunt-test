@@ -102,7 +102,12 @@ function installAIHook(){
  const fn=window.updateSecondSurvivorAI;if(typeof fn!=='function'||fn===hooked)return;
  const wrapped=function(dt,target){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
-  if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
+  if(config?.isAuthority&&remote){
+   const disconnectedFor=Date.now()-remote.at;
+   // A lost player is frozen for one full minute; only then does the authority hand the actor to AI.
+   if(!remote.aiTakeover&&disconnectedFor>=60000){remote.aiTakeover=true;remote.mode='ai';remote.forceAI=false;remote.actions.length=0;remote.x=0;remote.y=0;}
+   if(!remote.aiTakeover&&disconnectedFor>=1800){a.sx=0;a.sy=0;remote.x=0;remote.y=0;remote.actions.length=0;return;}
+   if(!remote.aiTakeover&&disconnectedFor<1800){
    a.shSoulReturnCD=Math.max(0,(Number(a.shSoulReturnCD)||0)-Math.max(0,Number(dt)||0));
    remote.actions.length=0;
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
@@ -115,6 +120,9 @@ function installAIHook(){
    if(l>.04&&!ctx.skip&&!ctx.skipMovement){const speed=Number(ctx.speed)||116;moveSmart(a,dx,dy,speed,dt);a.faceX=dx/l;a.faceY=dy/l;}
    if(rt)rt.invokeFor('survivor',character,'aiMovementPost',a,ctx);
    return;
+   }
+   if(remote.aiTakeover)return fn.apply(this,arguments);
+   return;
   }
   return fn.apply(this,arguments);
  };
@@ -124,7 +132,7 @@ function installInputChannel(member){
  if(member.team!=='survivor'||!member.user_id||member.user_id===me)return;
  const topic='sh-input-'+roomId+'-'+member.user_id;
  const ch=client.channel(topic,{config:{private:true}});
- ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();remoteInputs.set(member.slot,current);if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}});
+ ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current)current={session:p.session,seq:0,actions:[],aiTakeover:false};else if(current.session!==p.session)current={...current,session:p.session,seq:0,actions:[],at:current.at||0};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();remoteInputs.set(member.slot,current);if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}});
  ch.subscribe();inputChannels.push(ch);
 }
 async function sendInput(){
