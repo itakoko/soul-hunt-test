@@ -207,7 +207,7 @@ test('multiplayer snapshots are persisted at least twice per second',()=>{
  assert.match(source,/snap\.sequence%5===0/);
 });
 test('selected survivor character is set before startMatch activates character runtime scopes',()=>{
- assert.match(source,/survivorVisual=c\.team==='survivor'\?c\.mine\.character_id[\s\S]{0,180}startMatch\(hunterVisual\)/);
+ assert.match(source,/survivorVisual=c\.team==='survivor'\?c\.mine\.character_id[\s\S]{0,220}startMatch\(hunterId\)/);
  assert.doesNotMatch(source,/startMatch\(hunterVisual\);\s*survivorVisual=/);
 });
 test('multiplayer mobile action capture supports pointerup as well as click',()=>{
