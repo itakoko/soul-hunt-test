@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const js=fs.readFileSync(new URL('../social-multiplayer.js',import.meta.url),'utf8');
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-test('social client is loaded only on the test game and home buttons are wired',()=>{
+const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
+const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
+const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
+
+test('social client is loaded on the test game and home buttons are wired',()=>{
  assert.match(html,/social-multiplayer\.js\?v=/);
- assert.match(js,/sh-menu-friends/);assert.match(js,/sh-menu-party/);assert.match(js,/sh-menu-match/);
+ for(const id of ['sh-menu-friends','sh-menu-party','sh-menu-match'])assert.ok(js.includes(id),id);
 });
 test('friend and AI friend flows use authenticated database operations',()=>{
  for(const s of ['sh_send_friend_request','sh_friend_respond','sh_ai_friendships','sh_profiles'])assert.ok(js.includes(s),s);
@@ -14,11 +18,80 @@ test('party supports four members, invitations, readiness and leader handoff',()
  for(const s of ['sh_create_party','sh_party_invite','sh_party_respond','sh_party_ready','sh_party_leave'])assert.ok(js.includes(s),s);
  assert.match(js,/最大4人/);
 });
-test('multiplayer lobby keeps duplicate picks and excludes caravan and spawn selection',()=>{
- assert.match(js,/キャラクター重複は許可/);
- assert.match(js,/キャラバン・スポーン選択はありません/);
- assert.match(js,/sh_match_join/);assert.match(js,/sh_match_pick/);
+test('multiplayer flow is faction selection, matchmaking, then character pick',()=>{
+ const match=js.slice(js.indexOf('async function match(root){'),js.indexOf("\npanel.querySelector('#shs-close')"));
+ assert.match(match,/if\(q&&q\.queued\)/);
+ assert.match(match,/陣営を選択/);
+ assert.match(match,/キャラピック/);
+ assert.match(match,/sh_match_queue_enter/);assert.match(match,/sh_match_queue_leave/);
+ assert.doesNotMatch(match,/ルームIDを共有|新しい待機室を作成|sh_match_join/);
 });
-test('multiplayer lobby subscribes to server-side room updates',()=>{
- assert.match(js,/postgres_changes/);assert.match(js,/sh_match_members/);assert.match(js,/sh_match_rooms/);
+test('both factions see all survivor and hunter picks with persona above each character',()=>{
+ assert.match(js,/cards\('survivor'\)\+cards\('hunter'\)/);
+ assert.match(js,/shs-persona/);assert.match(js,/personaText/);
+ assert.match(js,/sh_match_pick/);
+});
+test('hunter pick deadline is exactly 15 seconds longer and duplicates are allowed',()=>{
+ assert.match(timerMigration,/'survivor_pick_seconds',40/);
+ assert.match(timerMigration,/'hunter_pick_seconds',55/);
+ assert.match(timerMigration,/interval '40 seconds'/);
+ assert.match(timerMigration,/interval '55 seconds'/);
+ assert.match(timerMigration,/sh_match_pick_timeout/);
+ assert.match(js,/キャラクター重複可/);
+});
+test('queue preserves party groups and creates exactly four survivors plus one hunter',()=>{
+ assert.match(migration,/member_count between 1 and 4/);
+ assert.match(migration,/team='hunter' and member_count=1/);
+ assert.match(migration,/survivor_count=4/);
+ assert.match(migration,/values\(room_id,member_id,'hunter',1/);
+ assert.match(migration,/foreach member_id in array survivor_ids/);
+});
+test('friend lists remain scrollable as the list grows',()=>{
+ assert.match(js,/\.shs-scroll-list\{max-height:min\(48vh,430px\);overflow-y:auto/);
+ assert.match(js,/class="shs-scroll-list"/);
+});
+test('no caravan or spawn selection is part of multiplayer',()=>{
+ assert.match(js,/キャラバン・スポーン選択はありません/);
+ assert.match(migration,/'caravan',false/);assert.match(migration,/'spawn_selection',false/);
+});
+test('match lobby subscribes to server updates and polls queue state',()=>{
+ assert.match(js,/postgres_changes/);assert.match(js,/setInterval\(\(\)=>\{if\(panel\.style\.display==='block'&&activeTab==='match'\)/);
+});
+
+test('AI friends can be added to and removed from a party through guarded RPCs',()=>{
+ assert.match(js,/sh_party_ai_add/);
+ assert.match(js,/sh_party_ai_remove/);
+ assert.match(js,/sh_party_ai_members/);
+ assert.match(js,/sh_ai_friendships/);
+ assert.match(js,/AIフレンドをパーティに追加/);
+});
+test('AI match participants are included in both faction pick displays',()=>{
+ assert.match(js,/sh_match_ai_members/);
+ assert.match(js,/isAi:true/);
+ assert.match(js,/AI/);
+});
+
+test('multiplayer game start is connected to the authoritative session RPC',()=>{
+ assert.match(js,/SoulHuntMultiplayerRuntime\.start/);
+ assert.match(js,/sh_match_start_game/);
+ assert.match(runtime,/sh_match_start_game/);
+ assert.match(runtime,/sh_match_game_ping/);
+});
+test('five-client state replication uses private per-survivor input and room state channels',()=>{
+ assert.match(runtime,/sh-input-/);
+ assert.match(runtime,/sh-game-/);
+ assert.match(runtime,/event:'input'/);
+ assert.match(runtime,/event:'state'/);
+ assert.match(runtime,/sh_match_store_game_state/);
+ assert.match(runtime,/applySnapshot/);
+ assert.match(runtime,/remoteInputs/);
+});
+test('replica clients do not independently simulate authoritative game state',()=>{
+ assert.match(html,/__SH_MULTIPLAYER_REPLICA===true\)return/);
+ assert.match(runtime,/window\.__SH_MULTIPLAYER_REPLICA=true/);
+});
+test('multiplayer runtime persists the final match result and supports reconnect snapshots',()=>{
+ assert.match(runtime,/sh_match_finish_game/);
+ assert.match(runtime,/game_state/);
+ assert.match(runtime,/authority_user_id/);
 });
