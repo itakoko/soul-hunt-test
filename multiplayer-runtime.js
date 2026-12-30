@@ -10,20 +10,22 @@ const clone=(v,depth=0)=>{if(v===null||typeof v==='string'||typeof v==='number'|
 const actorForSlot=slot=>{if(config?.team==='hunter')return actors()[slot-1];if(slot===config?.slot)return S;const others=actors().slice(1);const slots=[1,2,3,4].filter(x=>x!==config?.slot);return others[slots.indexOf(slot)]||null;};
 const slotForActor=a=>{if(a===S&&config?.team==='survivor')return config.slot;return actors().indexOf(a)+1;};
 function serialize(){
- const survivors={};for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot);if(!a)continue;const o={};for(const k of actorFields)if(a[k]!==undefined)o[k]=clone(a[k]);survivors[slot]=o;}
+ const survivors={};for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot);if(!a)continue;const o={};for(const k of Object.keys(a))if(!['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k)&&a[k]!==undefined)o[k]=clone(a[k]);o.decodeTargetIndex=Array.isArray(cps)?cps.indexOf(a.decodeTarget||a.ai?.decodeTarget):-1;survivors[slot]=o;}
  const h={};for(const k of hunterFields)if(HN[k]!==undefined)h[k]=clone(HN[k]);
- const ciphers=Array.isArray(cps)?cps.map(q=>({x:q.x,y:q.y,progress:q.progress,done:!!q.done,locked:!!q.locked,owner:q.owner||null})): [];
+ const ciphers=Array.isArray(cps)?cps.map(q=>({x:q.x,y:q.y,p:q.p,done:!!q.done,locked:!!q.locked})): [];
  const props=Array.isArray(boards)?boards.map(q=>({x:q.x,y:q.y,w:q.w,h:q.h,down:!!q.down,broken:!!q.broken,falling:!!q.falling,fallElapsed:q.fallElapsed,fallSpeed:q._shFallSpeed})): [];
- return {protocol:1,at:Date.now(),sequence:++sequence,phase:typeof state==='string'?state:'play',time:Number(time)||0,presence:Number(presence)||0,hunter: h,survivors,ciphers,boards:props,result:window.__shMatchResult||null};
+ return {protocol:1,at:Date.now(),sequence:++sequence,phase:typeof state==='string'?state:'play',time:Number(time)||0,presence:Number(presence)||0,hunter:h,survivors,ciphers,boards:props,team:window.soulHuntTeamState?.getMultiplayerState?.()||null,result:window.__shMatchResult||null};
 }
 function applySnapshot(s){
  if(!s||s.protocol!==1||!s.survivors)return false;
- for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot),v=s.survivors[slot];if(!a||!v)continue;for(const k of actorFields)if(Object.prototype.hasOwnProperty.call(v,k))a[k]=clone(v[k]);}
+ for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot),v=s.survivors[slot];if(!a||!v)continue;for(const [k,value] of Object.entries(v))if(k!=='decodeTargetIndex')a[k]=clone(value);if(Number.isInteger(v.decodeTargetIndex)&&v.decodeTargetIndex>=0&&Array.isArray(cps)){a.decodeTarget=cps[v.decodeTargetIndex]||null;a.ai=a.ai||{};a.ai.decodeTarget=a.decodeTarget;}}
  if(s.hunter)for(const k of hunterFields)if(Object.prototype.hasOwnProperty.call(s.hunter,k))HN[k]=clone(s.hunter[k]);
- if(Array.isArray(s.ciphers)&&Array.isArray(cps))s.ciphers.forEach((v,i)=>{const q=cps[i];if(q){q.progress=Number(v.progress)||0;q.done=!!v.done;q.locked=!!v.locked;if(v.owner!==undefined)q.owner=v.owner;}});
+ if(Array.isArray(s.ciphers)&&Array.isArray(cps))s.ciphers.forEach((v,i)=>{const q=cps[i];if(q){q.p=Number(v.p)||0;q.done=!!v.done;q.locked=!!v.locked;}});
  if(Array.isArray(s.boards)&&Array.isArray(boards))s.boards.forEach((v,i)=>{const q=boards[i];if(q){q.down=!!v.down;q.broken=!!v.broken;q.falling=!!v.falling;q.fallElapsed=Number(v.fallElapsed)||0;if(v.fallSpeed!==undefined)q._shFallSpeed=v.fallSpeed;}});
+ if(s.team)window.soulHuntTeamState?.applyMultiplayerState?.(s.team);
  if(Number.isFinite(s.time))time=s.time;if(Number.isFinite(s.presence))presence=s.presence;
- if(s.result)window.__shMatchResult=s.result;
+ if(s.phase&&['win','lose','draw'].includes(s.phase))state=s.phase;
+ if(s.result){window.__shMatchResult=s.result;window.dispatchEvent(new CustomEvent('sh-multiplayer-result',{detail:s.result}));}
  lastSnapshotAt=Date.now();return true;
 }
 function executeRemoteAction(actor,action){
