@@ -222,3 +222,31 @@ end;
 $$;
 revoke all on function public.apply_soul_hunt_ai_tactical_memory(text[],text,jsonb) from public, anon, authenticated;
 grant execute on function public.apply_soul_hunt_ai_tactical_memory(text[],text,jsonb) to service_role;
+
+-- Tactical learning is applied in the same transaction as the authoritative
+-- match report, so a duplicate/retried report cannot double-count it.
+create or replace function private.apply_ai_tactical_report_after_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_tactical jsonb;
+begin
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',p->>'id','role',p->>'role','characterId',p->>'characterId',
+    'counters',coalesce(p->'tactical'->'counters','{}'::jsonb)
+  )),'[]'::jsonb)
+  into v_tactical
+  from jsonb_array_elements(coalesce(new.report->'participants','[]'::jsonb)) as item(p);
+  if jsonb_array_length(v_tactical)=4 then
+    perform public.apply_soul_hunt_ai_tactical_memory(new.ai_accounts,new.match_id,v_tactical);
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists soul_hunt_ai_tactical_report_after_insert on public.soul_hunt_ai_player_match_reports;
+create trigger soul_hunt_ai_tactical_report_after_insert
+after insert on public.soul_hunt_ai_player_match_reports
+for each row execute function private.apply_ai_tactical_report_after_insert();
