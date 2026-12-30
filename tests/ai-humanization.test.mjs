@@ -75,7 +75,7 @@ test('persistent AI account personality and learned memory are copied into chara
   assert.match(indexSource, /behaviorMemory:profile\.behaviorMemory\|\|memory\.behaviorMemory/);
   assert.match(indexSource, /playerRole==='survivor'\?syncAIAccountBrain\(scoped,AI\.hunter\):scoped/);
   assert.match(indexSource, /return syncAIAccountBrain\(scoped,AI\.survivor\)/);
-  assert.match(accountSource, /entity\.profile=profile\(account\)/);
+  assert.match(accountSource, /entity\.profile=profile\(account,role,characterId\)/);
   assert.match(accountSource, /behaviorMemory:a\.behaviorMemory\|\|\{\}/);
 });
 
