@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const runtime = await readFile(new URL('../multiplayer-runtime.js', import.meta.url), 'utf8');
-const migration = await readFile(new URL('../supabase/migrations/20261230002100_multiplayer_ai_hunter_main_and_practice_characters.sql', import.meta.url), 'utf8');\nconst personalityMigration = await readFile(new URL('../supabase/migrations/20261230002200_balance_ai_hunter_main_practice_by_personality.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261230002100_multiplayer_ai_hunter_main_and_practice_characters.sql', import.meta.url), 'utf8');\nconst personalityMigration = await readFile(new URL('../supabase/migrations/20261230002200_balance_ai_hunter_main_practice_by_personality.sql', import.meta.url), 'utf8');\nconst hunterGraceMigration = await readFile(new URL('../supabase/migrations/20261230002300_hunter_disconnect_grace_and_reclaim.sql', import.meta.url), 'utf8');\nconst indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('a disconnected remote survivor is frozen before the 60-second AI takeover threshold', () => {
   assert.match(runtime, /const disconnectedFor=Date\.now\(\)-remote\.at/);
@@ -40,4 +40,16 @@ test('seeded AI personalities map to varied hunter main and practice pools', () 
   assert.match(personalityMigration, /when '協力的' then array\['marie','nurse','flab'\]/);
   assert.match(personalityMigration, /when '慎重' then array\['ivy','nurse','flab'\]/);
   assert.match(personalityMigration, /ordered_choices\[choice_offset\+1\] as main_character/);
+});
+
+test('a disconnected human hunter is held still for the remaining one-minute grace period', () => {
+  assert.match(runtime, /data\.hunter_last_seen_at/);
+  assert.match(runtime, /window\.__shHunterDisconnectGraceUntil=hunterSeen\+60000/);
+  assert.match(indexHtml, /HN\.stun=Math\.max\(Number\(HN\.stun\)\|\|0,\(Number\(window\.__shHunterDisconnectGraceUntil\)-Date\.now\(\)\)\/1000\)/);
+});
+
+test('a hunter can reclaim authority only when returning within 60 seconds', () => {
+  assert.match(hunterGraceMigration, /member_team='hunter'[\s\S]*?member_last_seen>=now\(\)-interval '60 seconds'/);
+  assert.match(hunterGraceMigration, /authority_user_id=me,authority_last_seen_at=now\(\)/);
+  assert.match(hunterGraceMigration, /'hunter_last_seen_at',hunter_last_seen/);
 });
