@@ -234,7 +234,7 @@ test('spectate mode lets the player choose a living survivor and follows that su
 });
 test('survivor decode and skill inputs are dispatched to actor-specific gameplay paths',()=>{
  assert.match(runtime,/actor\.ai\.mode='decode'/);
- assert.match(runtime,/controls\?\.has\('newSkill'\)/);
+ assert.match(runtime,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
  assert.match(runtime,/actor\.shSoulReturnCD=15/);
  assert.doesNotMatch(runtime,/rt\?\.invokeFor\('survivor',id,'skill',S\)\?\?ability\(\)/);
 });
