@@ -55,7 +55,9 @@ function withRemoteSurvivor(actor,callback){
 function executeRemoteAction(actor,action){
  const id=String(actor?.role||'itako'),rt=window.SoulHuntCharacterRuntime,team=window.soulHuntTeamState;
  if(!actor)return;
- if(action==='skill'&&rt){
+ if(action.startsWith('knight:')){window.__shKnight?.useExtraFor?.(actor,action.slice(7));}
+ else if(action.startsWith('knight-direction:')){window.__shKnight?.swipeFor?.(actor,action.slice(17));}
+ else if(action==='skill'&&rt){
   const used=withRemoteSurvivor(actor,()=>rt.invokeFor('survivor',id,'newSkill',actor));
   if(!used){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y),bodyDist=Math.hypot(actor.x-HN.x,actor.y-HN.y);const ctx={dt:.016,threat:near<420,near,bodyDist,skillUse:.8,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};rt.invokeFor('survivor',id,'aiSkill',actor,ctx);}
  }else if(action==='soul'&&typeof soul==='function'){withRemoteSurvivor(actor,()=>soul());}
@@ -70,7 +72,7 @@ function executeRemoteAction(actor,action){
 function installActionCapture(){
  if(window.__SH_MULTIPLAYER_ACTION_CAPTURE)return;window.__SH_MULTIPLAYER_ACTION_CAPTURE=true;
  const map={soul:'soul',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',interact:'decode','sh-rescue-action':'rescue','sh-heal-action':'heal','sh-selfheal-action':'selfheal','sh-board-action':'board','sh-vault-action':'vault'};
- document.addEventListener('click',e=>{if(!config||config.team!=='survivor'||config.isAuthority)return;const el=e.target?.closest?.('[id]');const action=el&&map[el.id];if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);},{capture:true});
+ document.addEventListener('click',e=>{if(!config||config.team!=='survivor'||config.isAuthority)return;const knight=e.target?.closest?.('[data-knight]'),direction=e.target?.closest?.('[data-knight-direction]'),el=e.target?.closest?.('[id]');let action=knight?'knight:'+knight.dataset.knight:direction?'knight-direction:'+direction.dataset.knightDirection:(el&&map[el.id]);if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);const menu=document.getElementById('sh-knight-direction-menu');if(menu&&direction)menu.style.display='none';},{capture:true});
  window.addEventListener('keydown',e=>{if(!config||config.team!=='survivor'||config.isAuthority||e.repeat)return;const key=String(e.key||'').toLowerCase(),action=({' ':'soul',e:'act',r:'skill',q:'spirit',f:'mirror',g:'gate',x:'decode'})[key];if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);},{capture:true});
 }
 function installAIHook(){
