@@ -83,7 +83,8 @@
   reportFor(account,role){
    const char=role==='hunter'?(account.equipped?.hunterCharacter||'ivy'):(account.equipped?.survivorCharacter||'itako');
    const m=getMem(account,role,char);
-   return {id:account.id,role,characterId:char,counters:{
+   const opponentId=role==='survivor'?(root.hunterVisual||root.HN?.type||'unknown'):'survivor_team';
+   return {id:account.id,role,characterId:char,opponentId:String(opponentId).toLowerCase().replace(/[^a-z_]/g,'').slice(0,24)||'unknown',counters:{
     rescueAttempts:clamp(m.rescueAttempts),rescueSuccesses:clamp(m.rescueSuccesses),rescueAborts:clamp(m.rescueAborts),
     chaseSeconds:clamp(m.chaseSeconds,36000),chaseDowns:clamp(m.chaseDowns),
     decodeSeconds:clamp(m.decodeSeconds,36000),decodeInterruptions:clamp(m.decodeInterruptions),decodeCompleted:clamp(m.decodeCompleted),
