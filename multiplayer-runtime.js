@@ -175,7 +175,13 @@ async function start(c){
   await stop();config=c;roomId=c.roomId;me=c.me;inputSession=String(Date.now())+'-'+Math.random().toString(36).slice(2);inputSequence=0;client=c.client||await window.SoulHuntAICloud.getPlayerClient();
   const result=await client.rpc('sh_match_start_game',{p_room:roomId});if(result.error)throw result.error;
   authorityId=result.data.authority_user_id;config.isAuthority=authorityId===me;
-  playerRole=c.team;hunterVisual=c.hunter.character_id;
+  playerRole=c.team;
+  const hunterId=String(c.hunter?.character_id||'');
+  if(!['flab','ivy','idora','marie','nurse','judge'].includes(hunterId))throw new Error('AI/プレイヤーハンターの選択キャラクターIDが不正です: '+(hunterId||'未設定'));
+  hunterVisual=hunterId;
+  // The server-selected hunter ID is authoritative. Clear stale local picks before any AI/runtime initialization.
+  window.__shAIHunterCharacter=hunterId;window.__shAIHunterRuntimeCharacter=hunterId;
+  HN.type=hunterId;HN.aiCharacterId=hunterId;
   // The survivor character must be selected before startMatch activates its runtime scope.
   // Setting survivorVisual afterwards leaves the already-activated Itako scope in control.
   survivorVisual=c.team==='survivor'?c.mine.character_id:(c.members.find(x=>x.team==='survivor'&&x.slot===1)?.character_id||'itako');

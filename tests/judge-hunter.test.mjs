@@ -177,5 +177,5 @@ test('Judge AI does not swing at a detached soul position', () => {
 test('Trial match start synchronizes the explicitly selected hunter into the survivor-side AI runtime', () => {
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /function startMatch\(h\)\{hunterVisual=h;if\(playerRole==='survivor'\)\{window\.__shAIHunterCharacter=h;HN\.type=h;HN\.aiCharacterId=h;window\.__shAIHunterRuntimeCharacter=h;\}/);
-  assert.match(index, /playerRole==='survivor'\?\(window\.__shAIHunterCharacter\|\|HN\.aiCharacterId\|\|hunterVisual\)/);
+  assert.match(index, /playerRole==='survivor'\?\(HN\.aiCharacterId\|\|HN\.type\|\|hunterVisual\|\|window\.__shAIHunterCharacter\)/);
 });

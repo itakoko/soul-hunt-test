@@ -1658,8 +1658,9 @@ function survivorAIState(){
 }
 function hunterAIState(){
  const runtime=window.SoulHuntCharacterRuntime;
- const selectedId=playerRole==='survivor'?(window.__shAIHunterCharacter||HN.aiCharacterId||hunterVisual):(hunterVisual||HN.type);
- const id=['flab','ivy','idora','marie','nurse','judge'].includes(selectedId)?selectedId:'flab';
+ const selectedId=playerRole==='survivor'?(HN.aiCharacterId||HN.type||hunterVisual||window.__shAIHunterCharacter):(HN.aiCharacterId||HN.type||hunterVisual);
+ const id=['flab','ivy','idora','marie','nurse','judge'].includes(selectedId)?selectedId:null;
+ if(!id){window.__SH_MULTIPLAYER_HUNTER_ID_ERROR='AIハンターのキャラクターIDが不正です: '+String(selectedId);return syncAIAccountBrain(AI.hunter,AI.hunter);}
  if(!runtime)return syncAIAccountBrain(AI.hunter,AI.hunter);
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
  // The hunter AI account is stored on AI.hunter while its movement brain is
