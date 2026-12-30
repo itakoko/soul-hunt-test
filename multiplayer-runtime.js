@@ -56,17 +56,29 @@ function withRemoteSurvivor(actor,callback){
 function executeRemoteAction(actor,action){
  const id=String(actor?.role||'itako'),rt=window.SoulHuntCharacterRuntime,team=window.soulHuntTeamState;
  if(!actor)return false;
- // Dispatch through the registered character runtime controls while the remote actor is scoped as S.
- // Do not treat a synthetic DOM click as success: some controls (notably soulReturn) have no DOM listener.
- const scoped=fn=>withRemoteSurvivor(actor,fn);
- if(action==='soul')return scoped(()=>rt?.invokeFor('survivor',id,'soul',S)??soul());
- if(action==='soulReturn')return scoped(()=>rt?.invokeFor('survivor',id,'soulReturn',S)??returnSurvivorSoulToBody());
- if(action==='act')return scoped(()=>rt?.invokeFor('survivor',id,'act',S)??act());
- if(action==='skill')return scoped(()=>rt?.invokeFor('survivor',id,'skill',S)??ability());
- if(action==='spirit')return scoped(()=>rt?.invokeFor('survivor',id,'spirit',S)??choose());
- if(action==='decode')return scoped(()=>interact());
+ const scoped=fn=>withRemoteSurvivor(actor,fn),slot=slotForActor(actor);
+ const remote=remoteInputs.get(slot);
+ if(action==='soul')return scoped(()=>rt?.invokeFor('survivor',id,'soul',S)===true);
+ if(action==='soulReturn')return scoped(()=>rt?.invokeFor('survivor',id,'soulReturn',S)===true);
+ if(action==='skill'){
+  const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y);
+  const ctx={dt:.016,threat:near<420,near,bodyDist:Math.hypot(actor.x-HN.x,actor.y-HN.y),skillUse:1,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};
+  const used=rt?.invokeFor('survivor',id,'aiSkill',actor,ctx);
+  if(ctx.used===undefined&&used!==true){return scoped(()=>rt?.invokeFor('survivor',id,'newSkill',S)===true);}
+  return !!ctx.used;
+ }
+ if(action==='act'||action==='decode'){
+  if(actor.soul)return scoped(()=>rt?.invokeFor('survivor',id,'act',S)===true);
+  const target=cps.filter(q=>!q.done&&Math.hypot(actor.x-q.x,actor.y-q.y)<75).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y))[0];
+  if(!target)return false;
+  actor.decodeTarget=target;actor.ai=actor.ai||{};actor.ai.mode='decode';actor.ai.decodeTarget=target;
+  if(remote){remote.mode='decode';remote.forceAI=true;}
+  return true;
+ }
+ if(action==='interact')return scoped(()=>interact());
+ if(action==='spirit')return scoped(()=>rt?.invokeFor('survivor',id,'spirit',S)===true);
  if(action==='mirror')return scoped(()=>mirror());
- if(action==='gate')return scoped(()=>gate());
+ if(action==='gate'){actor.ai=actor.ai||{};actor.ai.mode='gate';if(remote){remote.mode='gate';remote.forceAI=true;}return true;}
  if(action.startsWith('knight:'))return !!window.__shKnight?.useExtraFor?.(actor,action.slice(7));
  if(action.startsWith('knight-direction:'))return !!window.__shKnight?.swipeFor?.(actor,action.slice(17));
  const controlIds={rescue:'sh-rescue-action',heal:'sh-heal-action',selfheal:'sh-selfheal-action',board:'sh-board-action',vault:'sh-vault-action'};
@@ -75,22 +87,23 @@ function executeRemoteAction(actor,action){
  if(action==='rescue'&&team?.tryRescue)return !!team.tryRescue(actor);
  if(action==='heal'&&team?.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;return true;}}
  if(action==='selfheal'&&actor.down&&!actor.selfHealUsed){actor.selfHealUsed=true;actor.selfHealing=true;actor.healProgress=0;return true;}
- if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+a.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95){window.dropSoulHuntPallet?.(board,actor);return true;}}
+ if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+b.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95){window.dropSoulHuntPallet?.(board,actor);return true;}}
  if(action==='vault')return !!window.beginWindowVault?.(actor);
  return false;
 }
 function installActionCapture(){
  if(window.__SH_MULTIPLAYER_ACTION_CAPTURE)return;window.__SH_MULTIPLAYER_ACTION_CAPTURE=true;
- const map={soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',interact:'decode','sh-rescue-action':'rescue','sh-heal-action':'heal','sh-selfheal-action':'selfheal','sh-board-action':'board','sh-vault-action':'vault'};
- document.addEventListener('click',e=>{if(!config||config.team!=='survivor'||config.isAuthority)return;const el=e.target?.closest?.('[id]');if(el?.id==='sh-knight-sword'&&window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=false;return;}const knight=e.target?.closest?.('[data-knight]'),direction=e.target?.closest?.('[data-knight-direction]');let action=knight?'knight:'+knight.dataset.knight:direction?'knight-direction:'+direction.dataset.knightDirection:(el&&map[el.id]);if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);const menu=document.getElementById('sh-knight-direction-menu');if(menu&&direction)menu.style.display='none';},{capture:true});
+ const map={soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',interact:'interact','sh-rescue-action':'rescue','sh-heal-action':'heal','sh-selfheal-action':'selfheal','sh-board-action':'board','sh-vault-action':'vault'};
+ document.addEventListener('click',e=>{if(window.__shSpectating||!config||config.team!=='survivor'||config.isAuthority)return;const el=e.target?.closest?.('[id]');if(el?.id==='sh-knight-sword'&&window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=false;return;}const knight=e.target?.closest?.('[data-knight]'),direction=e.target?.closest?.('[data-knight-direction]');let action=knight?'knight:'+knight.dataset.knight:direction?'knight-direction:'+direction.dataset.knightDirection:(el&&map[el.id]);if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);const menu=document.getElementById('sh-knight-direction-menu');if(menu&&direction)menu.style.display='none';},{capture:true});
  document.addEventListener('pointerup',e=>{if(!config||config.team!=='survivor'||config.isAuthority)return;const el=e.target?.closest?.('#sh-knight-sword');if(!el||!window.__shKnightGuideMoved)return;const dir=window.__shKnightGuideDirection||'up';e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push('knight-direction:'+dir);window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=true;setTimeout(()=>{window.__SH_MULTIPLAYER_BLOCK_KNIGHT_CLICK=false;},500);try{const cancel=new PointerEvent('pointercancel',{pointerId:e.pointerId,bubbles:true});el.dispatchEvent(cancel);}catch(_){}},{capture:true});
- window.addEventListener('keydown',e=>{if(!config||config.team!=='survivor'||config.isAuthority||e.repeat)return;const key=String(e.key||'').toLowerCase(),action=({' ':'soul',e:'act',r:'skill',q:'spirit',f:'mirror',g:'gate',x:'decode'})[key];if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);},{capture:true});
+ window.addEventListener('keydown',e=>{if(window.__shSpectating||!config||config.team!=='survivor'||config.isAuthority||e.repeat)return;const key=String(e.key||'').toLowerCase(),action=({' ':'soul',e:'act',r:'skill',q:'spirit',f:'mirror',g:'gate',x:'act'})[key];if(!action)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingActions.push(action);},{capture:true});
 }
 function installAIHook(){
  const fn=window.updateSecondSurvivorAI;if(typeof fn!=='function'||fn===hooked)return;
  const wrapped=function(dt,target){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
   if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
+   a.shSoulReturnCD=Math.max(0,(Number(a.shSoulReturnCD)||0)-Math.max(0,Number(dt)||0));
    remote.actions.length=0;
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
    if(remote.forceAI||((remote.mode==='decode'||remote.mode==='gate')&&l<.04)){remote.forceAI=false;return fn.apply(this,arguments);}
@@ -111,12 +124,12 @@ function installInputChannel(member){
  if(member.team!=='survivor'||!member.user_id||member.user_id===me)return;
  const topic='sh-input-'+roomId+'-'+member.user_id;
  const ch=client.channel(topic,{config:{private:true}});
- ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}remoteInputs.set(member.slot,current);});
+ ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();remoteInputs.set(member.slot,current);if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}});
  ch.subscribe();inputChannels.push(ch);
 }
 async function sendInput(){
  if(!config||config.team!=='survivor'||!ownInputChannel)return;
- const p={user_id:me,session:inputSession,seq:++inputSequence,x:Number(input.x)||0,y:Number(input.y)||0,at:Date.now(),actions:pendingActions.splice(0,4)};
+ const p={user_id:me,session:inputSession,seq:++inputSequence,x:window.__shSpectating?0:(Number(input.x)||0),y:window.__shSpectating?0:(Number(input.y)||0),at:Date.now(),actions:window.__shSpectating?[]:pendingActions.splice(0,4)};
  try{await ownInputChannel.send({type:'broadcast',event:'input',payload:p});}catch(_){}
 }
 async function ping(){
