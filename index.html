@@ -6346,6 +6346,7 @@ let resultPanel=null,shownForMatch=false,eliminationPanel=null,eliminationChoice
 function spectatorCandidates(){
  return [S,ALLY2,ALLY3,ALLY4].map((v,i)=>({actor:v,slot:i+1})).filter(x=>x.actor&&x.actor.alive!==false&&!x.actor.escaped);
 }
+function spectatorEscape(value){return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[ch]));}
 function spectatorLabel(item){
  const v=item.actor,who=v.aiAccountName||('サバイバー '+item.slot),character=(typeof survivorName==='function'?survivorName(v):'')||v.role||'キャラクター未設定';
  return who+'（'+character+'）';
@@ -6365,7 +6366,7 @@ function updateSpectatorBar(){
  if(signature!==spectatorBarSignature){
   spectatorBar.innerHTML='<span>観戦対象</span><select id="sh-spectator-target" style="max-width:min(58vw,320px);padding:7px;border-radius:8px;background:#1d2a3c;color:#fff;border:1px solid #ffffff55"></select>';
   const select=spectatorBar.querySelector('#sh-spectator-target');
-  select.innerHTML=items.map(x=>'<option value="'+String(x.actor.id).replace(/"/g,'&quot;')+'">'+spectatorLabel(x)+'</option>').join('');
+  select.innerHTML=items.map(x=>'<option value="'+String(x.actor.id).replace(/"/g,'&quot;')+'">'+spectatorEscape(spectatorLabel(x))+'</option>').join('');
   select.value=String(target.actor.id);
   select.addEventListener('change',()=>{window.__shSpectatorTargetId=select.value;});
   spectatorBarSignature=signature;
