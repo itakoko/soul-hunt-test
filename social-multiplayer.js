@@ -28,7 +28,8 @@ const style=document.createElement('style');style.textContent=`
 #sh-social-notice.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:600px){.shs-shell{min-height:95vh}.shs-shell header{align-items:flex-start}#shs-content{min-height:300px}}
 `;document.head.appendChild(style);
-let activeTab='friends';let pendingPick={};let pickInteractionUntil=0;
+let activeTab='friends';let pendingPick={};let pickInteractionUntil=0;let aiRequestSelection={};let matchRenderBusy=false;let matchRefreshQueued=false;
+function refreshMatchSafely(root){if(panel.style.display!=='block'||activeTab!=='match')return;const focused=document.activeElement;const editing=focused&&root.contains(focused)&&/^(SELECT|INPUT|TEXTAREA)$/.test(focused.tagName);if(editing||Date.now()<pickInteractionUntil){matchRefreshQueued=true;return;}if(matchRenderBusy){matchRefreshQueued=true;return;}matchRenderBusy=true;match(root).catch(e=>notify(e.message)).finally(()=>{matchRenderBusy=false;if(matchRefreshQueued&&Date.now()>=pickInteractionUntil){matchRefreshQueued=false;setTimeout(()=>refreshMatchSafely(root),250);}});}
 function open(tab){panel.style.display='block';document.body.style.overflow='hidden';switchTab(tab||'friends');}
 function close(){panel.style.display='none';document.body.style.overflow='';if(channel){client.removeChannel(channel);channel=null;}if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
 async function ready(){if(!window.SoulHuntAICloud)throw new Error('クラウド接続モジュールが読み込まれていません');client=await window.SoulHuntAICloud.getPlayerClient();const {data:{user},error}=await client.auth.getUser();if(error||!user)throw error||new Error('プレイヤー認証に失敗しました');me=user.id;}
@@ -128,7 +129,7 @@ async function match(root){
    $('shs-rejoin-current').onclick=()=>startCurrentMatch().catch(e=>notify(e.message||'試合に入り直せませんでした'));
    $('shs-next-match').onclick=()=>nextMatch().catch(e=>notify(e.message||'次の試合へ進めませんでした'));
    if(refreshTimer)clearInterval(refreshTimer);
-   refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
+   refreshTimer=setInterval(()=>{refreshMatchSafely(root);},10000);
    return;
   }
   await startCurrentMatch();
@@ -153,8 +154,12 @@ async function match(root){
  $('shs-abandon-match').onclick=async()=>{if(!window.confirm('この試合を終了します。参加者全員が退出し、次のマッチングに進めるようになります。よろしいですか？'))return;const b=$('shs-abandon-match');b.disabled=true;try{await call('sh_match_abandon_room',{p_room:room});if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();notify('試合を終了しました。次の試合に参加できます。');await match(root);}catch(e){b.disabled=false;notify(e.message||'試合を終了できませんでした');}};
  if(isPicking&&mine.team==='survivor'&&aiMembersQ.data.some(x=>x.team==='survivor')){
   const aiRows=aiMembersQ.data.filter(x=>x.team==='survivor').sort((a,b)=>a.slot-b.slot);
-  root.insertAdjacentHTML('beforeend','<section class="shs-card" id="shs-ai-pick-requests"><h3>AIサバイバーへの希望</h3><p>希望を伝えると、AIは性格や得意分野に応じて受け入れるか断ります。</p><label>希望を伝えるAIサバイバー</label><select class="shs-select" id="shs-ai-request-target">'+aiRows.map(x=>'<option value="'+esc(x.ai_account_id)+'">サバイバー '+x.slot+' / '+esc(x.profile?.name||x.persona?.name||'AI')+' / 現在：'+esc((survivors.find(v=>v[0]===x.character_id)||[])[1]||'選択中')+'</option>').join('')+'</select><label>希望キャラクター</label><select class="shs-select" id="shs-ai-request-character">'+survivors.filter(x=>x[0]!=='helper').map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select><div class="shs-actions"><button class="shs-primary" id="shs-ai-request-character-btn">このキャラを希望する</button><button class="shs-muted" id="shs-ai-request-rescue-btn">救助職が足りないと伝える</button></div></section>');
-  const sendAIRequest=async type=>{const target=$('shs-ai-request-target')?.value;if(!target)return;try{const result=await call('sh_match_ai_pick_request',{p_room:room,p_ai_account_id:target,p_request_type:type,p_character:type==='character'?$('shs-ai-request-character').value:null});notify(result?.accepted?'AIが希望を受け入れました。':'AIは今回は希望を断りました。');await match(root);}catch(e){notify(e.message||'AIに希望を伝えられませんでした');}};
+  root.insertAdjacentHTML('beforeend','<section class="shs-card" id="shs-ai-pick-requests"><h3>AIサバイバーへの希望</h3><p>希望を伝えると、AIは性格や得意分野に応じて受け入れるか断ります。</p><label>希望を伝えるAIサバイバー</label><select class="shs-select" id="shs-ai-request-target">'+aiRows.map(x=>'<option value="'+esc(x.ai_account_id)+'" '+(String(x.ai_account_id)===String(aiRequestSelection[room]?.target)?'selected':'')+'>サバイバー '+x.slot+' / '+esc(x.profile?.name||x.persona?.name||'AI')+' / 現在：'+esc((survivors.find(v=>v[0]===x.character_id)||[])[1]||'選択中')+'</option>').join('')+'</select><label>希望キャラクター</label><select class="shs-select" id="shs-ai-request-character">'+survivors.filter(x=>x[0]!=='helper').map(x=>'<option value="'+x[0]+'" '+(x[0]===String(aiRequestSelection[room]?.character||'itako')?'selected':'')+'>'+x[1]+'</option>').join('')+'</select><div class="shs-actions"><button class="shs-primary" id="shs-ai-request-character-btn">このキャラを希望する</button><button class="shs-muted" id="shs-ai-request-rescue-btn">救助職が足りないと伝える</button></div></section>');
+  const touchAIRequest=()=>{pickInteractionUntil=Date.now()+30000;};
+  $('shs-ai-request-target').onfocus=touchAIRequest;$('shs-ai-request-target').onchange=()=>{aiRequestSelection[room]={...(aiRequestSelection[room]||{}),target:$('shs-ai-request-target').value};touchAIRequest();};
+  $('shs-ai-request-character').onfocus=touchAIRequest;$('shs-ai-request-character').onchange=()=>{aiRequestSelection[room]={...(aiRequestSelection[room]||{}),character:$('shs-ai-request-character').value};touchAIRequest();};
+  $('shs-ai-request-target').onblur=()=>{pickInteractionUntil=Date.now()+5000;};$('shs-ai-request-character').onblur=()=>{pickInteractionUntil=Date.now()+5000;};
+  const sendAIRequest=async type=>{const target=$('shs-ai-request-target')?.value;if(!target)return;aiRequestSelection[room]={target,character:$('shs-ai-request-character')?.value||'itako'};pickInteractionUntil=0;try{const result=await call('sh_match_ai_pick_request',{p_room:room,p_ai_account_id:target,p_request_type:type,p_character:type==='character'?$('shs-ai-request-character').value:null});notify(result?.accepted?'AIが希望を受け入れました。':'AIは今回は希望を断りました。');await match(root);}catch(e){notify(e.message||'AIに希望を伝えられませんでした');}};
   $('shs-ai-request-character-btn').onclick=()=>sendAIRequest('character');$('shs-ai-request-rescue-btn').onclick=()=>sendAIRequest('rescue');
  }
  if(isPicking){
@@ -166,9 +171,9 @@ async function match(root){
   $('shs-leave-room').onclick=async()=>{try{if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();await call('sh_match_room_leave',{p_room:room});await match(root);}catch(e){notify(e.message);}};
  }
  if(channel)client.removeChannel(channel);
- channel=client.channel('sh-match-'+room).on('postgres_changes',{event:'*',schema:'public',table:'sh_match_members',filter:'room_id=eq.'+room},()=>match(root)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'sh_match_rooms',filter:'id=eq.'+room},()=>match(root)).subscribe();
+ channel=client.channel('sh-match-'+room).on('postgres_changes',{event:'*',schema:'public',table:'sh_match_members',filter:'room_id=eq.'+room},()=>refreshMatchSafely(root)).on('postgres_changes',{event:'UPDATE',schema:'public',table:'sh_match_rooms',filter:'id=eq.'+room},()=>refreshMatchSafely(root)).subscribe();
  if(refreshTimer)clearInterval(refreshTimer);
- refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
+ refreshTimer=setInterval(()=>{refreshMatchSafely(root);},10000);
 }
 panel.querySelector('#shs-close').onclick=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();close();};panel.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.addEventListener('click',e=>{const b=e.target.closest('#sh-menu-match');if(b){e.preventDefault();open('match');} });
