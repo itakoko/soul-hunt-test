@@ -23,6 +23,11 @@ test('server stores per-character and per-role match outcomes in persistent beha
   assert.match(migration, /before update of stats, history, equipped/);
 });
 
+test('AI telemetry and cloud retry scripts parse as valid JavaScript', () => {
+  assert.doesNotThrow(() => new Function(telemetry));
+  assert.doesNotThrow(() => new Function(cloud));
+});
+
 test('live AI telemetry records rescue, chase, decode, healing and stuck outcomes', () => {
   for (const key of ['rescueAttempts','rescueSuccesses','rescueAborts','chaseSeconds','chaseDowns','decodeSeconds','decodeInterruptions','decodeCompleted','healsStarted','healsCompleted','stuckEvents']) {
     assert.match(telemetry, new RegExp(key));
