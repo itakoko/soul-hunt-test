@@ -6381,7 +6381,7 @@ function showResult(r){
  ].map(([k,v])=>'<div style="background:#ffffff10;border:1px solid #ffffff20;border-radius:10px;padding:10px"><div style="font-size:10px;color:#aab8cc">'+k+'</div><b style="font-size:17px">'+v+'</b></div>').join('');
  p.style.display='flex';
 }
-window.addEventListener('sh-multiplayer-result',event=>{const result=event.detail;if(!result)return;window.__shMatchResult=result;state=result.winner==='draw'?'draw':(result.playerWon?'win':'lose');shownForMatch=false;showResult(result);});
+window.addEventListener('sh-multiplayer-result',event=>{const result=event.detail;if(!result)return;const localResult={...result,playerWon:result.winner==='draw'?false:result.winner===playerRole};window.__shMatchResult=localResult;state=result.winner==='draw'?'draw':(localResult.playerWon?'win':'lose');shownForMatch=false;showResult(localResult);});
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  const out=oldUpdate.apply(this,arguments);
