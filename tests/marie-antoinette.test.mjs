@@ -16,6 +16,9 @@ test('Marie is a separately scoped hunter runtime, not a global game-loop wrappe
   assert.match(runtime, /collision:new Set\(\)/);
   assert.match(index, /queryActive\('collision'/);
   assert.match(hunter, /actor===HN\|\|actor\?\._shHunterMovementProxy===true/);
+  assert.match(hunter, /const isSurvivor=actor===S\|\|actor===ALLY2\|\|actor===ALLY3\|\|actor===ALLY4\|\|actor\?\._shSurvivorMovementProxy===true/);
+  assert.match(hunter, /if\(!isSurvivor\)return false/);
+  assert.match(hunter, /return data\(\)\.soldiers\.some\(s=>Math\.hypot\(x-s\.x,y-s\.y\)<keepOut\)/);
   assert.match(index, /_shHunterMovementProxy:true/);
 });
 
@@ -69,7 +72,7 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 });
 
 test('Hunter runtime modules use explicit cache versions', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261220-faceless-1/);
+  assert.match(index, /marie-antoinette\.js\?v=20261230-survivor-only-collision-1/);
   assert.match(index, /ai-accounts\.js\?v=20261228-judge-ai-1/);
   assert.match(index, /judge\.js\?v=20261228-11/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261228-judge-shop-1/);
