@@ -231,14 +231,15 @@
   // AI survivors need a wider clearance than the physical collision radius. The
   // path grid is 40 units wide, so this expanded keep-out zone makes placed
   // soldiers visible to route planning before an AI reaches the collision edge.
-  // The player-controlled Queen must be able to move through her own soldiers.
-  // Their keep-out zone is for survivors (especially AI pathfinding), not their owner.
-  // The hunter owns every soldier, whether controlled by the player or AI.
-  // Never let the owner's own units block its movement.
+  // Soldiers are obstacles only for survivor actors. Never collide with Marie,
+  // any hunter-side movement proxy, or actor-less world/path queries.
   if(actor===HN||actor?._shHunterMovementProxy===true)return false;
-  const aiControlled=!!actor&&actor!==S;
+  const isSurvivor=actor===S||actor===ALLY2||actor===ALLY3||actor===ALLY4||actor?._shSurvivorMovementProxy===true;
+  if(!isSurvivor)return false;
+  // AI survivors receive extra route-planning clearance; the player uses the physical radius.
+  const aiControlled=actor!==S;
   const keepOut=aiControlled?42:28;
-  return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<keepOut);
+  return data().soldiers.some(s=>Math.hypot(x-s.x,y-s.y)<keepOut);
  }
  function drawSoldier(s){
   x.save();x.translate(s.x,s.y);
