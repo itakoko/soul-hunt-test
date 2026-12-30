@@ -213,5 +213,5 @@ test('selected survivor visual is restored after startMatch initializes defaults
 test('remote character actions invoke the registered character-specific controls directly',()=>{
  assert.match(source,/rt\?\.invokeFor\('survivor',id,'soulReturn',S\)/);
  assert.match(source,/rt\?\.invokeFor\('survivor',id,'skill',S\)/);
- assert.match(source,/scoped\(\)=>interact\(\)/);
+ assert.match(source,/scoped\(\(\)=>interact\(\)\)/);
 });
