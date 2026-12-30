@@ -61,8 +61,7 @@ function executeRemoteAction(actor,action){
  if(action==='soul')return scoped(()=>rt?.invokeFor('survivor',id,'soul',S)===true);
  if(action==='soulReturn'){if((Number(actor.shSoulReturnCD)||0)>0)return false;actor.sx=actor.x;actor.sy=actor.y;actor.soul=false;actor.soulTarget=null;actor.shSoulReturnCD=15;return true;}
  if(action==='skill'){
-  const scope=rt?.getScope?.('survivor',id);
-  if(scope?.controls?.has('newSkill'))return scoped(()=>rt.invokeFor('survivor',id,'newSkill',S)===true);
+  if(['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'].includes(id))return scoped(()=>rt?.invokeFor('survivor',id,'newSkill',S)===true);
   return scoped(()=>rt?.invokeFor('survivor',id,'skill',S)===true);
  }
  if(action==='act'||action==='decode'){
