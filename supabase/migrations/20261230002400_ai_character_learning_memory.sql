@@ -166,6 +166,7 @@ declare
   v_role_chars jsonb;
   v_char_memory jsonb;
   v_recent jsonb;
+  v_matchups jsonb;
   v_key text;
   v_value integer;
   v_processed integer := 0;
@@ -212,10 +213,12 @@ begin
         order by ord desc limit 20) recent;
     v_char_memory := jsonb_set(v_char_memory,'{recent_tactical_matches}',v_recent,true);
     v_char_memory := jsonb_set(v_char_memory,'{tactical_updated_at}',to_jsonb(now()),true);
-    v_char_memory := jsonb_set(v_char_memory,array['matchups',v_opponent],
-      coalesce(v_char_memory->'matchups'->v_opponent,'{}'::jsonb) || jsonb_build_object(
+    v_matchups := coalesce(v_char_memory->'matchups','{}'::jsonb);
+    v_matchups := jsonb_set(v_matchups,array[v_opponent],
+      coalesce(v_matchups->v_opponent,'{}'::jsonb) || jsonb_build_object(
         'last_match_id',p_match_id,'updated_at',now(),'recent_counters',v_counters
       ),true);
+    v_char_memory := jsonb_set(v_char_memory,'{matchups}',v_matchups,true);
     v_role_chars := jsonb_set(v_role_chars,array[v_char],v_char_memory,true);
     v_chars := jsonb_set(v_chars,array[v_role],v_role_chars,true);
     v_memory := jsonb_set(v_memory,'{characters}',v_chars,true);
