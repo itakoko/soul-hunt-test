@@ -37,14 +37,28 @@ function applySnapshot(s){
  if(s.result){window.__shMatchResult=s.result;window.dispatchEvent(new CustomEvent('sh-multiplayer-result',{detail:s.result}));}
  lastSnapshotAt=Date.now();return true;
 }
+function replaceObject(target,source){for(const k of Object.keys(target))if(!Object.prototype.hasOwnProperty.call(source,k))delete target[k];Object.assign(target,source);}
+function withRemoteSurvivor(actor,callback){
+ if(!actor||typeof callback!=='function')return false;
+ const team=window.soulHuntTeamState;
+ if(actor!==S&&(team?.getChairProgress?.(S)!==null||team?.getChairProgress?.(actor)!==null))return false;
+ const oldRole=playerRole,oldVisual=survivorVisual,savedS=Object.assign({},S),savedActor=actor===S?null:Object.assign({},actor);
+ try{
+  if(actor!==S){replaceObject(S,savedActor);replaceObject(actor,savedS);}
+  playerRole='survivor';survivorVisual=String(actor.role||'itako');
+  return callback();
+ }finally{
+  if(actor!==S){const changed=Object.assign({},S);replaceObject(actor,changed);replaceObject(S,savedS);}
+  playerRole=oldRole;survivorVisual=oldVisual;
+ }
+}
 function executeRemoteAction(actor,action){
  const id=String(actor?.role||'itako'),rt=window.SoulHuntCharacterRuntime,team=window.soulHuntTeamState;
  if(!actor)return;
  if(action==='skill'&&rt){
-  const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y),bodyDist=Math.hypot(actor.x-HN.x,actor.y-HN.y);
-  const ctx={dt:.016,threat:near<420,near,bodyDist,skillUse:.8,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};
-  rt.invokeFor('survivor',id,'aiSkill',actor,ctx);
- }else if(action==='soul'&&rt){rt.invokeFor('survivor',id,'aiSoulStart',actor);}
+  const used=withRemoteSurvivor(actor,()=>rt.invokeFor('survivor',id,'newSkill'));
+  if(!used){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y),bodyDist=Math.hypot(actor.x-HN.x,actor.y-HN.y);const ctx={dt:.016,threat:near<420,near,bodyDist,skillUse:.8,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};rt.invokeFor('survivor',id,'aiSkill',actor,ctx);}
+ }else if(action==='soul'&&typeof soul==='function'){withRemoteSurvivor(actor,()=>soul());}
  else if((action==='act'||action==='rescue')&&team?.tryRescue){if(!team.tryRescue(actor)&&team.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}}
  else if(action==='heal'&&team?.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}
  else if(action==='selfheal'&&actor.down&&!actor.selfHealUsed){actor.selfHealUsed=true;actor.selfHealing=true;actor.healProgress=0;}
