@@ -37,7 +37,7 @@ function applySnapshot(s){
  if(s.result){const old=window.__shMatchResult;const isNew=!old||old.winner!==s.result.winner||old.reason!==s.result.reason||old.escaped!==s.result.escaped||old.eliminated!==s.result.eliminated;if(isNew){window.__shMatchResult=s.result;window.dispatchEvent(new CustomEvent('sh-multiplayer-result',{detail:s.result}));}}
  lastSnapshotAt=Date.now();return true;
 }
-function replaceObject(target,source){for(const k of Object.keys(target))if(!Object.prototype.hasOwnProperty.call(source,k))delete target[k];Object.assign(target,source);}
+function replaceObject(target,source){const keys=new Set([...Object.keys(target),...Object.keys(source)]);for(const k of keys){try{target[k]=Object.prototype.hasOwnProperty.call(source,k)?source[k]:undefined;}catch(_){}}}
 function withRemoteSurvivor(actor,callback){
  if(!actor||typeof callback!=='function')return false;
  const team=window.soulHuntTeamState,oldRole=playerRole,oldVisual=survivorVisual;
