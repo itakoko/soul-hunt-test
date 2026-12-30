@@ -59,7 +59,7 @@ function executeRemoteAction(actor,action){
  // Replay the real game control on the authority while S/player role are scoped to this remote survivor.
  const controlIds={soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',decode:'interact',rescue:'sh-rescue-action',heal:'sh-heal-action',selfheal:'sh-selfheal-action',board:'sh-board-action',vault:'sh-vault-action'};
  const controlId=controlIds[action];
- if(controlId){withRemoteSurvivor(actor,()=>{const button=document.getElementById(controlId);if(button){const wasDisabled=button.disabled;button.disabled=false;try{button.click();}finally{button.disabled=wasDisabled;}}});return;}
+ if(controlId){const dispatched=withRemoteSurvivor(actor,()=>{const button=typeof document!=='undefined'?document.getElementById(controlId):null;if(!button)return false;const wasDisabled=button.disabled;button.disabled=false;try{button.click();return true;}finally{button.disabled=wasDisabled;}});if(dispatched)return;}
 
  if(action.startsWith('knight:')){window.__shKnight?.useExtraFor?.(actor,action.slice(7));}
  else if(action.startsWith('knight-direction:')){window.__shKnight?.swipeFor?.(actor,action.slice(17));}
