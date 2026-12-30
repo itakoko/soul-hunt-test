@@ -7,7 +7,7 @@ const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_f
 const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
 const abandonMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000400_abandon_stuck_multiplayer_match.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
-const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_multiplayer_controls_ai_pick_requests.sql',import.meta.url),'utf8');
+const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_multiplayer_controls_ai_pick_requests.sql',import.meta.url),'utf8');
 
 test('social client is loaded on the test game and home buttons are wired',()=>{
  assert.match(html,/social-multiplayer\.js\?v=/);
@@ -234,7 +234,7 @@ test('AI survivors can accept or decline character and rescue-role requests',()=
 });
 test('AI pick timeout fills missing AI picks and marks AI readiness without auto-readying humans',()=>{
  assert.match(migration,/update public\.sh_match_ai_members/);
- assert.match(migration,/ready=true/);
+ assert.match(aiPickMigration,/ready=true/);
  assert.match(migration,/update public\.sh_match_members/);
- assert.doesNotMatch(migration,/set[^;]*ready=true/);
+ assert.doesNotMatch(aiPickMigration,/set[^;]*ready=true/);
 });
