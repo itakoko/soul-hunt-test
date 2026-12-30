@@ -8,6 +8,7 @@ const source = fs.readFileSync(new URL('../multiplayer-runtime.js', import.meta.
 function makeBus() {
   const topics = new Map();
   let storedState = null;
+  let authority = 'hunter';
   const makeClient = id => ({
     calls: [],
     channel(topic) {
@@ -39,14 +40,14 @@ function makeBus() {
     },
     async rpc(name, args) {
       this.calls.push({ name, args });
-      if (name === 'sh_match_start_game') return { data: { authority_user_id: 'hunter' }, error: null };
-      if (name === 'sh_match_game_ping') return { data: { authority_user_id: 'hunter', sequence: storedState?.sequence || 0, game_state: storedState || {} }, error: null };
+      if (name === 'sh_match_start_game') return { data: { authority_user_id: authority }, error: null };
+      if (name === 'sh_match_game_ping') return { data: { authority_user_id: authority, sequence: storedState?.sequence || 0, game_state: storedState || {} }, error: null };
       if (name === 'sh_match_store_game_state') { storedState = args.p_state; return { data: true, error: null }; }
       if (name === 'sh_match_finish_game') return { data: true, error: null };
       return { data: true, error: null };
     }
   });
-  return { makeClient, get storedState() { return storedState; } };
+  return { makeClient, setAuthority(id) { authority = id; }, get storedState() { return storedState; } };
 }
 
 function makePlayer(id, team, slot, client, members) {
@@ -157,4 +158,31 @@ test('authority snapshots restore all four survivors, ciphers, chair state and m
   await snapshotTimer.fn();
   assert.ok(clients[0].client.calls.some(x => x.name === 'sh_match_finish_game'));
   assert.equal(replica.state, 'win');
+});
+
+test('live authority failover promotes a survivor and remaps remote survivor slots', async () => {
+  const bus = makeBus();
+  const members = [
+    { user_id: 'hunter', team: 'hunter', slot: 1, character_id: 'flab', persona: {} },
+    ...[1,2,3,4].map(slot => ({ user_id: 'survivor'+slot, team: 'survivor', slot, character_id: 'itako', persona: {} }))
+  ];
+  const clients = members.map(m => makePlayer(m.user_id, m.team, m.slot, bus.makeClient(m.user_id), members));
+  for (const player of clients) {
+    await player.sandbox.SoulHuntMultiplayerRuntime.start({
+      client: player.client, me: player.mine.user_id, roomId: 'room-3',
+      team: player.mine.team, slot: player.mine.slot, mine: player.mine,
+      members, hunter: members[0]
+    });
+  }
+  const promoted = clients[2], remote = clients[1];
+  bus.setAuthority('survivor2');
+  await promoted.run(4000);
+  assert.equal(promoted.sandbox.__SH_MULTIPLAYER_REPLICA, false);
+  assert.equal(promoted.sandbox.SoulHuntMultiplayerRuntime.status.isAuthority, true);
+  remote.sandbox.input.x = 1;
+  await remote.run(50);
+  const before = promoted.sandbox.ALLY2.x;
+  promoted.sandbox.updateSecondSurvivorAI(0.1, promoted.sandbox.ALLY2);
+  assert.ok(promoted.sandbox.ALLY2.x > before, 'promoted survivor authority should map slot 1 to its remote ally actor');
+  assert.ok([...promoted.sandbox.timers.values()].some(x => x.ms === 100), 'new authority should begin broadcasting snapshots');
 });
