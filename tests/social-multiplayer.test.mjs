@@ -59,7 +59,7 @@ test('no caravan or spawn selection is part of multiplayer',()=>{
  assert.match(migration,/'caravan',false/);assert.match(migration,/'spawn_selection',false/);
 });
 test('match lobby subscribes to server updates and polls queue state',()=>{
- assert.match(js,/postgres_changes/);assert.match(js,/setInterval\(\(\)=>\{if\(panel\.style\.display==='block'&&activeTab==='match'\)/);
+ assert.match(js,/postgres_changes/);assert.match(js,/refreshMatchSafely\(root\)/);assert.match(js,/setInterval\(\(\)=>\{refreshMatchSafely\(root\);\},10000\)/);
 });
 
 test('AI friends can be added to and removed from a party through guarded RPCs',()=>{
