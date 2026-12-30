@@ -2,7 +2,7 @@
 'use strict';
 if(window.__SH_SOCIAL_V1)return;window.__SH_SOCIAL_V1=true;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const survivors=[['itako','イタコ'],['gambler','ギャンブラー'],['doctor','医師'],['mercenary','傭兵'],['traveler','旅人'],['helper','助手'],['magician','マジシャン'],['collector','収集家'],['offense','オフェンス'],['farmer','農家'],['dopagagi','ドパガキ'],['knight','騎士']];
+const survivors=[['itako','イタコ'],['gambler','ギャンブラー'],['doctor','医師'],['mercenary','傭兵'],['traveler','旅人'],['magician','マジシャン'],['collector','収集家'],['offense','オフェンス'],['farmer','農家'],['dopagagi','ドパガキ'],['knight','騎士']];
 const hunters=[['flab','フラバルー'],['ivy','アイヴィ'],['idora','イドーラ'],['marie','王妃'],['nurse','ナース'],['judge','ジャジメント']];
 let client=null,me=null,room=null,channel=null,refreshTimer=null;
 const call=async(fn,args={})=>{const {data,error}=await client.rpc(fn,args);if(error)throw error;return data;};
@@ -12,10 +12,10 @@ document.body.appendChild(panel);
 const style=document.createElement('style');style.textContent=`
 #sh-social{display:none;position:fixed;inset:0;z-index:25000;background:radial-gradient(ellipse at top,#213653,#080d18 70%);color:#edf4ff;font-family:inherit;overflow:auto;padding:clamp(8px,2vw,24px);box-sizing:border-box}
 .shs-shell{width:min(1050px,100%);min-height:min(700px,94vh);margin:auto;background:#101b2beF;border:1px solid #91b9e044;border-radius:18px;box-shadow:0 18px 70px #0009;padding:clamp(12px,2vw,24px);box-sizing:border-box}
-.shs-shell header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff20;padding-bottom:14px}
+ .shs-shell header{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;border-bottom:1px solid #ffffff20;padding-bottom:14px}
 .shs-shell header small{letter-spacing:.2em;color:#83b6df;font-weight:900}.shs-shell h2{margin:4px 0;font-size:clamp(20px,3vw,30px)}
-.shs-shell button{border:1px solid #ffffff28;border-radius:9px;background:#294765;color:white;padding:9px 13px;font-weight:800;cursor:pointer}
-.shs-shell nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.shs-shell nav button.active{background:#c49b5b;color:#161b22}
+ .shs-shell button{position:static!important;inset:auto!important;transform:none!important;float:none!important;border:1px solid #ffffff28;border-radius:9px;background:#294765;color:white;padding:9px 13px;font-weight:800;cursor:pointer}
+ .shs-shell nav{position:static!important;inset:auto!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin:14px 0!important;padding:0!important;transform:none!important;z-index:auto!important}.shs-shell nav button.active{background:#c49b5b;color:#161b22}
 #shs-content{min-height:380px}.shs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
 .shs-card{padding:14px;border:1px solid #ffffff20;border-radius:12px;background:#17263a}.shs-card h3{margin:0 0 10px;font-size:16px}.shs-card p{color:#b8c8db;font-size:13px}
 .shs-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff12;flex-wrap:wrap}
@@ -28,7 +28,7 @@ const style=document.createElement('style');style.textContent=`
 #sh-social-notice.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:600px){.shs-shell{min-height:95vh}.shs-shell header{align-items:flex-start}#shs-content{min-height:300px}}
 `;document.head.appendChild(style);
-let activeTab='friends';
+let activeTab='friends';let pendingPick={};let pickInteractionUntil=0;
 function open(tab){panel.style.display='block';document.body.style.overflow='hidden';switchTab(tab||'friends');}
 function close(){panel.style.display='none';document.body.style.overflow='';if(channel){client.removeChannel(channel);channel=null;}if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
 async function ready(){if(!window.SoulHuntAICloud)throw new Error('クラウド接続モジュールが読み込まれていません');client=await window.SoulHuntAICloud.getPlayerClient();const {data:{user},error}=await client.auth.getUser();if(error||!user)throw error||new Error('プレイヤー認証に失敗しました');me=user.id;}
@@ -97,7 +97,7 @@ async function match(root){
   if(q&&q.queued){
    root.innerHTML='<section class="shs-card"><h3>マッチング中</h3><p>選択陣営：'+(q.team==='hunter'?'ハンター':'サバイバー')+'</p><p>対戦相手を探しています。マッチング成立後にキャラピックへ進みます。</p><div class="shs-actions"><button class="shs-muted" id="shs-cancel-queue">マッチングをキャンセル</button></div></section>';
    $('shs-cancel-queue').onclick=async()=>{try{await call('sh_match_queue_leave');await match(root);}catch(e){notify(e.message);}};
-   if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
+   if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match'&&Date.now()>pickInteractionUntil)match(root).catch(e=>notify(e.message));},2000);
    return;
   }
   root.innerHTML='<section class="shs-card"><h3>陣営を選択</h3><p>最初に陣営だけを選びます。キャラクターはマッチング成立後に選択します。</p><div class="shs-faction-actions"><button class="shs-primary" id="shs-queue-survivor">サバイバーで参加</button><button id="shs-queue-hunter">ハンターで参加</button></div><p>サバイバー4人対ハンター1人。パーティはサバイバー側で参加します。キャラクター重複可。</p></section>';
@@ -121,9 +121,9 @@ async function match(root){
   }else throw new Error('マルチ同期モジュールが読み込まれていません');
  }
  const survivorNames=new Map(survivors),hunterNames=new Map(hunters);
- const label=x=>(x.team==='hunter'?hunterNames:survivorNames).get(x.character_id)||x.character_id||'未選択';
+ const label=x=>(x.team==='hunter'?hunterNames:survivorNames).get(x.character_id)||(x.character_id==='helper'?'未選択':x.character_id)||'未選択';
  const personaText=x=>{const p=x.persona||{};if(Array.isArray(p)){return p.map(v=>typeof v==='string'?v:(v.name||v.label||v.id||'')).filter(Boolean).join(' ・ ');}if(typeof p==='object')return Object.entries(p).filter(([k,v])=>v!==null&&v!==false&&v!=='').map(([k,v])=>typeof v==='string'?v:(v.name||v.label||k)).join(' ・ ')||'人格未設定';return '人格未設定';};
- const cards=team=>membersQ.data.filter(x=>x.team===team).map(x=>({...x,isAi:false})).concat(aiMembersQ.data.filter(x=>x.team===team).map(x=>({...x,isAi:true}))).sort((a,b)=>a.slot-b.slot).map(x=>'<div class="shs-slot '+(x.ready?'ready':'')+'"><small class="shs-persona">'+(x.isAi?'AI人格：'+esc(personaText(x)):(x.user_id===me&&x.persona&&Object.keys(x.persona).length?'自分の人格：設定済み':'人格：非公開'))+'</small><div class="shs-portrait">'+esc(label(x))+'</div><strong>'+(team==='hunter'?'ハンター':'サバイバー '+x.slot)+(x.isAi?' / AI':'')+'</strong><small>'+(x.ready?'選択確定':'選択中')+'</small></div>').join('');
+ const cards=team=>membersQ.data.filter(x=>x.team===team).map(x=>({...x,isAi:false})).concat(aiMembersQ.data.filter(x=>x.team===team).map(x=>({...x,isAi:true}))).sort((a,b)=>a.slot-b.slot).map(x=>{const secretHunter=x.team==='hunter'&&(x.isAi||x.user_id!==me);return '<div class="shs-slot '+(x.ready?'ready':'')+'"><small class="shs-persona">'+(secretHunter?'人格：非公開':(x.isAi?'AI人格：'+esc(personaText(x)):(x.user_id===me&&x.persona&&Object.keys(x.persona).length?'自分の人格：設定済み':'人格：非公開')))+'</small><div class="shs-portrait">'+esc(secretHunter?'ハンター（非公開）':label(x))+'</div><strong>'+(team==='hunter'?'ハンター':'サバイバー '+x.slot)+(x.isAi?' / AI':'')+'</strong><small>'+(x.ready?'選択確定':'選択中')+'</small></div>';}).join('');
  const isPicking=roomQ.data.status==='picking';
  const snapshot=roomQ.data.snapshot||{};
  const deadline=mine.team==='hunter'?snapshot.hunter_pick_deadline:snapshot.survivor_pick_deadline;
@@ -132,12 +132,14 @@ async function match(root){
  const personaSide=mine.team==='hunter'?'hunter':'survivor';
  let personaBuilds=[];try{const saved=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');personaBuilds=Array.isArray(saved?.[personaSide]?.builds)?saved[personaSide].builds:[];}catch(_){personaBuilds=[];}
  const equipped=window.__shEquippedPersonality;const selectedBuild=personaBuilds.find(b=>b.id===equipped?.id)||personaBuilds[0]||null;
- const personaOptions='<option value="">人格を選択しない</option>'+personaBuilds.map(b=>'<option value="'+esc(b.id)+'" '+(b.id===selectedBuild?.id?'selected':'')+'>'+esc(b.name||'保存した人格')+'</option>').join('');
- root.innerHTML='<section class="shs-card"><h3>'+(isPicking?'キャラピック':'試合準備')+'</h3><p>サバイバー4人 対 ハンター1人 ・ 同キャラ選択可</p><p>あなたの陣営：'+(mine.team==='hunter'?'ハンター':'サバイバー')+' ・ 残り時間：'+(remaining===null?'--':remaining+'秒')+'</p><div class="shs-slots shs-team-slots">'+cards('survivor')+cards('hunter')+'</div>'+(isPicking?'<label>使用キャラクター</label><select class="shs-select" id="shs-pick">'+myList.map(x=>'<option value="'+x[0]+'" '+(x[0]===mine.character_id?'selected':'')+'>'+x[1]+'</option>').join('')+'</select><label>使用する人格（保存済みの人格から選択）</label><select class="shs-select" id="shs-persona">'+personaOptions+'</select><div class="shs-actions"><button class="shs-primary" id="shs-pick-ready">'+(mine.ready?'確定済み':'キャラ・人格を確定')+'</button><button class="shs-muted" id="shs-pick-edit">選択を変更</button><button class="shs-muted" id="shs-leave-room">退出</button></div>':'<p>全員の選択が確定しました。試合開始処理を同期しています。</p>')+'<p>キャラバン・スポーン選択はありません。</p><div class="shs-actions"><button class="shs-muted" id="shs-abandon-match">この試合を終了して次の試合へ</button></div></section>';
+ const activePersonaId=pendingPick[room]?.personaId??selectedBuild?.id??'';const personaOptions='<option value="">人格を選択しない</option>'+personaBuilds.map(b=>'<option value="'+esc(b.id)+'" '+(String(b.id)===String(activePersonaId)?'selected':'')+'>'+esc(b.name||'保存した人格')+'</option>').join('');
+ root.innerHTML='<section class="shs-card"><h3>'+(isPicking?'キャラピック':'試合準備')+'</h3><p>サバイバー4人 対 ハンター1人 ・ 同キャラ選択可</p><p>あなたの陣営：'+(mine.team==='hunter'?'ハンター':'サバイバー')+' ・ 残り時間：'+(remaining===null?'--':remaining+'秒')+'</p><div class="shs-slots shs-team-slots">'+cards('survivor')+cards('hunter')+'</div>'+(isPicking?'<label>使用キャラクター</label><select class="shs-select" id="shs-pick">'+myList.filter(x=>x[0]!=='helper').map(x=>'<option value="'+x[0]+'" '+(x[0]===(pendingPick[room]?.character||mine.character_id)?'selected':'')+'>'+x[1]+'</option>').join('')+'</select><label>使用する人格（保存済みの人格から選択）</label><select class="shs-select" id="shs-persona">'+personaOptions+'</select><div class="shs-actions"><button class="shs-primary" id="shs-pick-ready">'+(mine.ready?'確定済み':'キャラ・人格を確定')+'</button><button class="shs-muted" id="shs-pick-edit">選択を変更</button><button class="shs-muted" id="shs-leave-room">退出</button></div>':'<p>全員の選択が確定しました。試合開始処理を同期しています。</p>')+'<p>キャラバン・スポーン選択はありません。</p><div class="shs-actions"><button class="shs-muted" id="shs-abandon-match">この試合を終了して次の試合へ</button></div></section>';
  $('shs-abandon-match').onclick=async()=>{if(!window.confirm('この試合を終了します。参加者全員が退出し、次のマッチングに進めるようになります。よろしいですか？'))return;const b=$('shs-abandon-match');b.disabled=true;try{await call('sh_match_abandon_room',{p_room:room});if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();notify('試合を終了しました。次の試合に参加できます。');await match(root);}catch(e){b.disabled=false;notify(e.message||'試合を終了できませんでした');}};
  if(isPicking){
+  const persistPick=async()=>{const id=$('shs-persona').value;const persona=personaBuilds.find(b=>String(b.id)===String(id))||{};pendingPick[room]={character:$('shs-pick').value,personaId:id};pickInteractionUntil=Date.now()+5000;await call('sh_match_pick',{p_room:room,p_character:pendingPick[room].character,p_outfit:null,p_persona:persona,p_ready:false});};
+  $('shs-pick').onchange=()=>persistPick().catch(e=>notify(e.message||'キャラクターを保存できませんでした'));$('shs-persona').onchange=()=>persistPick().catch(e=>notify(e.message||'人格を保存できませんでした'));
   if(remaining===0)call('sh_match_pick_timeout',{p_room:room}).then(()=>match(root)).catch(e=>notify(e.message));
-  const save=async readyState=>{const id=$('shs-persona').value;const persona=personaBuilds.find(b=>String(b.id)===String(id))||{};await call('sh_match_pick',{p_room:room,p_character:$('shs-pick').value,p_outfit:null,p_persona:persona,p_ready:readyState});await match(root);};
+  const save=async readyState=>{const id=$('shs-persona').value;const persona=personaBuilds.find(b=>String(b.id)===String(id))||{};const character=$('shs-pick').value;await call('sh_match_pick',{p_room:room,p_character:character,p_outfit:null,p_persona:persona,p_ready:readyState});pendingPick[room]={character,personaId:id};pickInteractionUntil=0;await match(root);};
   $('shs-pick-ready').onclick=()=>save(true).catch(e=>notify(e.message));$('shs-pick-edit').onclick=()=>save(false).catch(e=>notify(e.message));
   $('shs-leave-room').onclick=async()=>{try{if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();await call('sh_match_room_leave',{p_room:room});await match(root);}catch(e){notify(e.message);}};
  }
