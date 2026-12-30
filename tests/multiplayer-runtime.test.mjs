@@ -222,5 +222,5 @@ test('remote actions use actor-aware skill, decode, soul and soul-return handler
 });
 test('spectating clients cannot send movement or ability input',()=>{
  assert.match(source,/window\.__shSpectating\?0:/);
- assert.match(source,/if\(window\.__shSpectating\|\|!config/);
+ assert.match(source,/if\(window\.__shSpectating\)\{e\.preventDefault\(\);e\.stopPropagation\(\);e\.stopImmediatePropagation\(\);return;\}/);
 });
