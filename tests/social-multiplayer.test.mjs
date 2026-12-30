@@ -218,7 +218,7 @@ test('next-match flow leaves only the current player and queues the same faction
 
 test('remote survivor controls call registered handlers directly, including soul return and decode',()=>{
  assert.match(runtime,/invokeFor\('survivor',id,'soulReturn',S\)/);
- assert.match(runtime,/invokeSurvivorSkill\(\)/);
+ assert.match(runtime,/invokeFor\('survivor',id,'skill',S\)/);
  assert.match(runtime,/scoped\(\)=>interact\(\)/);
  assert.doesNotMatch(runtime,/const controlIds=\{soul:/);
 });
