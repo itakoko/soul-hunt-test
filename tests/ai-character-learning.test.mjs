@@ -8,6 +8,7 @@ const migration = readFileSync(new URL('../supabase/migrations/20261230002400_ai
 const tacticalMigration = readFileSync(new URL('../supabase/migrations/20261230002500_ai_tactical_matchup_memory.sql', import.meta.url), 'utf8');
 const edge = readFileSync(new URL('../supabase/functions/soul-hunt-ai-report/index.ts', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const cloud = readFileSync(new URL('../ai-cloud-sync.js', import.meta.url), 'utf8');
 
 test('AI character selection uses observed per-character match results with a confidence gate', () => {
   assert.match(accounts, /behaviorMemory\?\.characters\?\.\[role\]\?\.\[id\]/);
@@ -28,6 +29,9 @@ test('live AI telemetry records rescue, chase, decode, healing and stuck outcome
   }
   assert.match(accounts, /SoulHuntAITacticalLearning/);
   assert.match(html, /ai-learning\.js/);
+  assert.match(cloud, /PENDING_REPORTS_KEY/);
+  assert.match(cloud, /flushPendingReports/);
+  assert.match(cloud, /addEventListener\('online'/);
 });
 
 test('tactical summaries are whitelisted and persisted atomically with the match report', () => {
