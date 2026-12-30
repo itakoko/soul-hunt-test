@@ -1,0 +1,105 @@
+(function(){
+'use strict';
+if(window.SoulHuntMultiplayerRuntime)return;
+const actors=()=>[S,ALLY2,ALLY3,ALLY4];
+const actorFields=['x','y','sx','sy','soul','soulInitialized','hp','alive','escaped','down','carried','hitInvuln','hitStun','hitFlash','hitBoost','curse','bindTimer','decodeProgress','decodeTargetId','chairProgress','chairCount','struggleProgress','selfHealing','beingHealed','healProgress','rescueProgress','rescueDuration','rescueChairId','elbowCharges','elbowDash','elbowCooldown','doctorProgress','doctorCharges','doctorActive','gamblerStacks','gamblerCD','gamblerPending','gamblerFailure','gamblerReveal','adrenaline','faceX','faceY','role','id','gate','gateOpened','eq','have','en','cd','range','possessedByIvy','ivyPossessionCD','ivyPossessionEnd','soulTarget','soulX','soulY','prevX','prevY'];
+const hunterFields=['x','y','sx','sy','soul','soulTimer','stun','mark','attack','attackHit','attackRecovery','attackTargetId','attackStartX','attackStartY','attackState','dirX','dirY','curseRadius','curseDecayDistance','skillTimer','boost','possession','stones','teleportTimer','hitCount','trackingSpirit','trackingTarget','ivySoulDependCD','ivyStoneCD','ivyCarryCD','fourSouls','fourActive','fourTimer','fourRotation','fourMoveCD','formationCD','colorMarks','selectedSoul','fourMoveArmed','judge','type','aiCharacterId'];
+let client=null,roomId=null,authorityId=null,me=null,channel=null,inputChannels=[],heartbeat=null,sendTimer=null,snapshotTimer=null,sequence=0,startedRoom=null,starting=null,remoteInputs=new Map(),lastSnapshotAt=0,finishSent=false,hooked=null;
+let config=null;
+const clone=(v,depth=0)=>{if(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean')return v;if(depth>3)return null;if(Array.isArray(v))return v.slice(0,120).map(x=>clone(x,depth+1));if(typeof v==='object'){const o={};for(const [k,x] of Object.entries(v)){if(['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k))continue;if(typeof x!=='function')o[k]=clone(x,depth+1);}return o;}return null;};
+const actorForSlot=slot=>{if(config?.team==='hunter')return actors()[slot-1];if(slot===config?.slot)return S;const others=actors().slice(1);const slots=[1,2,3,4].filter(x=>x!==config?.slot);return others[slots.indexOf(slot)]||null;};
+const slotForActor=a=>{if(a===S&&config?.team==='survivor')return config.slot;return actors().indexOf(a)+1;};
+function serialize(){
+ const survivors={};for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot);if(!a)continue;const o={};for(const k of actorFields)if(a[k]!==undefined)o[k]=clone(a[k]);survivors[slot]=o;}
+ const h={};for(const k of hunterFields)if(HN[k]!==undefined)h[k]=clone(HN[k]);
+ const ciphers=Array.isArray(cps)?cps.map(q=>({x:q.x,y:q.y,progress:q.progress,done:!!q.done,locked:!!q.locked,owner:q.owner||null})): [];
+ const props=Array.isArray(boards)?boards.map(q=>({x:q.x,y:q.y,w:q.w,h:q.h,down:!!q.down,broken:!!q.broken,falling:!!q.falling,fallElapsed:q.fallElapsed,fallSpeed:q._shFallSpeed})): [];
+ return {protocol:1,at:Date.now(),sequence:++sequence,phase:typeof state==='string'?state:'play',time:Number(time)||0,presence:Number(presence)||0,hunter: h,survivors,ciphers,boards:props,result:window.__shMatchResult||null};
+}
+function applySnapshot(s){
+ if(!s||s.protocol!==1||!s.survivors)return false;
+ for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot),v=s.survivors[slot];if(!a||!v)continue;for(const k of actorFields)if(Object.prototype.hasOwnProperty.call(v,k))a[k]=clone(v[k]);}
+ if(s.hunter)for(const k of hunterFields)if(Object.prototype.hasOwnProperty.call(s.hunter,k))HN[k]=clone(s.hunter[k]);
+ if(Array.isArray(s.ciphers)&&Array.isArray(cps))s.ciphers.forEach((v,i)=>{const q=cps[i];if(q){q.progress=Number(v.progress)||0;q.done=!!v.done;q.locked=!!v.locked;if(v.owner!==undefined)q.owner=v.owner;}});
+ if(Array.isArray(s.boards)&&Array.isArray(boards))s.boards.forEach((v,i)=>{const q=boards[i];if(q){q.down=!!v.down;q.broken=!!v.broken;q.falling=!!v.falling;q.fallElapsed=Number(v.fallElapsed)||0;if(v.fallSpeed!==undefined)q._shFallSpeed=v.fallSpeed;}});
+ if(Number.isFinite(s.time))time=s.time;if(Number.isFinite(s.presence))presence=s.presence;
+ if(s.result)window.__shMatchResult=s.result;
+ lastSnapshotAt=Date.now();return true;
+}
+function installAIHook(){
+ const fn=window.updateSecondSurvivorAI;if(typeof fn!=='function'||fn===hooked)return;
+ const wrapped=function(dt,target){
+  const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
+  if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
+   const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
+   if(l>.04){moveSmart(a,dx,dy,116,dt);a.faceX=dx/l;a.faceY=dy/l;}
+   return;
+  }
+  return fn.apply(this,arguments);
+ };
+ wrapped.__shMultiplayerRemoteHook=true;window.updateSecondSurvivorAI=wrapped;hooked=wrapped;
+}
+function installInputChannel(member){
+ if(member.team!=='survivor'||member.user_id===me)return;
+ const topic='sh-input-'+roomId+'-'+member.user_id;
+ const ch=client.channel(topic,{config:{private:true}});
+ ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;remoteInputs.set(member.slot,{x:Number(p.x)||0,y:Number(p.y)||0,at:Date.now(),actions:Array.isArray(p.actions)?p.actions.slice(0,8):[]});});
+ ch.subscribe();inputChannels.push(ch);
+}
+async function sendInput(){
+ if(!config||config.team!=='survivor'||!channel)return;
+ const p={user_id:me,x:Number(input.x)||0,y:Number(input.y)||0,at:Date.now(),actions:[]};
+ try{await channel.send({type:'broadcast',event:'input',payload:p});}catch(_){}
+}
+async function ping(){
+ if(!client||!roomId)return;
+ try{
+  const {data,error}=await client.rpc('sh_match_game_ping',{p_room:roomId});if(error)throw error;
+  if(!data)return;
+  const next=data.authority_user_id;
+  if(next&&next!==authorityId){authorityId=next;config.isAuthority=next===me;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;if(data.game_state&&data.game_state.protocol===1)applySnapshot(data.game_state);if(config.isAuthority){for(const m of config.members)installInputChannel(m);}}
+  if(data.game_state&&Number(data.sequence)>sequence)applySnapshot(data.game_state);
+ }catch(e){window.__SH_MULTIPLAYER_LAST_ERROR=String(e?.message||e);}
+}
+async function publishSnapshot(){
+ if(!config?.isAuthority||!channel)return;
+ const snap=serialize();
+ try{await channel.send({type:'broadcast',event:'state',payload:snap});}catch(e){window.__SH_MULTIPLAYER_LAST_ERROR=String(e?.message||e);}
+ if(snap.sequence%10===0){try{await client.rpc('sh_match_store_game_state',{p_room:roomId,p_sequence:snap.sequence,p_state:snap});}catch(e){window.__SH_MULTIPLAYER_LAST_ERROR=String(e?.message||e);}}
+ if(snap.result&&!finishSent){finishSent=true;try{await client.rpc('sh_match_finish_game',{p_room:roomId,p_result:snap.result});}catch(e){finishSent=false;window.__SH_MULTIPLAYER_LAST_ERROR=String(e?.message||e);}}
+}
+async function start(c){
+ if(!c||!c.roomId||!c.members||!c.me)return false;
+ if(startedRoom===c.roomId&&config)return true;
+ if(starting)return starting;
+ starting=(async()=>{
+  await stop();config=c;roomId=c.roomId;me=c.me;client=c.client||await window.SoulHuntAICloud.getPlayerClient();
+  const result=await client.rpc('sh_match_start_game',{p_room:roomId});if(result.error)throw result.error;
+  authorityId=result.data.authority_user_id;config.isAuthority=authorityId===me;
+  playerRole=c.team;hunterVisual=c.hunter.character_id;
+  survivorVisual=c.team==='survivor'?c.mine.character_id:(c.members.find(x=>x.team==='survivor'&&x.slot===1)?.character_id||'itako');
+  startMatch(hunterVisual);
+  const ordered=c.members.filter(x=>x.team==='survivor').sort((a,b)=>a.slot-b.slot);
+  for(let slot=1;slot<=4;slot++){const m=ordered.find(x=>x.slot===slot);const a=actorForSlot(slot);if(a&&m){a.role=m.character_id;a.id='s'+slot;}}
+  if(c.team==='survivor'){S.role=c.mine.character_id;S.id='s'+c.mine.slot;}
+  if(config.isAuthority){window.__SH_MULTIPLAYER_REPLICA=false;for(const m of c.members)installInputChannel(m);}
+  else window.__SH_MULTIPLAYER_REPLICA=true;
+  channel=client.channel('sh-game-'+roomId,{config:{private:true}});
+  channel.on('broadcast',{event:'state'},msg=>{if(!config?.isAuthority&&msg?.payload)applySnapshot(msg.payload);});
+  await new Promise(resolve=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;resolve();}},2500);channel.subscribe(status=>{if(status==='SUBSCRIBED'&&!done){done=true;clearTimeout(t);resolve();}});});
+  if(!config.isAuthority){const {data}=await client.rpc('sh_match_game_ping',{p_room:roomId});if(data?.game_state?.protocol===1)applySnapshot(data.game_state);}
+  sendTimer=setInterval(sendInput,50);heartbeat=setInterval(ping,4000);
+  if(config.isAuthority){snapshotTimer=setInterval(publishSnapshot,100);installAIHook();}
+  startedRoom=roomId;window.__SH_MULTIPLAYER_STATUS={roomId,authorityId,isAuthority:config.isAuthority,protocol:1};
+  return true;
+ })().finally(()=>{starting=null;});
+ return starting;
+}
+async function stop(){
+ [sendTimer,heartbeat,snapshotTimer].forEach(t=>{if(t)clearInterval(t);});sendTimer=heartbeat=snapshotTimer=null;
+ if(channel&&client)try{await client.removeChannel(channel);}catch(_){}channel=null;
+ for(const ch of inputChannels)if(client)try{await client.removeChannel(ch);}catch(_){}inputChannels=[];
+ roomId=null;authorityId=null;config=null;remoteInputs.clear();startedRoom=null;finishSent=false;window.__SH_MULTIPLAYER_REPLICA=false;window.__SH_MULTIPLAYER_STATUS=null;
+}
+window.SoulHuntMultiplayerRuntime={start,stop,serialize,applySnapshot,get status(){return window.__SH_MULTIPLAYER_STATUS||null;}};
+})();
