@@ -68,6 +68,8 @@ function executeRemoteAction(actor,action){
  else if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+a.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95)window.dropSoulHuntPallet?.(board,actor);}
  else if(action==='vault')window.beginWindowVault?.(actor);
  else if(action==='spirit'&&rt)rt.invokeFor('survivor',id,'aiSoulMove',actor,{dt:.016,manual:true});
+ else if(action==='mirror'&&rt){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y);rt.invokeFor('survivor',id,'aiSkill',actor,{dt:.016,threat:near<420,near,bodyDist:Math.hypot(actor.x-HN.x,actor.y-HN.y),skillUse:1,useRangeChecks:true,autoSkillCD:0,hasTarget:true});}
+ else if(action==='gate'){actor.ai=actor.ai||{};actor.ai.mode='gate';const remote=remoteInputs.get(slotForActor(actor));if(remote)remote.forceAI=true;}
 }
 function installActionCapture(){
  if(window.__SH_MULTIPLAYER_ACTION_CAPTURE)return;window.__SH_MULTIPLAYER_ACTION_CAPTURE=true;
