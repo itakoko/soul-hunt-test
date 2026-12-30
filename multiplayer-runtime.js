@@ -119,8 +119,18 @@ async function start(c){
   survivorVisual=c.team==='survivor'?c.mine.character_id:(c.members.find(x=>x.team==='survivor'&&x.slot===1)?.character_id||'itako');
   startMatch(hunterVisual);
   const ordered=c.members.filter(x=>x.team==='survivor').sort((a,b)=>a.slot-b.slot);
-  for(let slot=1;slot<=4;slot++){const m=ordered.find(x=>x.slot===slot);const a=actorForSlot(slot);if(a&&m){a.role=m.character_id;a.id='s'+slot;a.aiPersonalityBuild=personaBuild(m.persona);}}
+  for(let slot=1;slot<=4;slot++){
+   const m=ordered.find(x=>x.slot===slot),a=actorForSlot(slot);if(!a||!m)continue;
+   a.role=m.character_id;a.id='s'+slot;a.aiPersonalityBuild=personaBuild(m.persona);
+   const p=m.persona||{},profile=m.profile||{};
+   a.aiPersonality=p.name||profile.personality||'マイペース';a.aiProfile={...profile,personality:a.aiPersonality,style:p.style||profile.style||'adaptive',egoist:!!p.egoist,traits:p.traits||profile.traits||{}};
+   a.aiAccountName=profile.name||p.name||'';
+   a.ai=a.ai||{};a.ai.profile=a.aiProfile;a.ai.personality=a.aiPersonality;
+  }
   HN.aiPersonalityBuild=personaBuild(c.hunter.persona);
+  HN.aiPersonality=c.hunter.persona?.name||c.hunter.profile?.personality||'マイペース';
+  HN.aiProfile={...(c.hunter.profile||{}),personality:HN.aiPersonality,style:c.hunter.persona?.style||'adaptive',egoist:!!c.hunter.persona?.egoist,traits:c.hunter.persona?.traits||c.hunter.profile?.traits||{}};
+  HN.aiAccountName=c.hunter.profile?.name||c.hunter.persona?.name||'';
   if(c.team==='survivor'){S.role=c.mine.character_id;S.id='s'+c.mine.slot;S.aiPersonalityBuild=personaBuild(c.mine.persona);}
   if(config.isAuthority){window.__SH_MULTIPLAYER_REPLICA=false;for(const m of c.members)installInputChannel(m);}else{window.__SH_MULTIPLAYER_REPLICA=true;if(c.team==='survivor'){ownInputChannel=client.channel('sh-input-'+roomId+'-'+me,{config:{private:true}});ownInputChannel.subscribe();}}
   channel=client.channel('sh-game-'+roomId,{config:{private:true}});
