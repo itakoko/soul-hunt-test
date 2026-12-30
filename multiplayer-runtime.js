@@ -55,27 +55,29 @@ function withRemoteSurvivor(actor,callback){
 }
 function executeRemoteAction(actor,action){
  const id=String(actor?.role||'itako'),rt=window.SoulHuntCharacterRuntime,team=window.soulHuntTeamState;
- if(!actor)return;
- // Replay the real game control on the authority while S/player role are scoped to this remote survivor.
- const controlIds={soul:'soul',soulReturn:'soulReturn',act:'act',skill:'skill',spirit:'spirit',mirror:'mirror',gate:'gate',decode:'interact',rescue:'sh-rescue-action',heal:'sh-heal-action',selfheal:'sh-selfheal-action',board:'sh-board-action',vault:'sh-vault-action'};
+ if(!actor)return false;
+ // Dispatch through the registered character runtime controls while the remote actor is scoped as S.
+ // Do not treat a synthetic DOM click as success: some controls (notably soulReturn) have no DOM listener.
+ const scoped=fn=>withRemoteSurvivor(actor,fn);
+ if(action==='soul')return scoped(()=>rt?.invokeFor('survivor',id,'soul',S)??soul());
+ if(action==='soulReturn')return scoped(()=>rt?.invokeFor('survivor',id,'soulReturn',S)??returnSurvivorSoulToBody());
+ if(action==='act')return scoped(()=>rt?.invokeFor('survivor',id,'act',S)??act());
+ if(action==='skill')return scoped(()=>invokeSurvivorSkill());
+ if(action==='spirit')return scoped(()=>rt?.invokeFor('survivor',id,'spirit',S)??choose());
+ if(action==='decode')return scoped(()=>interact());
+ if(action==='mirror')return scoped(()=>mirror());
+ if(action==='gate')return scoped(()=>gate());
+ if(action.startsWith('knight:'))return !!window.__shKnight?.useExtraFor?.(actor,action.slice(7));
+ if(action.startsWith('knight-direction:'))return !!window.__shKnight?.swipeFor?.(actor,action.slice(17));
+ const controlIds={rescue:'sh-rescue-action',heal:'sh-heal-action',selfheal:'sh-selfheal-action',board:'sh-board-action',vault:'sh-vault-action'};
  const controlId=controlIds[action];
- if(controlId){const dispatched=withRemoteSurvivor(actor,()=>{const button=typeof document!=='undefined'?document.getElementById(controlId):null;if(!button)return false;const wasDisabled=button.disabled;button.disabled=false;try{button.click();return true;}finally{button.disabled=wasDisabled;}});if(dispatched)return;}
-
- if(action.startsWith('knight:')){window.__shKnight?.useExtraFor?.(actor,action.slice(7));}
- else if(action.startsWith('knight-direction:')){window.__shKnight?.swipeFor?.(actor,action.slice(17));}
- else if(action==='skill'&&rt){
-  const used=withRemoteSurvivor(actor,()=>rt.invokeFor('survivor',id,'newSkill',S));
-  if(!used){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y),bodyDist=Math.hypot(actor.x-HN.x,actor.y-HN.y);const ctx={dt:.016,threat:near<420,near,bodyDist,skillUse:.8,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};rt.invokeFor('survivor',id,'aiSkill',actor,ctx);}
- }else if(action==='soul'&&typeof soul==='function'){withRemoteSurvivor(actor,()=>soul());}
- else if((action==='act'||action==='rescue')&&team?.tryRescue){if(!team.tryRescue(actor)&&team.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}}
- else if(action==='heal'&&team?.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}
- else if(action==='selfheal'&&actor.down&&!actor.selfHealUsed){actor.selfHealUsed=true;actor.selfHealing=true;actor.healProgress=0;}
- else if(action==='decode'){actor.ai=actor.ai||{};actor.ai.mode='decode';actor.ai.decodeTarget=cps.filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y))[0]||null;const remote=remoteInputs.get(slotForActor(actor));if(remote){remote.forceAI=true;remote.mode='decode';}}
- else if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+a.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95)window.dropSoulHuntPallet?.(board,actor);}
- else if(action==='vault')window.beginWindowVault?.(actor);
- else if(action==='spirit'&&rt)rt.invokeFor('survivor',id,'aiSoulMove',actor,{dt:.016,manual:true});
- else if(action==='mirror'&&rt){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y);rt.invokeFor('survivor',id,'aiSkill',actor,{dt:.016,threat:near<420,near,bodyDist:Math.hypot(actor.x-HN.x,actor.y-HN.y),skillUse:1,useRangeChecks:true,autoSkillCD:0,hasTarget:true});}
- else if(action==='gate'){actor.ai=actor.ai||{};actor.ai.mode='gate';const remote=remoteInputs.get(slotForActor(actor));if(remote){remote.forceAI=true;remote.mode='gate';}}
+ if(controlId)return scoped(()=>{const button=document.getElementById(controlId);if(!button)return false;const wasDisabled=button.disabled;button.disabled=false;try{button.click();return true;}finally{button.disabled=wasDisabled;}});
+ if(action==='rescue'&&team?.tryRescue)return !!team.tryRescue(actor);
+ if(action==='heal'&&team?.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;return true;}}
+ if(action==='selfheal'&&actor.down&&!actor.selfHealUsed){actor.selfHealUsed=true;actor.selfHealing=true;actor.healProgress=0;return true;}
+ if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+a.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95){window.dropSoulHuntPallet?.(board,actor);return true;}}
+ if(action==='vault')return !!window.beginWindowVault?.(actor);
+ return false;
 }
 function installActionCapture(){
  if(window.__SH_MULTIPLAYER_ACTION_CAPTURE)return;window.__SH_MULTIPLAYER_ACTION_CAPTURE=true;
