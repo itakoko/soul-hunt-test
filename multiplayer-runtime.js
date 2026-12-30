@@ -56,7 +56,7 @@ function executeRemoteAction(actor,action){
  const id=String(actor?.role||'itako'),rt=window.SoulHuntCharacterRuntime,team=window.soulHuntTeamState;
  if(!actor)return;
  if(action==='skill'&&rt){
-  const used=withRemoteSurvivor(actor,()=>rt.invokeFor('survivor',id,'newSkill'));
+  const used=withRemoteSurvivor(actor,()=>rt.invokeFor('survivor',id,'newSkill',actor));
   if(!used){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y),bodyDist=Math.hypot(actor.x-HN.x,actor.y-HN.y);const ctx={dt:.016,threat:near<420,near,bodyDist,skillUse:.8,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};rt.invokeFor('survivor',id,'aiSkill',actor,ctx);}
  }else if(action==='soul'&&typeof soul==='function'){withRemoteSurvivor(actor,()=>soul());}
  else if((action==='act'||action==='rescue')&&team?.tryRescue){if(!team.tryRescue(actor)&&team.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}}
