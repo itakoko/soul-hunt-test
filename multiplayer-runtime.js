@@ -162,7 +162,7 @@ async function start(c){
   if(c.team==='survivor'){S.role=c.mine.character_id;S.id='s'+c.mine.slot;S.aiPersonalityBuild=personaBuild(c.mine.persona);}
   if(config.isAuthority){window.__SH_MULTIPLAYER_REPLICA=false;for(const m of c.members)installInputChannel(m);}else{window.__SH_MULTIPLAYER_REPLICA=true;if(c.team==='survivor'){ownInputChannel=client.channel('sh-input-'+roomId+'-'+me,{config:{private:true}});ownInputChannel.subscribe();}}
   channel=client.channel('sh-game-'+roomId,{config:{private:true}});
-  channel.on('broadcast',{event:'state'},msg=>{if(!config?.isAuthority&&msg?.payload)applySnapshot(msg.payload);});
+  channel.on('broadcast',{event:'state'},msg=>{const snapshot=msg?.payload;if(!config?.isAuthority&&snapshot&&Number(snapshot.sequence)>sequence)applySnapshot(snapshot);});
   await new Promise(resolve=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;resolve();}},2500);channel.subscribe(status=>{if(status==='SUBSCRIBED'&&!done){done=true;clearTimeout(t);resolve();}});});
   if(!config.isAuthority){const {data}=await client.rpc('sh_match_game_ping',{p_room:roomId});if(data?.game_state?.protocol===1)applySnapshot(data.game_state);}
   installActionCapture();sendTimer=setInterval(sendInput,50);heartbeat=setInterval(ping,4000);
