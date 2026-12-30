@@ -65,12 +65,12 @@ function executeRemoteAction(actor,action){
  else if((action==='act'||action==='rescue')&&team?.tryRescue){if(!team.tryRescue(actor)&&team.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}}
  else if(action==='heal'&&team?.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;}}
  else if(action==='selfheal'&&actor.down&&!actor.selfHealUsed){actor.selfHealUsed=true;actor.selfHealing=true;actor.healProgress=0;}
- else if(action==='decode'){actor.ai=actor.ai||{};actor.ai.mode='decode';actor.ai.decodeTarget=cps.filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y))[0]||null;const remote=remoteInputs.get(slotForActor(actor));if(remote)remote.forceAI=true;}
+ else if(action==='decode'){actor.ai=actor.ai||{};actor.ai.mode='decode';actor.ai.decodeTarget=cps.filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y))[0]||null;const remote=remoteInputs.get(slotForActor(actor));if(remote){remote.forceAI=true;remote.mode='decode';}}
  else if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+a.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95)window.dropSoulHuntPallet?.(board,actor);}
  else if(action==='vault')window.beginWindowVault?.(actor);
  else if(action==='spirit'&&rt)rt.invokeFor('survivor',id,'aiSoulMove',actor,{dt:.016,manual:true});
  else if(action==='mirror'&&rt){const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y);rt.invokeFor('survivor',id,'aiSkill',actor,{dt:.016,threat:near<420,near,bodyDist:Math.hypot(actor.x-HN.x,actor.y-HN.y),skillUse:1,useRangeChecks:true,autoSkillCD:0,hasTarget:true});}
- else if(action==='gate'){actor.ai=actor.ai||{};actor.ai.mode='gate';const remote=remoteInputs.get(slotForActor(actor));if(remote)remote.forceAI=true;}
+ else if(action==='gate'){actor.ai=actor.ai||{};actor.ai.mode='gate';const remote=remoteInputs.get(slotForActor(actor));if(remote){remote.forceAI=true;remote.mode='gate';}}
 }
 function installActionCapture(){
  if(window.__SH_MULTIPLAYER_ACTION_CAPTURE)return;window.__SH_MULTIPLAYER_ACTION_CAPTURE=true;
@@ -85,8 +85,9 @@ function installAIHook(){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
   if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
    const actions=remote.actions.splice(0,4);actions.forEach(action=>{try{executeRemoteAction(a,action);}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}});
-   if(remote.forceAI){remote.forceAI=false;return fn.apply(this,arguments);}
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
+   if(remote.forceAI||((remote.mode==='decode'||remote.mode==='gate')&&l<.04)){remote.forceAI=false;return fn.apply(this,arguments);}
+   if(l>.04)remote.mode='manual';
    const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,threatDistance=Math.hypot(a.x-hp.x,a.y-hp.y);
    const ctx={dt,speed:116,threatDistance,threat:threatDistance<360,strictStop:false,skip:false,skipMovement:false};
    const rt=window.SoulHuntCharacterRuntime,character=String(a.role||'itako');
