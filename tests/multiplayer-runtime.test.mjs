@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../multiplayer-runtime.js', import.meta.url), 'utf8');
+const knightSource = fs.readFileSync(new URL('../knight.js', import.meta.url), 'utf8');
 
 function makeBus() {
   const topics = new Map();
@@ -185,4 +186,12 @@ test('live authority failover promotes a survivor and remaps remote survivor slo
   promoted.sandbox.updateSecondSurvivorAI(0.1, promoted.sandbox.ALLY2);
   assert.ok(promoted.sandbox.ALLY2.x > before, 'promoted survivor authority should map slot 1 to its remote ally actor');
   assert.ok([...promoted.sandbox.timers.values()].some(x => x.ms === 100), 'new authority should begin broadcasting snapshots');
+});
+
+test('Knight multiplayer actions invoke actor-aware sword and special skill methods',()=>{
+ assert.match(knightSource,/function useMainSkillFor\(v\)/);
+ assert.match(knightSource,/function useExtraFor\(v,k\)/);
+ assert.match(knightSource,/function swipeFor\(v,dir\)/);
+ assert.match(source,/knight-direction:/);
+ assert.match(source,/useExtraFor\?\.\(actor/);
 });
