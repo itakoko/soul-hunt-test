@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const runtime = await readFile(new URL('../multiplayer-runtime.js', import.meta.url), 'utf8');
-const migration = await readFile(new URL('../supabase/migrations/20261230002100_multiplayer_ai_hunter_main_and_practice_characters.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261230002100_multiplayer_ai_hunter_main_and_practice_characters.sql', import.meta.url), 'utf8');\nconst personalityMigration = await readFile(new URL('../supabase/migrations/20261230002200_balance_ai_hunter_main_practice_by_personality.sql', import.meta.url), 'utf8');
 
 test('a disconnected remote survivor is frozen before the 60-second AI takeover threshold', () => {
   assert.match(runtime, /const disconnectedFor=Date\.now\(\)-remote\.at/);
@@ -33,4 +33,11 @@ test('multiplayer hunter selection alternates between stored main and practice p
   assert.match(migration, /when c=preferred_hunter then 4\.0/);
   assert.match(migration, /a\.mastery->'hunter'->>'mainCharacter'/);
   assert.match(migration, /a\.mastery->'hunter'->>'practiceCharacter'/);
+});
+
+test('seeded AI personalities map to varied hunter main and practice pools', () => {
+  assert.match(personalityMigration, /when '積極的' then array\['idora','judge','marie'\]/);
+  assert.match(personalityMigration, /when '協力的' then array\['marie','nurse','flab'\]/);
+  assert.match(personalityMigration, /when '慎重' then array\['ivy','nurse','flab'\]/);
+  assert.match(personalityMigration, /ordered_choices\[choice_offset\+1\] as main_character/);
 });
