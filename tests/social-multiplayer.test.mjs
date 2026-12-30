@@ -5,6 +5,7 @@ const js=fs.readFileSync(new URL('../social-multiplayer.js',import.meta.url),'ut
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261230000100_faction_first_multiplayer_matchmaking.sql',import.meta.url),'utf8');
 const runtime=fs.readFileSync(new URL('../multiplayer-runtime.js',import.meta.url),'utf8');
+const abandonMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000400_abandon_stuck_multiplayer_match.sql',import.meta.url),'utf8');
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 
 test('social client is loaded on the test game and home buttons are wired',()=>{
@@ -125,4 +126,19 @@ test('closing the multiplayer panel stops the click from reaching underlying con
 });
 test('the lobby never exposes the full saved human persona payload to other members',()=>{
  assert.match(js,/x\.user_id===me&&x\.persona/);
+});
+
+test('a stuck multiplayer match can be abandoned and all room participants are released',()=>{
+ assert.match(js,/sh_match_abandon_room/);
+ assert.match(js,/この試合を終了して次の試合へ/);
+ assert.match(js,/次の試合に参加できます/);
+ assert.match(abandonMigration,/sh_match_abandon_room/);
+ assert.match(migration,/delete from public\.sh_match_members where room_id=p_room/);
+ assert.match(abandonMigration,/status = 'cancelled'/);
+});
+test('faction selection buttons have separated responsive layout and usable touch targets',()=>{
+ assert.match(js,/shs-faction-actions/);
+ assert.match(js,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(js,/grid-template-columns:1fr/);
+ assert.match(js,/min-height:58px/);
 });
