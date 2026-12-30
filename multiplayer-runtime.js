@@ -161,8 +161,10 @@ async function start(c){
   const result=await client.rpc('sh_match_start_game',{p_room:roomId});if(result.error)throw result.error;
   authorityId=result.data.authority_user_id;config.isAuthority=authorityId===me;
   playerRole=c.team;hunterVisual=c.hunter.character_id;
-  startMatch(hunterVisual);
+  // The survivor character must be selected before startMatch activates its runtime scope.
+  // Setting survivorVisual afterwards leaves the already-activated Itako scope in control.
   survivorVisual=c.team==='survivor'?c.mine.character_id:(c.members.find(x=>x.team==='survivor'&&x.slot===1)?.character_id||'itako');
+  startMatch(hunterVisual);
   const ordered=c.members.filter(x=>x.team==='survivor').sort((a,b)=>a.slot-b.slot);
   for(let slot=1;slot<=4;slot++){
    const m=ordered.find(x=>x.slot===slot),a=actorForSlot(slot);if(!a||!m)continue;
