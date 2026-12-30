@@ -16,6 +16,9 @@ test('Marie is a separately scoped hunter runtime, not a global game-loop wrappe
   assert.match(runtime, /collision:new Set\(\)/);
   assert.match(index, /queryActive\('collision'/);
   assert.match(hunter, /actor===HN\|\|actor\?\._shHunterMovementProxy===true/);
+  assert.match(hunter, /const isSurvivor=actor===S\|\|actor===ALLY2\|\|actor===ALLY3\|\|actor===ALLY4\|\|actor\?\._shSurvivorMovementProxy===true/);
+  assert.match(hunter, /if\(!isSurvivor\)return false/);
+  assert.match(hunter, /return data\(\)\.soldiers\.some\(s=>Math\.hypot\(x-s\.x,y-s\.y\)<keepOut\)/);
   assert.match(index, /_shHunterMovementProxy:true/);
 });
 
