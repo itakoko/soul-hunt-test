@@ -5,7 +5,7 @@ const actors=()=>[S,ALLY2,ALLY3,ALLY4];
 const actorFields=['x','y','sx','sy','soul','soulInitialized','hp','alive','escaped','down','carried','hitInvuln','hitStun','hitFlash','hitBoost','curse','bindTimer','decodeProgress','decodeTargetId','chairProgress','chairCount','struggleProgress','selfHealing','beingHealed','healProgress','rescueProgress','rescueDuration','rescueChairId','elbowCharges','elbowDash','elbowCooldown','doctorProgress','doctorCharges','doctorActive','gamblerStacks','gamblerCD','gamblerPending','gamblerFailure','gamblerReveal','adrenaline','faceX','faceY','role','id','gate','gateOpened','eq','have','en','cd','range','possessedByIvy','ivyPossessionCD','ivyPossessionEnd','soulTarget','soulX','soulY','prevX','prevY'];
 const hunterFields=['x','y','sx','sy','soul','soulTimer','stun','mark','attack','attackHit','attackRecovery','attackTargetId','attackStartX','attackStartY','attackState','dirX','dirY','curseRadius','curseDecayDistance','skillTimer','boost','possession','stones','teleportTimer','hitCount','trackingSpirit','trackingTarget','ivySoulDependCD','ivyStoneCD','ivyCarryCD','fourSouls','fourActive','fourTimer','fourRotation','fourMoveCD','formationCD','colorMarks','selectedSoul','fourMoveArmed','judge','type','aiCharacterId'];
 let client=null,roomId=null,authorityId=null,me=null,channel=null,ownInputChannel=null,inputChannels=[],heartbeat=null,sendTimer=null,snapshotTimer=null,sequence=0,startedRoom=null,starting=null,remoteInputs=new Map(),lastSnapshotAt=0,finishSent=false,hooked=null;
-let config=null,pendingActions=[];
+let config=null,pendingActions=[],inputSession=null,inputSequence=0;
 const clone=(v,depth=0)=>{if(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean')return v;if(depth>3)return null;if(Array.isArray(v))return v.slice(0,120).map(x=>clone(x,depth+1));if(typeof v==='object'){const o={};for(const [k,x] of Object.entries(v)){if(['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k))continue;if(typeof x!=='function')o[k]=clone(x,depth+1);}return o;}return null;};
 const actorForSlot=slot=>{if(config?.team==='hunter')return actors()[slot-1];if(slot===config?.slot)return S;const others=actors().slice(1);const slots=[1,2,3,4].filter(x=>x!==config?.slot);return others[slots.indexOf(slot)]||null;};
 const slotForActor=a=>{if(config?.team==='survivor'){if(a===S)return config.slot;const slots=[1,2,3,4].filter(x=>x!==config.slot);return slots[actors().slice(1).indexOf(a)]||0;}return actors().indexOf(a)+1;};
@@ -104,12 +104,12 @@ function installInputChannel(member){
  if(member.team!=='survivor'||!member.user_id||member.user_id===me)return;
  const topic='sh-input-'+roomId+'-'+member.user_id;
  const ch=client.channel(topic,{config:{private:true}});
- ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;const current=remoteInputs.get(member.slot)||{actions:[]};current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();if(Array.isArray(p.actions))current.actions.push(...p.actions.slice(0,4));remoteInputs.set(member.slot,current);});
+ ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();if(Array.isArray(p.actions))current.actions.push(...p.actions.slice(0,4));remoteInputs.set(member.slot,current);});
  ch.subscribe();inputChannels.push(ch);
 }
 async function sendInput(){
  if(!config||config.team!=='survivor'||!ownInputChannel)return;
- const p={user_id:me,x:Number(input.x)||0,y:Number(input.y)||0,at:Date.now(),actions:pendingActions.splice(0,4)};
+ const p={user_id:me,session:inputSession,seq:++inputSequence,x:Number(input.x)||0,y:Number(input.y)||0,at:Date.now(),actions:pendingActions.splice(0,4)};
  try{await ownInputChannel.send({type:'broadcast',event:'input',payload:p});}catch(_){}
 }
 async function ping(){
@@ -140,7 +140,7 @@ async function start(c){
  if(startedRoom===c.roomId&&config)return true;
  if(starting)return starting;
  starting=(async()=>{
-  await stop();config=c;roomId=c.roomId;me=c.me;client=c.client||await window.SoulHuntAICloud.getPlayerClient();
+  await stop();config=c;roomId=c.roomId;me=c.me;inputSession=String(Date.now())+'-'+Math.random().toString(36).slice(2);inputSequence=0;client=c.client||await window.SoulHuntAICloud.getPlayerClient();
   const result=await client.rpc('sh_match_start_game',{p_room:roomId});if(result.error)throw result.error;
   authorityId=result.data.authority_user_id;config.isAuthority=authorityId===me;
   playerRole=c.team;hunterVisual=c.hunter.character_id;
