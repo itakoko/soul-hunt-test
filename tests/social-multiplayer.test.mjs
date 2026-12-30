@@ -236,6 +236,8 @@ test('survivor decode and skill inputs are dispatched to actor-specific gameplay
  assert.match(runtime,/actor\.ai\.mode='decode'/);
  assert.match(runtime,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
  assert.match(runtime,/actor\.shSoulReturnCD=15/);
+ assert.match(runtime,/const keys=new Set\(\[\.\.\.Object\.keys\(target\),\.\.\.Object\.keys\(source\)\]\)/);
+ assert.doesNotMatch(runtime,/delete target\[k\]/);
  assert.doesNotMatch(runtime,/rt\?\.invokeFor\('survivor',id,'skill',S\)\?\?ability\(\)/);
 });
 test('multiplayer rejoin force-closes the overlay after runtime initialization',()=>{
