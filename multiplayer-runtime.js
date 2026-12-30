@@ -102,7 +102,12 @@ function installAIHook(){
  const fn=window.updateSecondSurvivorAI;if(typeof fn!=='function'||fn===hooked)return;
  const wrapped=function(dt,target){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
-  if(config?.isAuthority&&remote&&Date.now()-remote.at<1800){
+  if(config?.isAuthority&&remote){
+   const disconnectedFor=Date.now()-remote.at;
+   // A lost player is frozen for one full minute; only then does the authority hand the actor to AI.
+   if(!remote.aiTakeover&&disconnectedFor>=60000){remote.aiTakeover=true;remote.mode='ai';remote.forceAI=false;remote.actions.length=0;remote.x=0;remote.y=0;}
+   if(!remote.aiTakeover&&disconnectedFor>=1800){a.sx=0;a.sy=0;remote.x=0;remote.y=0;remote.actions.length=0;return;}
+   if(!remote.aiTakeover&&disconnectedFor<1800){
    a.shSoulReturnCD=Math.max(0,(Number(a.shSoulReturnCD)||0)-Math.max(0,Number(dt)||0));
    remote.actions.length=0;
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
@@ -115,6 +120,9 @@ function installAIHook(){
    if(l>.04&&!ctx.skip&&!ctx.skipMovement){const speed=Number(ctx.speed)||116;moveSmart(a,dx,dy,speed,dt);a.faceX=dx/l;a.faceY=dy/l;}
    if(rt)rt.invokeFor('survivor',character,'aiMovementPost',a,ctx);
    return;
+   }
+   if(remote.aiTakeover)return fn.apply(this,arguments);
+   return;
   }
   return fn.apply(this,arguments);
  };
@@ -122,9 +130,10 @@ function installAIHook(){
 }
 function installInputChannel(member){
  if(member.team!=='survivor'||!member.user_id||member.user_id===me)return;
+ if(!remoteInputs.has(member.slot))remoteInputs.set(member.slot,{session:null,seq:0,actions:[],x:0,y:0,at:Date.now(),aiTakeover:false});
  const topic='sh-input-'+roomId+'-'+member.user_id;
  const ch=client.channel(topic,{config:{private:true}});
- ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current||current.session!==p.session)current={session:p.session,seq:0,actions:[]};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();remoteInputs.set(member.slot,current);if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}});
+ ch.on('broadcast',{event:'input'},msg=>{const p=msg?.payload;if(!p||p.user_id!==member.user_id)return;let current=remoteInputs.get(member.slot);if(!current)current={session:p.session,seq:0,actions:[],aiTakeover:false};else if(current.session!==p.session)current={...current,session:p.session,seq:0,actions:[],at:current.at||0};const seq=Number(p.seq)||0;if(seq<=current.seq)return;current.seq=seq;current.x=Number(p.x)||0;current.y=Number(p.y)||0;current.at=Date.now();remoteInputs.set(member.slot,current);if(Array.isArray(p.actions)){const actor=actorForSlot(member.slot);for(const action of p.actions.slice(0,8)){try{executeRemoteAction(actor,String(action));}catch(e){window.__SH_MULTIPLAYER_LAST_ACTION_ERROR=String(e?.message||e);}}}});
  ch.subscribe();inputChannels.push(ch);
 }
 async function sendInput(){
@@ -139,7 +148,10 @@ async function ping(){
   if(!data)return;
   const next=data.authority_user_id;
   if(next&&next!==authorityId){
-   authorityId=next;config.isAuthority=next===me;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;
+   const previousAuthority=authorityId;
+   authorityId=next;config.isAuthority=next===me;
+   if(config.isAuthority&&config.hunter?.user_id&&config.hunter.user_id!==me&&previousAuthority===config.hunter.user_id){const hunterSeen=Date.parse(data.hunter_last_seen_at||'');if(Number.isFinite(hunterSeen))window.__shHunterDisconnectGraceUntil=hunterSeen+60000;}
+   if(config.isAuthority&&config.hunter?.user_id===me)window.__shHunterDisconnectGraceUntil=0;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;
    if(data.game_state&&data.game_state.protocol===1)applySnapshot(data.game_state);
    if(config.isAuthority){for(const m of config.members)installInputChannel(m);if(!snapshotTimer)snapshotTimer=setInterval(publishSnapshot,100);installAIHook();}
    else{if(snapshotTimer){clearInterval(snapshotTimer);snapshotTimer=null;}for(const ch of inputChannels)client.removeChannel(ch);inputChannels=[];}
