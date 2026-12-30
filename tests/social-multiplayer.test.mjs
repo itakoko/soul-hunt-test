@@ -179,7 +179,7 @@ test('pick timeout never marks players ready or starts a match without explicit 
 });
 test('remote survivor controls invoke the real actor-scoped game buttons, including soul return',()=>{
  assert.match(runtime,/soulReturn:'soulReturn'/);
- assert.match(runtime,/decode:'interact'/);
+ assert.match(runtime,/interact:'decode'/);
  assert.match(runtime,/button\.click\(\)/);
  assert.match(runtime,/withRemoteSurvivor\(actor/);
  assert.match(runtime,/ch\.on\('broadcast',\{event:'input'\}/);
@@ -233,7 +233,7 @@ test('AI survivors can accept or decline character and rescue-role requests',()=
  assert.match(js,/救助職が足りないと伝える/);
 });
 test('AI pick timeout fills missing AI picks and marks AI readiness without auto-readying humans',()=>{
- assert.match(aiPickMigration,/update public\\.sh_match_ai_members/);
+ assert.match(aiPickMigration,/update public\.sh_match_ai_members/);
  assert.match(aiPickMigration,/ready=true/);
  const humanTimeout=aiPickMigration.split('update public.sh_match_members')[1].split(';')[0];
  assert.doesNotMatch(humanTimeout,/ready=true/);
