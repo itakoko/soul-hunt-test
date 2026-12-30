@@ -181,7 +181,7 @@ test('pick timeout never marks players ready or starts a match without explicit 
 });
 test('remote survivor controls invoke the real actor-scoped game buttons, including soul return',()=>{
  assert.match(runtime,/soulReturn:'soulReturn'/);
- assert.match(runtime,/interact:'decode'/);
+ assert.match(runtime,/interact:'interact'/);
  assert.match(runtime,/button\.click\(\)/);
  assert.match(runtime,/withRemoteSurvivor\(actor/);
  assert.match(runtime,/ch\.on\('broadcast',\{event:'input'\}/);
@@ -216,11 +216,11 @@ test('next-match flow leaves only the current player and queues the same faction
  assert.match(js,/sh_match_current_member/);
  assert.match(js,/sh_match_room_leave/);
  assert.match(js,/sh_match_queue_enter/);
- assert.match(js,/p_team:q\.data\.team/);
+ assert.match(js,/p_team:team/);
 });
 
 test('next-match leave supports playing rooms and transfers authority before queueing again',()=>{
- assert.match(js,/await call\('sh_match_room_leave',\{p_room:q\.data\.room_id\}\)/);
+ assert.match(js,/await call\('sh_match_room_leave',\{p_room:current\.room_id\}\)/);
  assert.match(leaveActiveMigration,/rstatus not in \('picking','loading','playing','finished'\)/);
  assert.match(leaveActiveMigration,/authority_user_id=next_authority/);
  assert.match(leaveActiveMigration,/delete from public\.sh_match_members where room_id=p_room and user_id=me/);
