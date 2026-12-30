@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const accounts = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
 const telemetry = readFileSync(new URL('../ai-learning.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261230002400_ai_character_learning_memory.sql', import.meta.url), 'utf8');
+const tacticalMigration = readFileSync(new URL('../supabase/migrations/20261230002500_ai_tactical_matchup_memory.sql', import.meta.url), 'utf8');
 const edge = readFileSync(new URL('../supabase/functions/soul-hunt-ai-report/index.ts', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -34,10 +35,10 @@ test('tactical summaries are whitelisted and persisted atomically with the match
   assert.match(edge, /characterId/);
   assert.match(edge, /opponentId/);
   assert.match(telemetry, /opponentId/);
-  assert.match(migration, /apply_soul_hunt_ai_tactical_memory/);
-  assert.match(migration, /matchups/);
+  assert.match(tacticalMigration, /apply_soul_hunt_ai_tactical_memory/);
+  assert.match(tacticalMigration, /matchups/);
   assert.match(accounts, /matchupFailure/);
-  assert.match(migration, /after insert on public\.soul_hunt_ai_player_match_reports/);
+  assert.match(tacticalMigration, /after insert on public\.soul_hunt_ai_player_match_reports/);
 });
 
 test('per-character tactical outcomes influence the next AI profile without large jumps', () => {
@@ -50,5 +51,5 @@ test('per-character tactical outcomes influence the next AI profile without larg
 test('learning is bounded to recent results and does not store unbounded event streams', () => {
   assert.match(migration, /order by ord desc limit 12/);
   assert.match(telemetry, /m\.recent\.length>20/);
-  assert.match(migration, /order by ord desc limit 20/);
+  assert.match(tacticalMigration, /order by ord desc limit 20/);
 });
