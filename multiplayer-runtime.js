@@ -62,7 +62,7 @@ function executeRemoteAction(actor,action){
  if(action==='soul')return scoped(()=>rt?.invokeFor('survivor',id,'soul',S)??soul());
  if(action==='soulReturn')return scoped(()=>rt?.invokeFor('survivor',id,'soulReturn',S)??returnSurvivorSoulToBody());
  if(action==='act')return scoped(()=>rt?.invokeFor('survivor',id,'act',S)??act());
- if(action==='skill')return scoped(()=>invokeSurvivorSkill());
+ if(action==='skill')return scoped(()=>rt?.invokeFor('survivor',id,'skill',S)??ability());
  if(action==='spirit')return scoped(()=>rt?.invokeFor('survivor',id,'spirit',S)??choose());
  if(action==='decode')return scoped(()=>interact());
  if(action==='mirror')return scoped(()=>mirror());
