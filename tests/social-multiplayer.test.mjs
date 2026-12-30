@@ -166,7 +166,7 @@ test('multiplayer lobby header, close button and navigation cannot be positioned
 
 test('multiplayer pick overlay closes automatically after runtime starts the match',()=>{
  assert.match(js,/await window\.SoulHuntMultiplayerRuntime\.start\(/);
- assert.match(js,/close\(\);\s*return;/);
+ assert.match(js,/await window\.SoulHuntMultiplayerRuntime\.start\([\s\S]*?close\(\);/);
 });
 
 test('pick timeout never marks players ready or starts a match without explicit confirmation',()=>{
