@@ -18,12 +18,12 @@ with preferences as (
       when 'マイペース' then array['flab','ivy','marie']::text[]
       else array['flab','ivy','nurse']::text[]
     end as ordered_choices,
-    mod(abs(hashtext(a.id)::bigint),3)::integer as offset
+    mod(abs(hashtext(a.id)::bigint),3)::integer as choice_offset
   from public.soul_hunt_ai_accounts a
 ), picked as (
   select id,
-    ordered_choices[offset+1] as main_character,
-    ordered_choices[((offset+1)%3)+1] as practice_character
+    ordered_choices[choice_offset+1] as main_character,
+    ordered_choices[((choice_offset+1)%3)+1] as practice_character
   from preferences
 )
 update public.soul_hunt_ai_accounts a
