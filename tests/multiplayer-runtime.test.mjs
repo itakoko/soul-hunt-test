@@ -64,6 +64,8 @@ function makePlayer(id, team, slot, client, members) {
     events: [], clickListeners, keyListeners, invoked,
     setInterval(fn, ms) { const n = nextInterval++; intervals.set(n, { fn, ms }); return n; },
     clearInterval(n) { intervals.delete(n); },
+    setTimeout(fn, ms) { const n = nextInterval++; intervals.set(n, { fn, ms, timeout: true }); return n; },
+    clearTimeout(n) { intervals.delete(n); },
     timers: intervals,
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options?.detail; } },
     Date, Math, JSON, Number, String, Object, Array, Map, Set,
