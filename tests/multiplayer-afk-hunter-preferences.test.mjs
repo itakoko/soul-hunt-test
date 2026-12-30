@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const runtime = await readFile(new URL('../multiplayer-runtime.js', import.meta.url), 'utf8');
-const migration = await readFile(new URL('../supabase/migrations/20261230002100_multiplayer_ai_hunter_main_and_practice_characters.sql', import.meta.url), 'utf8');\nconst personalityMigration = await readFile(new URL('../supabase/migrations/20261230002200_balance_ai_hunter_main_practice_by_personality.sql', import.meta.url), 'utf8');\nconst hunterGraceMigration = await readFile(new URL('../supabase/migrations/20261230002300_hunter_disconnect_grace_and_reclaim.sql', import.meta.url), 'utf8');\nconst indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261230002100_multiplayer_ai_hunter_main_and_practice_characters.sql', import.meta.url), 'utf8');
+const personalityMigration = await readFile(new URL('../supabase/migrations/20261230002200_balance_ai_hunter_main_practice_by_personality.sql', import.meta.url), 'utf8');
+const hunterGraceMigration = await readFile(new URL('../supabase/migrations/20261230002300_hunter_disconnect_grace_and_reclaim.sql', import.meta.url), 'utf8');
+const indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('a disconnected remote survivor is frozen before the 60-second AI takeover threshold', () => {
   assert.match(runtime, /const disconnectedFor=Date\.now\(\)-remote\.at/);
