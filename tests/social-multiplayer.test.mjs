@@ -102,3 +102,10 @@ test('remote survivor skill, soul, rescue, healing and interaction commands are 
  assert.match(runtime,/pendingActions\.splice/);
  assert.match(runtime,/executeRemoteAction/);
 });
+
+test('match snapshots include shared chair, gate, carry and cipher state',()=>{
+ assert.match(runtime,/getMultiplayerState/);
+ assert.match(runtime,/applyMultiplayerState/);
+ assert.match(runtime,/ciphers=.*q\.p/);
+ assert.match(runtime,/sh-multiplayer-result/);
+});
