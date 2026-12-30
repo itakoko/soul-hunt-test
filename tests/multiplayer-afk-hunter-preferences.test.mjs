@@ -56,3 +56,12 @@ test('a hunter can reclaim authority only when returning within 60 seconds', () 
   assert.match(hunterGraceMigration, /authority_user_id=me,authority_last_seen_at=now\(\)/);
   assert.match(hunterGraceMigration, /'hunter_last_seen_at',hunter_last_seen/);
 });
+
+test('multiplayer AI hunter runtime uses the server-selected character ID, never a stale local Flab pick', () => {
+  assert.match(runtime, /const hunterId=String\(c\.hunter\?\.character_id\|\|''\)/);
+  assert.match(runtime, /if\(!\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(hunterId\)\)throw new Error/);
+  assert.match(runtime, /window\.__shAIHunterCharacter=hunterId;window\.__shAIHunterRuntimeCharacter=hunterId/);
+  assert.match(runtime, /HN\.type=hunterId;HN\.aiCharacterId=hunterId/);
+  assert.match(indexHtml, /HN\.aiCharacterId\|\|HN\.type\|\|hunterVisual\|\|window\.__shAIHunterCharacter/);
+  assert.match(indexHtml, /if\(!id\)\{window\.__SH_MULTIPLAYER_HUNTER_ID_ERROR/);
+});
