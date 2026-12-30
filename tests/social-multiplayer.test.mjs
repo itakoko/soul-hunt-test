@@ -213,6 +213,7 @@ test('re-entering an in-progress multiplayer match requires an explicit rejoin o
 });
 test('next-match flow leaves only the current player and queues the same faction again',()=>{
  assert.match(js,/async function nextMatch\(\)/);
+ assert.match(js,/sh_match_current_member/);
  assert.match(js,/sh_match_room_leave/);
  assert.match(js,/sh_match_queue_enter/);
  assert.match(js,/p_team:q\.data\.team/);
