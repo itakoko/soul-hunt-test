@@ -41,7 +41,7 @@ function replaceObject(target,source){for(const k of Object.keys(target))if(!Obj
 function withRemoteSurvivor(actor,callback){
  if(!actor||typeof callback!=='function')return false;
  const team=window.soulHuntTeamState;
- if(actor!==S&&(team?.getChairProgress?.(S)!==null||team?.getChairProgress?.(actor)!==null))return false;
+ if(actor!==S&&typeof team?.getChairProgress==='function'){const ownChair=team.getChairProgress(S),remoteChair=team.getChairProgress(actor);if((ownChair!==null&&ownChair!==undefined)||(remoteChair!==null&&remoteChair!==undefined))return false;}
  const oldRole=playerRole,oldVisual=survivorVisual,savedS=Object.assign({},S),savedActor=actor===S?null:Object.assign({},actor);
  try{
   if(actor!==S){replaceObject(S,savedActor);replaceObject(actor,savedS);}
