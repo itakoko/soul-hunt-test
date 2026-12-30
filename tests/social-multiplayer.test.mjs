@@ -168,3 +168,26 @@ test('multiplayer pick overlay closes automatically after runtime starts the mat
  assert.match(js,/await window\.SoulHuntMultiplayerRuntime\.start\(/);
  assert.match(js,/close\(\);\s*return;/);
 });
+
+test('pick timeout never marks players ready or starts a match without explicit confirmation',()=>{
+ const timeout=fs.readFileSync(new URL('../supabase/migrations/20261230000500_require_all_players_ready_before_start.sql',import.meta.url),'utf8');
+ assert.match(timeout,/set character_id=coalesce/);
+ assert.doesNotMatch(timeout,/ready=true/);
+ assert.match(timeout,/ready remains false/);
+ assert.match(js,/sh_match_pick/);
+});
+test('remote survivor controls invoke the real actor-scoped game buttons, including soul return',()=>{
+ assert.match(runtime,/soulReturn:'soulReturn'/);
+ assert.match(runtime,/decode:'interact'/);
+ assert.match(runtime,/button\.click\(\)/);
+ assert.match(runtime,/withRemoteSurvivor\(actor/);
+ assert.match(runtime,/ch\.on\('broadcast',\{event:'input'\}/);
+ assert.match(runtime,/executeRemoteAction\(actor,String\(action\)\)/);
+});
+test('multiplayer pick shows the actual in-game talent names from saved personality points',()=>{
+ assert.match(js,/midNames=/);
+ assert.match(js,/finalNames=/);
+ assert.match(js,/points&&typeof p\.points==='object'/);
+ assert.match(js,/危機一髪/);
+ assert.match(js,/閉鎖空間/);
+});
