@@ -67,6 +67,9 @@ declare
   v_won boolean;
   v_memory jsonb;
   v_role_memory jsonb;
+  v_roles jsonb;
+  v_chars jsonb;
+  v_role_chars jsonb;
   v_char_memory jsonb;
   v_recent jsonb;
   v_streak integer;
@@ -122,8 +125,14 @@ begin
     'last_result',v_winner
   );
 
-  v_memory := jsonb_set(v_memory,array['characters',v_role,v_char],v_char_memory,true);
-  v_memory := jsonb_set(v_memory,array['roles',v_role],v_role_memory,true);
+  v_chars := coalesce(v_memory->'characters','{}'::jsonb);
+  v_role_chars := coalesce(v_chars->v_role,'{}'::jsonb);
+  v_role_chars := jsonb_set(v_role_chars,array[v_char],v_char_memory,true);
+  v_chars := jsonb_set(v_chars,array[v_role],v_role_chars,true);
+  v_memory := jsonb_set(v_memory,'{characters}',v_chars,true);
+  v_roles := coalesce(v_memory->'roles','{}'::jsonb);
+  v_roles := jsonb_set(v_roles,array[v_role],v_role_memory,true);
+  v_memory := jsonb_set(v_memory,'{roles}',v_roles,true);
   new.behavior_memory := v_memory;
   return new;
 end;
