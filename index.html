@@ -6338,7 +6338,20 @@ if(typeof oldSecond==='function')window.updateSecondSurvivorAI=function(dt,targe
  return result;
 };
 
-let resultPanel=null,shownForMatch=false;
+let resultPanel=null,shownForMatch=false,eliminationPanel=null,eliminationChoiceShown=false;
+function showEliminationChoice(){
+ if(eliminationChoiceShown||playerRole!=='survivor'||!S||S.alive!==false||S.escaped)return;
+ eliminationChoiceShown=true;
+ if(!eliminationPanel){
+  eliminationPanel=document.createElement('div');eliminationPanel.id='sh-elimination-choice';
+  Object.assign(eliminationPanel.style,{display:'none',position:'fixed',inset:'0',zIndex:'10000',background:'rgba(4,7,14,.82)',backdropFilter:'blur(7px)',alignItems:'center',justifyContent:'center',padding:'18px',boxSizing:'border-box',color:'#fff',fontFamily:'system-ui,sans-serif'});
+  eliminationPanel.innerHTML='<section style="width:min(440px,94vw);padding:24px 20px;border-radius:18px;background:linear-gradient(145deg,#1a2334,#0b101b);border:1px solid #ffffff44;text-align:center;box-shadow:0 18px 70px #000b"><h2 style="margin:0 0 8px">脱落しました</h2><p style="color:#c5d1e1;font-size:13px;margin:0 0 18px">次の試合へ進むか、現在の試合を観戦できます。</p><div style="display:grid;gap:10px"><button id="sh-elimination-next" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#315d9a;color:#fff;border:1px solid #ffffff55">次の試合へ進む</button><button id="sh-elimination-watch" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#263548;color:#fff;border:1px solid #ffffff44">この試合を観戦する</button></div></section>';
+  document.body.appendChild(eliminationPanel);
+  eliminationPanel.querySelector('#sh-elimination-watch').addEventListener('click',()=>{window.__shSpectating=true;eliminationPanel.style.display='none';});
+  eliminationPanel.querySelector('#sh-elimination-next').addEventListener('click',async()=>{const b=eliminationPanel.querySelector('#sh-elimination-next');b.disabled=true;try{eliminationPanel.style.display='none';if(window.SoulHuntSocial?.nextMatch){await window.SoulHuntSocial.nextMatch();}else{if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();state='select';const c=document.getElementById('c'),pick=document.getElementById('hunterSelect');if(c)c.style.display='none';if(pick)pick.style.display='flex';}}catch(e){b.disabled=false;eliminationPanel.style.display='flex';say('次の試合へ移動できませんでした：'+(e?.message||e));}});
+ }
+ eliminationPanel.style.display='flex';
+}
 function ensurePanel(){
  if(resultPanel)return resultPanel;
  resultPanel=document.createElement('div');resultPanel.id='sh-match-result';
@@ -6386,12 +6399,13 @@ const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  const out=oldUpdate.apply(this,arguments);
  if(!shownForMatch&&state==='play')evaluate();
+ if(state==='play')showEliminationChoice();
  return out;
 };
 const oldStart=window.startMatch;
 if(typeof oldStart==='function')window.startMatch=function(){
- shownForMatch=false;window.__shMatchResult=null;
- if(resultPanel)resultPanel.style.display='none';
+ shownForMatch=false;eliminationChoiceShown=false;window.__shSpectating=false;window.__shMatchResult=null;
+ if(resultPanel)resultPanel.style.display='none';if(eliminationPanel)eliminationPanel.style.display='none';
  return oldStart.apply(this,arguments);
 };
 })();
@@ -7425,4 +7439,4 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 </script>
 
 <script src="multiplayer-runtime.js?v=20261230-3"></script>
-<script src="social-multiplayer.js?v=20261230-4" defer></script>
+<script src="social-multiplayer.js?v=20261230-5" defer></script>
