@@ -163,3 +163,8 @@ test('multiplayer lobby header, close button and navigation cannot be positioned
  assert.match(js,/nav\{position:static!important/);
  assert.match(js,/button\{position:static!important/);
 });
+
+test('multiplayer pick overlay closes automatically after runtime starts the match',()=>{
+ assert.match(js,/await window\.SoulHuntMultiplayerRuntime\.start\(/);
+ assert.match(js,/close\(\);\s*return;/);
+});
