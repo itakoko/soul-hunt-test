@@ -108,3 +108,7 @@ test('match snapshots include shared chair, gate, carry and cipher state',()=>{
  assert.match(runtime,/ciphers=.*q\.p/);
  assert.match(runtime,/sh-multiplayer-result/);
 });
+
+test('each multiplayer client displays the result from its own faction perspective',()=>{
+ assert.match(html,/playerWon:result\.winner==='draw'\?false:result\.winner===playerRole/);
+});
