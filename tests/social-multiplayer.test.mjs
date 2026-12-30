@@ -233,8 +233,8 @@ test('AI survivors can accept or decline character and rescue-role requests',()=
  assert.match(js,/救助職が足りないと伝える/);
 });
 test('AI pick timeout fills missing AI picks and marks AI readiness without auto-readying humans',()=>{
- assert.match(migration,/update public\.sh_match_ai_members/);
+ assert.match(aiPickMigration,/update public\\.sh_match_ai_members/);
  assert.match(aiPickMigration,/ready=true/);
- assert.match(migration,/update public\.sh_match_members/);
- assert.doesNotMatch(aiPickMigration,/set[^;]*ready=true/);
+ const humanTimeout=aiPickMigration.split('update public.sh_match_members')[1].split(';')[0];
+ assert.doesNotMatch(humanTimeout,/ready=true/);
 });
