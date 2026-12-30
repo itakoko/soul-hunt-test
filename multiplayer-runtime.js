@@ -9,6 +9,14 @@ let config=null,pendingActions=[];
 const clone=(v,depth=0)=>{if(v===null||typeof v==='string'||typeof v==='number'||typeof v==='boolean')return v;if(depth>3)return null;if(Array.isArray(v))return v.slice(0,120).map(x=>clone(x,depth+1));if(typeof v==='object'){const o={};for(const [k,x] of Object.entries(v)){if(['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k))continue;if(typeof x!=='function')o[k]=clone(x,depth+1);}return o;}return null;};
 const actorForSlot=slot=>{if(config?.team==='hunter')return actors()[slot-1];if(slot===config?.slot)return S;const others=actors().slice(1);const slots=[1,2,3,4].filter(x=>x!==config?.slot);return others[slots.indexOf(slot)]||null;};
 const slotForActor=a=>{if(a===S&&config?.team==='survivor')return config.slot;return actors().indexOf(a)+1;};
+function personaBuild(value){
+ if(!value||typeof value!=='object')return null;
+ if(value.points&&typeof value.points==='object')return clone(value);
+ if(value.personalityBuild?.points)return clone(value.personalityBuild);
+ if(value.build?.points)return clone(value.build);
+ if(value.persona?.points)return clone(value.persona);
+ return null;
+}
 function serialize(){
  const survivors={};for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot);if(!a)continue;const o={};for(const k of Object.keys(a))if(!['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k)&&a[k]!==undefined)o[k]=clone(a[k]);o.decodeTargetIndex=Array.isArray(cps)?cps.indexOf(a.decodeTarget||a.ai?.decodeTarget):-1;survivors[slot]=o;}
  const h={};for(const k of Object.keys(HN))if(HN[k]!==undefined)h[k]=clone(HN[k]);
@@ -111,8 +119,9 @@ async function start(c){
   survivorVisual=c.team==='survivor'?c.mine.character_id:(c.members.find(x=>x.team==='survivor'&&x.slot===1)?.character_id||'itako');
   startMatch(hunterVisual);
   const ordered=c.members.filter(x=>x.team==='survivor').sort((a,b)=>a.slot-b.slot);
-  for(let slot=1;slot<=4;slot++){const m=ordered.find(x=>x.slot===slot);const a=actorForSlot(slot);if(a&&m){a.role=m.character_id;a.id='s'+slot;}}
-  if(c.team==='survivor'){S.role=c.mine.character_id;S.id='s'+c.mine.slot;}
+  for(let slot=1;slot<=4;slot++){const m=ordered.find(x=>x.slot===slot);const a=actorForSlot(slot);if(a&&m){a.role=m.character_id;a.id='s'+slot;a.aiPersonalityBuild=personaBuild(m.persona);}}
+  HN.aiPersonalityBuild=personaBuild(c.hunter.persona);
+  if(c.team==='survivor'){S.role=c.mine.character_id;S.id='s'+c.mine.slot;S.aiPersonalityBuild=personaBuild(c.mine.persona);}
   if(config.isAuthority){window.__SH_MULTIPLAYER_REPLICA=false;for(const m of c.members)installInputChannel(m);}else{window.__SH_MULTIPLAYER_REPLICA=true;if(c.team==='survivor'){ownInputChannel=client.channel('sh-input-'+roomId+'-'+me,{config:{private:true}});ownInputChannel.subscribe();}}
   channel=client.channel('sh-game-'+roomId,{config:{private:true}});
   channel.on('broadcast',{event:'state'},msg=>{if(!config?.isAuthority&&msg?.payload)applySnapshot(msg.payload);});
