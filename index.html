@@ -1975,6 +1975,7 @@ function runSurvivorAIUpdate(updateFn,dt,actor){
 function updateHunterFacingFromInput(dx,dy,dt){const len=Math.hypot(dx,dy);if(len<.08)return;const target=Math.atan2(dy,dx),current=Math.atan2(Number(HN.dirY)||0,Number(HN.dirX)||1);let delta=(target-current+Math.PI*3)%(Math.PI*2)-Math.PI;const mode=hunterVisual==='judge'?HN.judge?.mode:'idle',turnRate=(mode==='charge'?2.4:mode==='beam'?.3:3.0)*Math.max(0,dt);const next=current+clamp(delta,-turnRate,turnRate);HN.dirX=Math.cos(next);HN.dirY=Math.sin(next);}
 function update(dt){
  if(state!=='play')return;
+ if(window.__SH_MULTIPLAYER_REPLICA===true)return;
  aiPathGridFrame++;
  if(typeof updateSecondSurvivorAI==='function')window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
  flabUpdateAreas(dt);
@@ -7420,4 +7421,5 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 })();
 </script>
 
+<script src="multiplayer-runtime.js?v=20261230-2"></script>
 <script src="social-multiplayer.js?v=20261230-1" defer></script>
