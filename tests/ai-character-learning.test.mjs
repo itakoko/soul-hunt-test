@@ -32,7 +32,11 @@ test('live AI telemetry records rescue, chase, decode, healing and stuck outcome
 test('tactical summaries are whitelisted and persisted atomically with the match report', () => {
   assert.match(edge, /rescueAttempts/);
   assert.match(edge, /characterId/);
+  assert.match(edge, /opponentId/);
+  assert.match(telemetry, /opponentId/);
   assert.match(migration, /apply_soul_hunt_ai_tactical_memory/);
+  assert.match(migration, /matchups/);
+  assert.match(accounts, /matchupFailure/);
   assert.match(migration, /after insert on public\.soul_hunt_ai_player_match_reports/);
 });
 
