@@ -59,13 +59,11 @@ function executeRemoteAction(actor,action){
  const scoped=fn=>withRemoteSurvivor(actor,fn),slot=slotForActor(actor);
  const remote=remoteInputs.get(slot);
  if(action==='soul')return scoped(()=>rt?.invokeFor('survivor',id,'soul',S)===true);
- if(action==='soulReturn')return scoped(()=>rt?.invokeFor('survivor',id,'soulReturn',S)===true);
+ if(action==='soulReturn'){if((Number(actor.shSoulReturnCD)||0)>0)return false;actor.sx=actor.x;actor.sy=actor.y;actor.soul=false;actor.soulTarget=null;actor.shSoulReturnCD=15;return true;}
  if(action==='skill'){
-  const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,near=Math.hypot(actor.x-hp.x,actor.y-hp.y);
-  const ctx={dt:.016,threat:near<420,near,bodyDist:Math.hypot(actor.x-HN.x,actor.y-HN.y),skillUse:1,useRangeChecks:true,autoSkillCD:0,hasTarget:true,cooldownBySkill:{explore:5,runner:5,heal:5,decoy:5}};
-  const used=rt?.invokeFor('survivor',id,'aiSkill',actor,ctx);
-  if(ctx.used===undefined&&used!==true){return scoped(()=>rt?.invokeFor('survivor',id,'newSkill',S)===true);}
-  return !!ctx.used;
+  const scope=rt?.getScope?.('survivor',id);
+  if(scope?.controls?.has('newSkill'))return scoped(()=>rt.invokeFor('survivor',id,'newSkill',S)===true);
+  return scoped(()=>rt?.invokeFor('survivor',id,'skill',S)===true);
  }
  if(action==='act'||action==='decode'){
   if(actor.soul)return scoped(()=>rt?.invokeFor('survivor',id,'act',S)===true);
@@ -87,7 +85,7 @@ function executeRemoteAction(actor,action){
  if(action==='rescue'&&team?.tryRescue)return !!team.tryRescue(actor);
  if(action==='heal'&&team?.getHealTarget){const target=team.getHealTarget(actor);if(target){target.beingHealed=true;target.healBy='ai';target.healerId=actor.id;target.healAnchorX=actor.x;target.healAnchorY=actor.y;return true;}}
  if(action==='selfheal'&&actor.down&&!actor.selfHealUsed){actor.selfHealUsed=true;actor.selfHealing=true;actor.healProgress=0;return true;}
- if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+b.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95){window.dropSoulHuntPallet?.(board,actor);return true;}}
+ if(action==='board'&&Array.isArray(boards)){const board=boards.filter(b=>!b.down&&!b.broken).sort((a,b)=>Math.hypot(actor.x-(a.x+a.w/2),actor.y-(a.y+a.h/2))-Math.hypot(actor.x-(b.x+b.w/2),actor.y-(b.y+b.h/2)))[0];if(board&&Math.hypot(actor.x-(board.x+board.w/2),actor.y-(board.y+board.h/2))<95){window.dropSoulHuntPallet?.(board,actor);return true;}}
  if(action==='vault')return !!window.beginWindowVault?.(actor);
  return false;
 }
