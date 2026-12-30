@@ -197,3 +197,15 @@ test('Knight multiplayer actions invoke actor-aware sword and special skill meth
  assert.match(source,/document\.addEventListener\('pointerup'/);
  assert.match(knightSource,/__shKnightGuideMoved/);
 });
+
+test('authority reconnect fetches and applies the persisted snapshot before publishing a fresh one',()=>{
+ assert.match(source,/const \{data:initialState,error:initialStateError\}=await client\.rpc\('sh_match_game_ping'/);
+ assert.match(source,/if\(initialState\?\.game_state\?\.protocol===1\)applySnapshot\(initialState\.game_state\)/);
+ assert.match(source,/publishSnapshot\(\);/);
+});
+test('multiplayer snapshots are persisted at least twice per second',()=>{
+ assert.match(source,/snap\.sequence%5===0/);
+});
+test('selected survivor visual is restored after startMatch initializes defaults',()=>{
+ assert.match(source,/startMatch\(hunterVisual\);\s*survivorVisual=c\.team==='survivor'\?c\.mine\.character_id/);
+});
