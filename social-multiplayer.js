@@ -100,7 +100,7 @@ async function match(root){
    if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(panel.style.display==='block'&&activeTab==='match')match(root).catch(e=>notify(e.message));},2000);
    return;
   }
-  root.innerHTML='<section class="shs-card"><h3>陣営を選択</h3><p>最初に陣営だけを選びます。キャラクターはマッチング成立後に選択します。</p><div class="shs-actions"><button class="shs-primary" id="shs-queue-survivor">サバイバーで参加</button><button id="shs-queue-hunter">ハンターで参加</button></div><p>サバイバー4人対ハンター1人。パーティはサバイバー側で参加します。キャラクター重複可。</p></section>';
+  root.innerHTML='<section class="shs-card"><h3>陣営を選択</h3><p>最初に陣営だけを選びます。キャラクターはマッチング成立後に選択します。</p><div class="shs-faction-actions"><button class="shs-primary" id="shs-queue-survivor">サバイバーで参加</button><button id="shs-queue-hunter">ハンターで参加</button></div><p>サバイバー4人対ハンター1人。パーティはサバイバー側で参加します。キャラクター重複可。</p></section>';
   const enter=async team=>{try{await call('sh_match_queue_enter',{p_team:team});await match(root);}catch(e){notify(e.message||'マッチングに参加できませんでした');}};
   $('shs-queue-survivor').onclick=()=>enter('survivor');$('shs-queue-hunter').onclick=()=>enter('hunter');return;
  }
