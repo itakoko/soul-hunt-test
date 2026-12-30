@@ -108,7 +108,7 @@ async function match(root){
  const [roomQ,membersQ,aiMembersQ]=await Promise.all([
   client.from('sh_match_rooms').select('id,status,revision,snapshot,created_at,updated_at').eq('id',room).single(),
   client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',room).order('team').order('slot'),
-  client.from('sh_match_ai_members').select('ai_account_id,team,slot,character_id,persona,ready').eq('room_id',room).order('team').order('slot')
+  client.from('sh_match_ai_members').select('ai_account_id,team,slot,character_id,persona,profile,ready').eq('room_id',room).order('team').order('slot')
  ]);
  if(roomQ.error)throw roomQ.error;if(membersQ.error)throw membersQ.error;if(aiMembersQ.error)throw aiMembersQ.error;
  const mine=membersQ.data.find(x=>x.user_id===me);if(!mine)throw new Error('試合参加情報が見つかりません');
