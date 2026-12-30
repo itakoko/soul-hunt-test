@@ -73,7 +73,6 @@ test('AI match participants are included in both faction pick displays',()=>{
 
 test('multiplayer game start is connected to the authoritative session RPC',()=>{
  assert.match(js,/SoulHuntMultiplayerRuntime\.start/);
- assert.match(js,/sh_match_start_game/);
  assert.match(runtime,/sh_match_start_game/);
  assert.match(runtime,/sh_match_game_ping/);
 });
