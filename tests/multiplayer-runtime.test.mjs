@@ -210,8 +210,17 @@ test('selected survivor visual is restored after startMatch initializes defaults
  assert.match(source,/startMatch\(hunterVisual\);\s*survivorVisual=c\.team==='survivor'\?c\.mine\.character_id/);
 });
 
-test('remote character actions invoke the registered character-specific controls directly',()=>{
- assert.match(source,/rt\?\.invokeFor\('survivor',id,'soulReturn',S\)/);
- assert.match(source,/rt\?\.invokeFor\('survivor',id,'skill',S\)/);
- assert.match(source,/scoped\(\(\)=>interact\(\)\)/);
+test('remote actions use actor-aware skill, decode, soul and soul-return handlers',()=>{
+ assert.match(source,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
+ assert.match(source,/rt\?\.invokeFor\('survivor',id,'newSkill',S\)/);
+ assert.match(source,/actor\.ai\.mode='decode'/);
+ assert.match(source,/remote\.mode='decode';remote\.forceAI=true/);
+ assert.match(source,/actor\.shSoulReturnCD=15/);
+ assert.match(source,/const keys=new Set\(\[\.\.\.Object\.keys\(target\),\.\.\.Object\.keys\(source\)\]\)/);
+ assert.doesNotMatch(source,/delete target\[k\]/);
+ assert.match(source,/remoteInputs\.set\(member\.slot,current\);if\(Array\.isArray\(p\.actions\)\)/);
+});
+test('spectating clients cannot send movement or ability input',()=>{
+ assert.match(source,/window\.__shSpectating\?0:/);
+ assert.match(source,/if\(window\.__shSpectating\)\{e\.preventDefault\(\);e\.stopPropagation\(\);e\.stopImmediatePropagation\(\);return;\}/);
 });

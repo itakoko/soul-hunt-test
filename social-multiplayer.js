@@ -88,9 +88,10 @@ async function party(root){
  root.querySelectorAll('[data-party-ai-remove]').forEach(b=>b.onclick=async()=>{try{await call('sh_party_ai_remove',{p_ai:b.dataset.partyAiRemove});await party(root);}catch(e){notify(e.message);}});
 }
 async function match(root){
- const memberQ=await client.from('sh_match_members').select('room_id,user_id,team,slot,character_id,outfit_id,persona,ready').eq('user_id',me).maybeSingle();
+ const memberQ=await client.rpc('sh_match_current_member');
  if(memberQ.error)throw memberQ.error;
- if(!memberQ.data){
+ const currentMember=Array.isArray(memberQ.data)?memberQ.data[0]||null:memberQ.data||null;
+ if(!currentMember){
   const queueQ=await client.rpc('sh_match_queue_status');
   if(queueQ.error)throw queueQ.error;
   const q=queueQ.data;
@@ -104,7 +105,7 @@ async function match(root){
   const enter=async team=>{try{await call('sh_match_queue_enter',{p_team:team});await match(root);}catch(e){notify(e.message||'マッチングに参加できませんでした');}};
   $('shs-queue-survivor').onclick=()=>enter('survivor');$('shs-queue-hunter').onclick=()=>enter('hunter');return;
  }
- room=memberQ.data.room_id;
+ room=currentMember.room_id;
  const [roomQ,membersQ,aiMembersQ]=await Promise.all([
   client.from('sh_match_rooms').select('id,status,revision,snapshot,created_at,updated_at').eq('id',room).single(),
   client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',room).order('team').order('slot'),
@@ -178,13 +179,14 @@ async function nextMatch(){
  panel.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab==='match'));
  $('shs-title').textContent='マルチモード';
  const root=$('shs-content');
- const q=await client.from('sh_match_members').select('room_id,team').eq('user_id',me).maybeSingle();
+ const fallbackTeam=typeof playerRole==='string'&&playerRole==='hunter'?'hunter':'survivor';
+ if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();
+ const q=await client.rpc('sh_match_current_member');
  if(q.error)throw q.error;
- if(q.data){
-  if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();
-  await call('sh_match_room_leave',{p_room:q.data.room_id});
-  await call('sh_match_queue_enter',{p_team:q.data.team});
- }
+ const current=Array.isArray(q.data)?q.data[0]||null:q.data||null;
+ const team=current?.team||fallbackTeam;
+ if(current?.room_id)await call('sh_match_room_leave',{p_room:current.room_id});
+ await call('sh_match_queue_enter',{p_team:team});
  await match(root);
 }
 window.SoulHuntSocial={open,close,refresh:render,nextMatch};

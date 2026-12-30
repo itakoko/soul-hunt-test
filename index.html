@@ -306,6 +306,7 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
  body.soul-hunt-in-match #interact,body.soul-hunt-in-match #stoneBreak,
  body.soul-hunt-in-match #gamblerGiveUp{font-size:9px!important}
 }
+body.sh-spectating #joy,body.sh-spectating #knob,body.sh-spectating #soul,body.sh-spectating #soulReturn,body.sh-spectating #act,body.sh-spectating #skill,body.sh-spectating #spirit,body.sh-spectating #mirror,body.sh-spectating #gate,body.sh-spectating #interact,body.sh-spectating #stoneBreak,body.sh-spectating #gamblerGiveUp,body.sh-spectating #hunterSkills,body.sh-spectating #sh-vault-action,body.sh-spectating #sh-board-action,body.sh-spectating #sh-heal-action,body.sh-spectating #sh-selfheal-action,body.sh-spectating #sh-rescue-action{display:none!important;pointer-events:none!important}
 </style>
 
 <style id="soul-hunt-phone-landscape-v1">
@@ -794,15 +795,17 @@ function updateSurvivorSpecial(v,dt,player=false){
 const CAMERA_AUTH={x:1600,y:900,owner:'s1'};
 function updateCameraAuthority(){
   let p;
-  if(playerRole==='hunter'){
+  if(window.__shSpectating){
+    const alive=SURVIVORS();
+    let target=alive.find(v=>String(v.id)===String(window.__shSpectatorTargetId));
+    if(!target)target=alive[0]||null;
+    if(target){window.__shSpectatorTargetId=String(target.id);CAMERA_AUTH.owner=String(target.id);p=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};}
+    else{CAMERA_AUTH.owner='spectator-empty';p={x:CAMERA_AUTH.x,y:CAMERA_AUTH.y};}
+  }else if(playerRole==='hunter'){
     CAMERA_AUTH.owner='hunter';
-    // Camera never follows attack snapshots or victim coordinates.
-    // Always use the hunter's live controlled position so an S2 hit cannot
-    // inject stale/invalid attack-origin data into the camera.
     p=HN.soul ? {x:HN.sx,y:HN.sy} : {x:HN.x,y:HN.y};
   }else{
     CAMERA_AUTH.owner='s1';
-    // Follow the player's active avatar: body when embodied, soul while separated.
     p=S.soul ? {x:S.sx,y:S.sy} : {x:S.x,y:S.y};
   }
   const fallback=playerRole==='hunter'?{x:HN.x,y:HN.y}:{x:S.x,y:S.y};
@@ -812,6 +815,7 @@ function updateCameraAuthority(){
   const py=p&&Number.isFinite(p.y)?p.y:fy;
   CAMERA_AUTH.x=clamp(px,20,M.w-20);
   CAMERA_AUTH.y=clamp(py,20,M.h-20);
+  if(window.__shSpectating)updateSpectatorBar();
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const SURVIVORS=()=>[S,ALLY2,ALLY3,ALLY4].filter(q=>q&&q.alive!==false&&!q.escaped);
@@ -2530,7 +2534,7 @@ function draw(){
  focus.x=clamp(Number.isFinite(focus.x)?focus.x:520,20,M.w-20);
  focus.y=clamp(Number.isFinite(focus.y)?focus.y:1540,20,M.h-20);
  let zoom=(typeof soulHuntCameraZoom==='function'?soulHuntCameraZoom():1);if(!Number.isFinite(zoom))zoom=1;zoom=clamp(zoom,0.65,1.25);
- let viewW=W/zoom,viewH=H/zoom;let cx=clamp(focus.x-viewW/2,0,Math.max(0,M.w-viewW)),cy=clamp(focus.y-viewH/2,0,Math.max(0,M.h-viewH));window.soulHuntCameraState={cx:cx,cy:cy,zoom:zoom,focusX:focus.x,focusY:focus.y,cameraOwner:playerRole==='hunter'?'hunter':'s1'};x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-(cx+viewW/2),-(cy+viewH/2));x.fillStyle='#202735';x.fillRect(0,0,M.w,M.h);x.fillStyle='rgba(255,255,255,.035)';for(let gx=0;gx<M.w;gx+=160)x.fillRect(gx,0,1,M.h);for(let gy=0;gy<M.h;gy+=160)x.fillRect(0,gy,M.w,1);x.fillStyle='#d9d2c6';x.font='bold 28px sans-serif';[['廃工場跡',300,220],['中央工場',1240,300],['北東小屋',2200,220],['東倉庫',2780,650],['中央交差点',1450,920],['西廃材エリア',120,720],['南西森林',180,1280],['南中央廃墟',960,1060],['南東倉庫',2180,1340]].forEach(z=>x.fillText(z[0],z[1],z[2]));
+ let viewW=W/zoom,viewH=H/zoom;let cx=clamp(focus.x-viewW/2,0,Math.max(0,M.w-viewW)),cy=clamp(focus.y-viewH/2,0,Math.max(0,M.h-viewH));window.soulHuntCameraState={cx:cx,cy:cy,zoom:zoom,focusX:focus.x,focusY:focus.y,cameraOwner:CAMERA_AUTH.owner};x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-(cx+viewW/2),-(cy+viewH/2));x.fillStyle='#202735';x.fillRect(0,0,M.w,M.h);x.fillStyle='rgba(255,255,255,.035)';for(let gx=0;gx<M.w;gx+=160)x.fillRect(gx,0,1,M.h);for(let gy=0;gy<M.h;gy+=160)x.fillRect(0,gy,M.w,1);x.fillStyle='#d9d2c6';x.font='bold 28px sans-serif';[['廃工場跡',300,220],['中央工場',1240,300],['北東小屋',2200,220],['東倉庫',2780,650],['中央交差点',1450,920],['西廃材エリア',120,720],['南西森林',180,1280],['南中央廃墟',960,1060],['南東倉庫',2180,1340]].forEach(z=>x.fillText(z[0],z[1],z[2]));
 walls.forEach(o=>{x.fillStyle='#525c6c';x.fillRect(o.x,o.y,o.w,o.h)});
 wins.forEach(w=>{
  const h=w.w>w.h;x.save();
@@ -6338,16 +6342,64 @@ if(typeof oldSecond==='function')window.updateSecondSurvivorAI=function(dt,targe
  return result;
 };
 
-let resultPanel=null,shownForMatch=false,eliminationPanel=null,eliminationChoiceShown=false;
+let resultPanel=null,shownForMatch=false,eliminationPanel=null,eliminationChoiceShown=false,spectatorPicker=null,spectatorBar=null,spectatorBarSignature='';
+function spectatorCandidates(){
+ return [S,ALLY2,ALLY3,ALLY4].map((v,i)=>({actor:v,slot:i+1})).filter(x=>x.actor&&x.actor.alive!==false&&!x.actor.escaped);
+}
+function spectatorEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function spectatorLabel(item){
+ const v=item.actor,who=v.aiAccountName||('サバイバー '+item.slot),character=(typeof survivorName==='function'?survivorName(v):'')||v.role||'キャラクター未設定';
+ return who+'（'+character+'）';
+}
+function updateSpectatorBar(){
+ if(!window.__shSpectating)return;
+ const items=spectatorCandidates();
+ if(!items.length){if(spectatorBar)spectatorBar.textContent='観戦できるサバイバーがいません';return;}
+ let target=items.find(x=>String(x.actor.id)===String(window.__shSpectatorTargetId));
+ if(!target){target=items[0];window.__shSpectatorTargetId=String(target.actor.id);}
+ const signature=items.map(x=>x.actor.id+':'+spectatorLabel(x)).join('|');
+ if(!spectatorBar){
+  spectatorBar=document.createElement('div');spectatorBar.id='sh-spectator-bar';
+  Object.assign(spectatorBar.style,{position:'fixed',zIndex:'11000',top:'max(10px,env(safe-area-inset-top))',left:'50%',transform:'translateX(-50%)',display:'flex',alignItems:'center',gap:'8px',padding:'8px 12px',borderRadius:'12px',background:'rgba(10,18,30,.92)',border:'1px solid #ffffff44',color:'#fff',font:'bold 12px system-ui',maxWidth:'92vw'});
+  document.body.appendChild(spectatorBar);
+ }
+ if(signature!==spectatorBarSignature){
+  spectatorBar.innerHTML='<span>観戦対象</span><select id="sh-spectator-target" style="max-width:min(58vw,320px);padding:7px;border-radius:8px;background:#1d2a3c;color:#fff;border:1px solid #ffffff55"></select>';
+  const select=spectatorBar.querySelector('#sh-spectator-target');
+  select.innerHTML=items.map(x=>'<option value="'+String(x.actor.id).replace(/"/g,'&quot;')+'">'+spectatorEscape(spectatorLabel(x))+'</option>').join('');
+  select.value=String(target.actor.id);
+  select.addEventListener('change',()=>{window.__shSpectatorTargetId=select.value;});
+  spectatorBarSignature=signature;
+ }else{
+  const select=spectatorBar.querySelector('#sh-spectator-target');if(select&&select.value!==String(target.actor.id))select.value=String(target.actor.id);
+ }
+}
+function showSpectatorPicker(){
+ const items=spectatorCandidates();
+ if(!items.length){say('現在、観戦できるサバイバーがいません');return;}
+ if(!spectatorPicker){
+  spectatorPicker=document.createElement('div');spectatorPicker.id='sh-spectator-picker';
+  Object.assign(spectatorPicker.style,{position:'fixed',inset:'0',zIndex:'11001',display:'flex',alignItems:'center',justifyContent:'center',padding:'18px',boxSizing:'border-box',background:'rgba(4,7,14,.9)',color:'#fff',fontFamily:'system-ui,sans-serif'});
+  document.body.appendChild(spectatorPicker);
+ }
+ spectatorPicker.innerHTML='<section style="width:min(440px,94vw);padding:22px;border-radius:16px;background:#121d2d;border:1px solid #ffffff44"><h2 style="margin:0 0 8px">観戦するサバイバーを選択</h2><p style="font-size:13px;color:#c5d1e1">選んだサバイバーを追いかけて観戦します。対象が脱落した場合は、別の生存サバイバーへ自動で切り替わります。</p><select id="sh-spectator-choice" style="width:100%;padding:12px;margin:10px 0 14px;border-radius:9px;background:#1d2a3c;color:#fff;border:1px solid #ffffff55">'+items.map(x=>'<option value="'+String(x.actor.id).replace(/"/g,'&quot;')+'"'+spectatorEscape(spectatorLabel(x))+'</option>').join('')+'</select><button id="sh-spectator-start" style="width:100%;min-height:46px;border-radius:10px;background:#315d9a;color:#fff;border:1px solid #ffffff55">このサバイバーを観戦</button></section>';
+ spectatorPicker.querySelector('#sh-spectator-start').onclick=()=>{
+  window.__shSpectating=true;window.__shSpectatorTargetId=spectatorPicker.querySelector('#sh-spectator-choice').value;
+  document.body.classList.add('sh-spectating');input.x=0;input.y=0;
+  spectatorPicker.style.display='none';if(eliminationPanel)eliminationPanel.style.display='none';
+  updateSpectatorBar();say('観戦を開始しました');
+ };
+ spectatorPicker.style.display='flex';
+}
 function showEliminationChoice(){
  if(eliminationChoiceShown||playerRole!=='survivor'||!S||S.alive!==false||S.escaped)return;
  eliminationChoiceShown=true;
  if(!eliminationPanel){
   eliminationPanel=document.createElement('div');eliminationPanel.id='sh-elimination-choice';
   Object.assign(eliminationPanel.style,{display:'none',position:'fixed',inset:'0',zIndex:'10000',background:'rgba(4,7,14,.82)',backdropFilter:'blur(7px)',alignItems:'center',justifyContent:'center',padding:'18px',boxSizing:'border-box',color:'#fff',fontFamily:'system-ui,sans-serif'});
-  eliminationPanel.innerHTML='<section style="width:min(440px,94vw);padding:24px 20px;border-radius:18px;background:linear-gradient(145deg,#1a2334,#0b101b);border:1px solid #ffffff44;text-align:center;box-shadow:0 18px 70px #000b"><h2 style="margin:0 0 8px">脱落しました</h2><p style="color:#c5d1e1;font-size:13px;margin:0 0 18px">次の試合へ進むか、現在の試合を観戦できます。</p><div style="display:grid;gap:10px"><button id="sh-elimination-next" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#315d9a;color:#fff;border:1px solid #ffffff55">次の試合へ進む</button><button id="sh-elimination-watch" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#263548;color:#fff;border:1px solid #ffffff44">この試合を観戦する</button></div></section>';
+  eliminationPanel.innerHTML='<section style="width:min(440px,94vw);padding:24px 20px;border-radius:18px;background:linear-gradient(145deg,#1a2334,#0b101b);border:1px solid #ffffff44;text-align:center;box-shadow:0 18px 70px #000b"><h2 style="margin:0 0 8px">脱落しました</h2><p style="color:#c5d1e1;font-size:13px;margin:0 0 18px">次の試合へ進むか、観戦するサバイバーを選べます。</p><div style="display:grid;gap:10px"><button id="sh-elimination-next" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#315d9a;color:#fff;border:1px solid #ffffff55">次の試合へ進む</button><button id="sh-elimination-watch" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#263548;color:#fff;border:1px solid #ffffff44">この試合を観戦する</button></div></section>';
   document.body.appendChild(eliminationPanel);
-  eliminationPanel.querySelector('#sh-elimination-watch').addEventListener('click',()=>{window.__shSpectating=true;eliminationPanel.style.display='none';});
+  eliminationPanel.querySelector('#sh-elimination-watch').addEventListener('click',showSpectatorPicker);
   eliminationPanel.querySelector('#sh-elimination-next').addEventListener('click',async()=>{const b=eliminationPanel.querySelector('#sh-elimination-next');b.disabled=true;try{eliminationPanel.style.display='none';if(window.SoulHuntSocial?.nextMatch){await window.SoulHuntSocial.nextMatch();}else{if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();state='select';const c=document.getElementById('c'),pick=document.getElementById('hunterSelect');if(c)c.style.display='none';if(pick)pick.style.display='flex';}}catch(e){b.disabled=false;eliminationPanel.style.display='flex';say('次の試合へ移動できませんでした：'+(e?.message||e));}});
  }
  eliminationPanel.style.display='flex';
@@ -6404,7 +6456,7 @@ if(typeof oldUpdate==='function')window.update=function(dt){
 };
 const oldStart=window.startMatch;
 if(typeof oldStart==='function')window.startMatch=function(){
- shownForMatch=false;eliminationChoiceShown=false;window.__shSpectating=false;window.__shMatchResult=null;
+ shownForMatch=false;eliminationChoiceShown=false;window.__shSpectating=false;window.__shSpectatorTargetId=null;document.body.classList.remove('sh-spectating');if(spectatorPicker)spectatorPicker.style.display='none';if(spectatorBar)spectatorBar.remove(),spectatorBar=null,spectatorBarSignature='';window.__shMatchResult=null;
  if(resultPanel)resultPanel.style.display='none';if(eliminationPanel)eliminationPanel.style.display='none';
  return oldStart.apply(this,arguments);
 };
@@ -7438,5 +7490,5 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 })();
 </script>
 
-<script src="multiplayer-runtime.js?v=20261230-4"></script>
-<script src="social-multiplayer.js?v=20261230-6" defer></script>
+<script src="multiplayer-runtime.js?v=20261230-5"></script>
+<script src="social-multiplayer.js?v=20261230-9" defer></script>

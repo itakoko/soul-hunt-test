@@ -9,6 +9,7 @@ const abandonMigration=fs.readFileSync(new URL('../supabase/migrations/202612300
 const timerMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000300_pick_timer_40_55_and_timeout.sql',import.meta.url),'utf8');
 const aiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000600_multiplayer_controls_ai_pick_requests.sql',import.meta.url),'utf8');
 const aiReadyGateMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000700_preserve_ai_pick_readiness_gate.sql',import.meta.url),'utf8');
+const leaveActiveMigration=fs.readFileSync(new URL('../supabase/migrations/20261230000800_allow_player_leave_active_match.sql',import.meta.url),'utf8');
 
 test('social client is loaded on the test game and home buttons are wired',()=>{
  assert.match(html,/social-multiplayer\.js\?v=/);
@@ -180,7 +181,7 @@ test('pick timeout never marks players ready or starts a match without explicit 
 });
 test('remote survivor controls invoke the real actor-scoped game buttons, including soul return',()=>{
  assert.match(runtime,/soulReturn:'soulReturn'/);
- assert.match(runtime,/interact:'decode'/);
+ assert.match(runtime,/interact:'interact'/);
  assert.match(runtime,/button\.click\(\)/);
  assert.match(runtime,/withRemoteSurvivor\(actor/);
  assert.match(runtime,/ch\.on\('broadcast',\{event:'input'\}/);
@@ -212,16 +213,34 @@ test('re-entering an in-progress multiplayer match requires an explicit rejoin o
 });
 test('next-match flow leaves only the current player and queues the same faction again',()=>{
  assert.match(js,/async function nextMatch\(\)/);
+ assert.match(js,/client\.rpc\('sh_match_current_member'\)/);
+ assert.match(js,/const currentMember=Array\.isArray\(memberQ\.data\)/);
  assert.match(js,/sh_match_room_leave/);
  assert.match(js,/sh_match_queue_enter/);
- assert.match(js,/p_team:q\.data\.team/);
+ assert.match(js,/p_team:team/);
 });
 
-test('remote survivor controls call registered handlers directly, including soul return and decode',()=>{
- assert.match(runtime,/invokeFor\('survivor',id,'soulReturn',S\)/);
- assert.match(runtime,/invokeFor\('survivor',id,'skill',S\)/);
- assert.match(runtime,/scoped\(\(\)=>interact\(\)\)/);
- assert.doesNotMatch(runtime,/const controlIds=\{soul:/);
+test('next-match leave supports playing rooms and transfers authority before queueing again',()=>{
+ assert.match(js,/await call\('sh_match_room_leave',\{p_room:current\.room_id\}\)/);
+ assert.match(leaveActiveMigration,/rstatus not in \('picking','loading','playing','finished'\)/);
+ assert.match(leaveActiveMigration,/authority_user_id=next_authority/);
+ assert.match(leaveActiveMigration,/delete from public\.sh_match_members where room_id=p_room and user_id=me/);
+});
+test('spectate mode lets the player choose a living survivor and follows that survivor camera',()=>{
+ assert.match(html,/function showSpectatorPicker\(\)/);
+ assert.match(html,/sh-spectator-choice/);
+ assert.match(html,/window\.__shSpectatorTargetId/);
+ assert.match(html,/alive\.find\(v=>String\(v\.id\)===String\(window\.__shSpectatorTargetId\)\)/);
+ assert.match(html,/cameraOwner:CAMERA_AUTH\.owner/);
+ assert.match(html,/body\.sh-spectating #joy/);
+});
+test('survivor decode and skill inputs are dispatched to actor-specific gameplay paths',()=>{
+ assert.match(runtime,/actor\.ai\.mode='decode'/);
+ assert.match(runtime,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
+ assert.match(runtime,/actor\.shSoulReturnCD=15/);
+ assert.match(runtime,/const keys=new Set\(\[\.\.\.Object\.keys\(target\),\.\.\.Object\.keys\(source\)\]\)/);
+ assert.doesNotMatch(runtime,/delete target\[k\]/);
+ assert.doesNotMatch(runtime,/rt\?\.invokeFor\('survivor',id,'skill',S\)\?\?ability\(\)/);
 });
 test('multiplayer rejoin force-closes the overlay after runtime initialization',()=>{
  assert.match(js,/panel\.style\.setProperty\('display','none','important'\)/);
