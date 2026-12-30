@@ -206,8 +206,13 @@ test('authority reconnect fetches and applies the persisted snapshot before publ
 test('multiplayer snapshots are persisted at least twice per second',()=>{
  assert.match(source,/snap\.sequence%5===0/);
 });
-test('selected survivor visual is restored after startMatch initializes defaults',()=>{
- assert.match(source,/startMatch\(hunterVisual\);\s*survivorVisual=c\.team==='survivor'\?c\.mine\.character_id/);
+test('selected survivor character is set before startMatch activates character runtime scopes',()=>{
+ assert.match(source,/survivorVisual=c\.team==='survivor'\?c\.mine\.character_id[\s\S]{0,180}startMatch\(hunterVisual\)/);
+ assert.doesNotMatch(source,/startMatch\(hunterVisual\);\s*survivorVisual=/);
+});
+test('multiplayer mobile action capture supports pointerup as well as click',()=>{
+ assert.match(source,/document\.addEventListener\('pointerup',[\s\S]*?pendingActions\.push\(map\[el\.id\]\)/);
+ assert.match(source,/__shMpPointerActionAt/);
 });
 
 test('remote actions use actor-aware skill, decode, soul and soul-return handlers',()=>{
