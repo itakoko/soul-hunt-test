@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
       id: typeof p.id === "string" ? p.id : "",
       role: p.role === "survivor" || p.role === "hunter" ? p.role : "",
       escaped: p.escaped === true,
-      characterId: typeof p.characterId === "string" && /^[a-z_]{2,24}$/.test(p.characterId) ? p.characterId : "",
+      characterId: typeof p.characterId === "string" && /^[a-z_]{2,24}$/.test(p.characterId) ? p.characterId : (p.role === "hunter" ? "ivy" : "itako"),
       tactical: p.tactical && typeof p.tactical === "object" ? {
         counters: Object.fromEntries(
           ["rescueAttempts","rescueSuccesses","rescueAborts","chaseSeconds","chaseDowns","decodeSeconds","decodeInterruptions","decodeCompleted","healsStarted","healsCompleted","stuckEvents","skillUses"]
