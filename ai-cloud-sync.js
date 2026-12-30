@@ -104,7 +104,8 @@
       });
       if (response.error) {
         const message = String(response.error.message || response.error);
-        if (/duplicate_match_report/i.test(message)) return true;
+        const status = Number(response.error.status || response.error.context?.status || 0);
+        if (status === 409 || /duplicate_match_report/i.test(message)) return true;
         throw response.error;
       }
       if (!response.data || response.data.ok !== true) throw new Error('Server did not confirm the AI match report');
