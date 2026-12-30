@@ -118,7 +118,7 @@ test('five participants exchange survivor movement and skill intent through the 
   assert.equal(prevented, true);
   await survivor2.run(50);
   host.updateSecondSurvivorAI(0.016, host.ALLY2);
-  assert.ok(host.invoked.some(x => x.control === 'newSkill' && x.actor === host.S), 'authority should execute the remote character skill intent');
+  assert.ok(host.invoked.some(x => x.control === 'skill' && x.actor === host.S), 'authority should execute the remote character skill intent');
 });
 
 test('authority snapshots restore all four survivors, ciphers, chair state and match results', async () => {
@@ -210,7 +210,8 @@ test('selected survivor visual is restored after startMatch initializes defaults
  assert.match(source,/startMatch\(hunterVisual\);\s*survivorVisual=c\.team==='survivor'\?c\.mine\.character_id/);
 });
 
-test('remote character actions fall back to runtime handlers when the native UI button is unavailable',()=>{
- assert.match(source,/if\(dispatched\)return/);
- assert.match(source,/rt\.invokeFor\('survivor',id,'newSkill',S\)/);
+test('remote character actions invoke the registered character-specific controls directly',()=>{
+ assert.match(source,/rt\?\.invokeFor\('survivor',id,'soulReturn',S\)/);
+ assert.match(source,/rt\?\.invokeFor\('survivor',id,'skill',S\)/);
+ assert.match(source,/scoped\(\)=>interact\(\)/);
 });
