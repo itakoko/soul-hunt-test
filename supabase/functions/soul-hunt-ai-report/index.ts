@@ -66,8 +66,18 @@ Deno.serve(async (req: Request) => {
               const raw = Number(counters[key]);
               return [key, Number.isFinite(raw) ? Math.max(0, Math.min(36000, Math.floor(raw))) : 0];
             })
-        )
-      } : { counters: {} }
+        ),
+        recentEvents: (() => {
+          const tactical = p.tactical as Record<string, unknown>;
+          const events = Array.isArray(tactical.recentEvents) ? tactical.recentEvents.slice(-20) : [];
+          const allowed = new Set(["rescue_attempt","rescue_success","rescue_aborted","chase_escaped","chase_down","decode_progress_lost","decode_completed","decode_interrupted","heal_started","heal_completed","heal_interrupted"]);
+          return events.map((event) => {
+            const item = event && typeof event === "object" ? event as Record<string, unknown> : {};
+            return { type: typeof item.type === "string" && allowed.has(item.type) ? item.type : "unknown",
+              at: Number.isFinite(Number(item.at)) ? Math.max(0, Math.min(Date.now(), Number(item.at))) : Date.now() };
+          });
+        })()
+      } : { counters: {}, recentEvents: [] }
     };
   });
   if (new Set(participants.map((p) => p.id)).size !== 4 ||
