@@ -148,7 +148,10 @@ async function ping(){
   if(!data)return;
   const next=data.authority_user_id;
   if(next&&next!==authorityId){
-   authorityId=next;config.isAuthority=next===me;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;
+   const previousAuthority=authorityId;
+   authorityId=next;config.isAuthority=next===me;
+   if(config.isAuthority&&config.hunter?.user_id&&config.hunter.user_id!==me&&previousAuthority===config.hunter.user_id){const hunterSeen=Date.parse(data.hunter_last_seen_at||'');if(Number.isFinite(hunterSeen))window.__shHunterDisconnectGraceUntil=hunterSeen+60000;}
+   if(config.isAuthority&&config.hunter?.user_id===me)window.__shHunterDisconnectGraceUntil=0;window.__SH_MULTIPLAYER_REPLICA=!config.isAuthority;
    if(data.game_state&&data.game_state.protocol===1)applySnapshot(data.game_state);
    if(config.isAuthority){for(const m of config.members)installInputChannel(m);if(!snapshotTimer)snapshotTimer=setInterval(publishSnapshot,100);installAIHook();}
    else{if(snapshotTimer){clearInterval(snapshotTimer);snapshotTimer=null;}for(const ch of inputChannels)client.removeChannel(ch);inputChannels=[];}
