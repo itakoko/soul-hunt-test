@@ -11,7 +11,7 @@ const actorForSlot=slot=>{if(config?.team==='hunter')return actors()[slot-1];if(
 const slotForActor=a=>{if(a===S&&config?.team==='survivor')return config.slot;return actors().indexOf(a)+1;};
 function serialize(){
  const survivors={};for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot);if(!a)continue;const o={};for(const k of Object.keys(a))if(!['ai','decodeTarget','target','owner','actor','occupant','healer','rescueTarget','_shPath','waypoint'].includes(k)&&a[k]!==undefined)o[k]=clone(a[k]);o.decodeTargetIndex=Array.isArray(cps)?cps.indexOf(a.decodeTarget||a.ai?.decodeTarget):-1;survivors[slot]=o;}
- const h={};for(const k of hunterFields)if(HN[k]!==undefined)h[k]=clone(HN[k]);
+ const h={};for(const k of Object.keys(HN))if(HN[k]!==undefined)h[k]=clone(HN[k]);
  const ciphers=Array.isArray(cps)?cps.map(q=>({x:q.x,y:q.y,p:q.p,done:!!q.done,locked:!!q.locked})): [];
  const props=Array.isArray(boards)?boards.map(q=>({x:q.x,y:q.y,w:q.w,h:q.h,down:!!q.down,broken:!!q.broken,falling:!!q.falling,fallElapsed:q.fallElapsed,fallSpeed:q._shFallSpeed})): [];
  return {protocol:1,at:Date.now(),sequence:++sequence,phase:typeof state==='string'?state:'play',time:Number(time)||0,presence:Number(presence)||0,hunter:h,survivors,ciphers,boards:props,team:window.soulHuntTeamState?.getMultiplayerState?.()||null,result:window.__shMatchResult||null};
@@ -19,7 +19,7 @@ function serialize(){
 function applySnapshot(s){
  if(!s||s.protocol!==1||!s.survivors)return false;
  for(let slot=1;slot<=4;slot++){const a=actorForSlot(slot),v=s.survivors[slot];if(!a||!v)continue;for(const [k,value] of Object.entries(v))if(k!=='decodeTargetIndex')a[k]=clone(value);if(Number.isInteger(v.decodeTargetIndex)&&v.decodeTargetIndex>=0&&Array.isArray(cps)){a.decodeTarget=cps[v.decodeTargetIndex]||null;a.ai=a.ai||{};a.ai.decodeTarget=a.decodeTarget;}}
- if(s.hunter)for(const k of hunterFields)if(Object.prototype.hasOwnProperty.call(s.hunter,k))HN[k]=clone(s.hunter[k]);
+ if(s.hunter)for(const [k,value] of Object.entries(s.hunter))HN[k]=clone(value);
  if(Array.isArray(s.ciphers)&&Array.isArray(cps))s.ciphers.forEach((v,i)=>{const q=cps[i];if(q){q.p=Number(v.p)||0;q.done=!!v.done;q.locked=!!v.locked;}});
  if(Array.isArray(s.boards)&&Array.isArray(boards))s.boards.forEach((v,i)=>{const q=boards[i];if(q){q.down=!!v.down;q.broken=!!v.broken;q.falling=!!v.falling;q.fallElapsed=Number(v.fallElapsed)||0;if(v.fallSpeed!==undefined)q._shFallSpeed=v.fallSpeed;}});
  if(s.team)window.soulHuntTeamState?.applyMultiplayerState?.(s.team);
