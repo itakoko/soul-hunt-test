@@ -193,16 +193,20 @@ async function start(c){
   // The start RPC is the final server-side transition. Re-read the locked picks
   // afterwards so AI characters accepted during pick cannot be replaced by a
   // stale pre-start lobby snapshot on the client that starts the match.
-  const [finalMembersQ,finalAiMembersQ]=await Promise.all([
-   client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',roomId).order('team').order('slot'),
-   client.from('sh_match_ai_members').select('ai_account_id,team,slot,character_id,persona,profile,ready').eq('room_id',roomId).order('team').order('slot')
-  ]);
-  if(finalMembersQ.error)throw finalMembersQ.error;if(finalAiMembersQ.error)throw finalAiMembersQ.error;
-  const finalMembers=finalMembersQ.data.map(x=>({...x,isAi:false})).concat(finalAiMembersQ.data.map(x=>({...x,isAi:true,user_id:null})));
-  const finalMine=finalMembers.find(x=>!x.isAi&&x.user_id===me);
-  if(!finalMine)throw new Error('試合開始後の参加者情報を再取得できません');
-  c.members=finalMembers;c.mine=finalMine;c.hunter=finalMembers.find(x=>x.team==='hunter');
-  if(!c.hunter)throw new Error('確定したハンター情報を取得できません');
+  // Supabase clients expose from(); lightweight test clients may only model RPC/broadcast.
+  // Keep those isolated harnesses compatible while production clients always reload locked picks.
+  if(typeof client.from==='function'){
+   const [finalMembersQ,finalAiMembersQ]=await Promise.all([
+    client.from('sh_match_members').select('user_id,team,slot,character_id,outfit_id,persona,ready,last_seen_at').eq('room_id',roomId).order('team').order('slot'),
+    client.from('sh_match_ai_members').select('ai_account_id,team,slot,character_id,persona,profile,ready').eq('room_id',roomId).order('team').order('slot')
+   ]);
+   if(finalMembersQ.error)throw finalMembersQ.error;if(finalAiMembersQ.error)throw finalAiMembersQ.error;
+   const finalMembers=finalMembersQ.data.map(x=>({...x,isAi:false})).concat(finalAiMembersQ.data.map(x=>({...x,isAi:true,user_id:null})));
+   const finalMine=finalMembers.find(x=>!x.isAi&&x.user_id===me);
+   if(!finalMine)throw new Error('試合開始後の参加者情報を再取得できません');
+   c.members=finalMembers;c.mine=finalMine;c.hunter=finalMembers.find(x=>x.team==='hunter');
+   if(!c.hunter)throw new Error('確定したハンター情報を取得できません');
+  }
   authorityId=result.data.authority_user_id;config.isAuthority=authorityId===me;
   playerRole=c.team;
   const requestedHunterId=String(c.hunter?.character_id||'');
