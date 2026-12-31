@@ -157,6 +157,11 @@ test('character and persona changes persist immediately before readiness confirm
  assert.match(js,/pendingPick\[room\]/);
  assert.match(js,/Date\.now\(\)>pickInteractionUntil/);
 });
+test('Prisoner is available in multiplayer survivor picks and AI character requests',()=>{
+ assert.match(js,/\['prisoner','囚人'\]/);
+ assert.match(js,/survivors\.filter\(x=>x\[0\]!=='helper'\)/);
+});
+
 test('the accidental helper placeholder is not offered as a playable survivor',()=>{
  assert.doesNotMatch(js,/\['helper','助手'\]/);
  assert.match(js,/id&&id!=='helper'/);assert.match(js,/myList\.filter\(x=>x\[0\]!=='helper'\)/);
