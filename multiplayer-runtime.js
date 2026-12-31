@@ -79,7 +79,7 @@ function executeRemoteAction(actor,action){
   const target=cps.filter(q=>!q.done&&Math.hypot(actor.x-q.x,actor.y-q.y)<75).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y))[0];
   if(!target)return false;
   actor.decodeTarget=target;actor.ai=actor.ai||{};actor.ai.mode='decode';actor.ai.decodeTarget=target;
-  if(remote){remote.mode='decode';remote.forceAI=true;}
+  if(remote){remote.mode='decode';remote.forceAI=false;}
   return true;
  }
  if(action==='interact')return scoped(()=>interact());
@@ -125,6 +125,7 @@ function installAIHook(){
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
    if(remote.forceAI){remote.forceAI=false;return fn.apply(this,arguments);}
    if(l>.04)remote.mode='manual';
+   if(remote.mode==='decode'&&l<.04){const target=a.decodeTarget;if(target&&!target.done&&Math.hypot(a.x-target.x,a.y-target.y)<75){const rate=Number(window.SOUL_HUNT_BALANCE?.survivor?.decodeRate?.[a.role])||1;target.p=Math.min(100,(Number(target.p)||0)+(100/53)*rate*Math.max(0,Number(dt)||0));if(target.p>=100){target.done=true;if(typeof grantWellEarned==='function')grantWellEarned(a);}}a.sx=0;a.sy=0;return;}
    const restrained=!!(a.down||a.carried||a.bindTimer>0||(typeof chairOf==='function'&&chairOf(a)));
    if(restrained){remote.x=0;remote.y=0;a.sx=0;a.sy=0;return;}
    const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,threatDistance=Math.hypot(a.x-hp.x,a.y-hp.y);
