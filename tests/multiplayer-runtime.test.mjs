@@ -5,6 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../multiplayer-runtime.js', import.meta.url), 'utf8');
 const knightSource = fs.readFileSync(new URL('../knight.js', import.meta.url), 'utf8');
+const socialSource = fs.readFileSync(new URL('../social-multiplayer.js', import.meta.url), 'utf8');
 
 function makeBus() {
   const topics = new Map();
@@ -217,14 +218,14 @@ test('multiplayer mobile action capture supports pointerup as well as click',()=
 
 test('human-controlled survivor slots never fall through to AI and decode handoff is one-shot',()=>{
   assert.match(source,/humanSurvivorSlots=new Set/);
-  assert.match(source,/humanSurvivorSlots\\.has\\(id\\)&&!remote/);
-  assert.match(source,/if\\(remote\\.forceAI\\)\\{remote\\.forceAI=false;return fn\\.apply\\(this,arguments\\);\\}/);
-  assert.match(source,/a\\.down\\|\\|a\\.carried\\|\\|a\\.bindTimer>0/);
+  assert.match(source,/humanSurvivorSlots\.has\\(id\\)&&!remote/);
+  assert.match(source,/if\(remote\.forceAI\)\{remote\.forceAI=false;return fn\.apply\(this,arguments\);\}/);
+  assert.match(source,/a\.down\|\|a\.carried\|\|a\.bindTimer>0/);
 });
 
 test('pick cards immediately show the locally selected character',()=>{
-  assert.match(socialSource,/const selected=x\\.user_id===me\\?pendingPick\\[room\\]\\?\\.character:null/);
-  assert.match(socialSource,/await match\\(root\\);/);
+  assert.match(socialSource,/const selected=x\.user_id===me\?pendingPick\[room\]\?\.character:null/);
+  assert.match(socialSource,/await match\(root\);/);
 });
 
 test('remote actions use actor-aware skill, decode, soul and soul-return handlers',()=>{
