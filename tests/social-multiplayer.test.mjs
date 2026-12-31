@@ -159,7 +159,7 @@ test('character and persona changes persist immediately before readiness confirm
 });
 test('the accidental helper placeholder is not offered as a playable survivor',()=>{
  assert.doesNotMatch(js,/\['helper','助手'\]/);
- assert.match(js,/x\.character_id==='helper'\?'未選択'/);
+ assert.match(js,/id&&id!=='helper'/);assert.match(js,/myList\.filter\(x=>x\[0\]!=='helper'\)/);
 });
 test('multiplayer lobby header, close button and navigation cannot be positioned over content by global styles',()=>{
  assert.match(js,/header\{position:relative!important/);
