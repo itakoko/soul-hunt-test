@@ -215,6 +215,18 @@ test('multiplayer mobile action capture supports pointerup as well as click',()=
  assert.match(source,/__shMpPointerActionAt/);
 });
 
+test('human-controlled survivor slots never fall through to AI and decode handoff is one-shot',()=>{
+  assert.match(source,/humanSurvivorSlots=new Set/);
+  assert.match(source,/humanSurvivorSlots\\.has\\(id\\)&&!remote/);
+  assert.match(source,/if\\(remote\\.forceAI\\)\\{remote\\.forceAI=false;return fn\\.apply\\(this,arguments\\);\\}/);
+  assert.match(source,/a\\.down\\|\\|a\\.carried\\|\\|a\\.bindTimer>0/);
+});
+
+test('pick cards immediately show the locally selected character',()=>{
+  assert.match(socialSource,/const selected=x\\.user_id===me\\?pendingPick\\[room\\]\\?\\.character:null/);
+  assert.match(socialSource,/await match\\(root\\);/);
+});
+
 test('remote actions use actor-aware skill, decode, soul and soul-return handlers',()=>{
  assert.match(source,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
  assert.match(source,/rt\?\.invokeFor\('survivor',id,'newSkill',S\)/);
