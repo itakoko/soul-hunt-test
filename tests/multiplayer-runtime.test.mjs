@@ -234,7 +234,7 @@ test('remote actions use actor-aware skill, decode, soul and soul-return handler
  assert.match(source,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
  assert.match(source,/rt\?\.invokeFor\('survivor',id,'newSkill',S\)/);
  assert.match(source,/actor\.ai\.mode='decode'/);
- assert.match(source,/remote\.mode='decode';remote\.forceAI=true/);
+ assert.match(source,/remote\.mode='decode';remote\.forceAI=false/);
  assert.match(source,/actor\.shSoulReturnCD=15/);
  assert.match(source,/const keys=new Set\(\[\.\.\.Object\.keys\(target\),\.\.\.Object\.keys\(source\)\]\)/);
  assert.doesNotMatch(source,/delete target\[k\]/);
