@@ -5,7 +5,7 @@ const actors=()=>[S,ALLY2,ALLY3,ALLY4];
 const actorFields=['x','y','sx','sy','soul','soulInitialized','hp','alive','escaped','down','carried','hitInvuln','hitStun','hitFlash','hitBoost','curse','bindTimer','decodeProgress','decodeTargetId','chairProgress','chairCount','struggleProgress','selfHealing','beingHealed','healProgress','rescueProgress','rescueDuration','rescueChairId','elbowCharges','elbowDash','elbowCooldown','doctorProgress','doctorCharges','doctorActive','gamblerStacks','gamblerCD','gamblerPending','gamblerFailure','gamblerReveal','adrenaline','faceX','faceY','role','id','gate','gateOpened','eq','have','en','cd','range','possessedByIvy','ivyPossessionCD','ivyPossessionEnd','soulTarget','soulX','soulY','prevX','prevY'];
 const hunterFields=['x','y','sx','sy','soul','soulTimer','stun','mark','attack','attackHit','attackRecovery','attackTargetId','attackStartX','attackStartY','attackState','dirX','dirY','curseRadius','curseDecayDistance','skillTimer','boost','possession','stones','teleportTimer','hitCount','trackingSpirit','trackingTarget','ivySoulDependCD','ivyStoneCD','ivyCarryCD','fourSouls','fourActive','fourTimer','fourRotation','fourMoveCD','formationCD','colorMarks','selectedSoul','fourMoveArmed','judge','type','aiCharacterId'];
 let client=null,roomId=null,authorityId=null,me=null,channel=null,ownInputChannel=null,inputChannels=[],heartbeat=null,sendTimer=null,snapshotTimer=null,sequence=0,startedRoom=null,starting=null,remoteInputs=new Map(),lastSnapshotAt=0,finishSent=false,hooked=null;
-let config=null,pendingActions=[],inputSession=null,inputSequence=0,selectedHunterId='ivy';
+let config=null,pendingActions=[],inputSession=null,inputSequence=0,selectedHunterId='ivy',humanSurvivorSlots=new Set();
 const validHunterIds=['flab','ivy','idora','marie','nurse','judge'];
 function enforceHunterIdentity(){
  const id=validHunterIds.includes(selectedHunterId)?selectedHunterId:'ivy';
@@ -79,7 +79,7 @@ function executeRemoteAction(actor,action){
   const target=cps.filter(q=>!q.done&&Math.hypot(actor.x-q.x,actor.y-q.y)<75).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y))[0];
   if(!target)return false;
   actor.decodeTarget=target;actor.ai=actor.ai||{};actor.ai.mode='decode';actor.ai.decodeTarget=target;
-  if(remote){remote.mode='decode';remote.forceAI=true;}
+  if(remote){remote.mode='decode';remote.forceAI=false;}
   return true;
  }
  if(action==='interact')return scoped(()=>interact());
@@ -112,6 +112,8 @@ function installAIHook(){
  const fn=window.updateSecondSurvivorAI;if(typeof fn!=='function'||fn===hooked)return;
  const wrapped=function(dt,target){
   const a=target||ALLY2,id=slotForActor(a),remote=remoteInputs.get(id);
+  // Human-owned slots are never allowed to fall through to autonomous AI.
+  if(config?.isAuthority&&humanSurvivorSlots.has(id)&&!remote){a.sx=0;a.sy=0;return;}
   if(config?.isAuthority&&remote){
    const disconnectedFor=Date.now()-remote.at;
    // A lost player is frozen for one full minute; only then does the authority hand the actor to AI.
@@ -121,8 +123,11 @@ function installAIHook(){
    a.shSoulReturnCD=Math.max(0,(Number(a.shSoulReturnCD)||0)-Math.max(0,Number(dt)||0));
    remote.actions.length=0;
    const dx=Number(remote.x)||0,dy=Number(remote.y)||0,l=Math.hypot(dx,dy);
-   if(remote.forceAI||((remote.mode==='decode'||remote.mode==='gate')&&l<.04)){remote.forceAI=false;return fn.apply(this,arguments);}
+   if(remote.forceAI){remote.forceAI=false;return fn.apply(this,arguments);}
    if(l>.04)remote.mode='manual';
+   if(remote.mode==='decode'&&l<.04){const target=a.decodeTarget;if(target&&!target.done&&Math.hypot(a.x-target.x,a.y-target.y)<75){const rate=Number(window.SOUL_HUNT_BALANCE?.survivor?.decodeRate?.[a.role])||1;target.p=Math.min(100,(Number(target.p)||0)+(100/53)*rate*Math.max(0,Number(dt)||0));if(target.p>=100){target.done=true;if(typeof grantWellEarned==='function')grantWellEarned(a);}}a.sx=0;a.sy=0;return;}
+   const restrained=!!(a.down||a.carried||a.bindTimer>0||(typeof chairOf==='function'&&chairOf(a)));
+   if(restrained){remote.x=0;remote.y=0;a.sx=0;a.sy=0;return;}
    const hp=HN.soul?{x:HN.sx,y:HN.sy}:HN,threatDistance=Math.hypot(a.x-hp.x,a.y-hp.y);
    const ctx={dt,speed:116,threatDistance,threat:threatDistance<360,strictStop:false,skip:false,skipMovement:false};
    const rt=window.SoulHuntCharacterRuntime,character=String(a.role||'itako');
@@ -183,7 +188,7 @@ async function start(c){
  if(startedRoom===c.roomId&&config)return true;
  if(starting)return starting;
  starting=(async()=>{
-  await stop();config=c;roomId=c.roomId;me=c.me;inputSession=String(Date.now())+'-'+Math.random().toString(36).slice(2);inputSequence=0;client=c.client||await window.SoulHuntAICloud.getPlayerClient();
+  await stop();config=c;roomId=c.roomId;me=c.me;humanSurvivorSlots=new Set((c.members||[]).filter(m=>m.team==='survivor'&&m.user_id).map(m=>Number(m.slot)));inputSession=String(Date.now())+'-'+Math.random().toString(36).slice(2);inputSequence=0;client=c.client||await window.SoulHuntAICloud.getPlayerClient();
   const result=await client.rpc('sh_match_start_game',{p_room:roomId});if(result.error)throw result.error;
   authorityId=result.data.authority_user_id;config.isAuthority=authorityId===me;
   playerRole=c.team;
@@ -232,7 +237,7 @@ async function stop(){
  if(channel&&client)try{await client.removeChannel(channel);}catch(_){}channel=null;
  if(ownInputChannel&&client)try{await client.removeChannel(ownInputChannel);}catch(_){}ownInputChannel=null;
  for(const ch of inputChannels)if(client)try{await client.removeChannel(ch);}catch(_){}inputChannels=[];
- roomId=null;authorityId=null;config=null;selectedHunterId='ivy';remoteInputs.clear();startedRoom=null;finishSent=false;window.__SH_MULTIPLAYER_REPLICA=false;window.__SH_MULTIPLAYER_STATUS=null;
+ roomId=null;authorityId=null;config=null;selectedHunterId='ivy';humanSurvivorSlots.clear();remoteInputs.clear();startedRoom=null;finishSent=false;window.__SH_MULTIPLAYER_REPLICA=false;window.__SH_MULTIPLAYER_STATUS=null;
 }
 window.SoulHuntMultiplayerRuntime={start,stop,serialize,applySnapshot,get status(){return window.__SH_MULTIPLAYER_STATUS||null;}};
 })();

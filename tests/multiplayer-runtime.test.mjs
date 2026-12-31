@@ -5,6 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../multiplayer-runtime.js', import.meta.url), 'utf8');
 const knightSource = fs.readFileSync(new URL('../knight.js', import.meta.url), 'utf8');
+const socialSource = fs.readFileSync(new URL('../social-multiplayer.js', import.meta.url), 'utf8');
 
 function makeBus() {
   const topics = new Map();
@@ -215,11 +216,25 @@ test('multiplayer mobile action capture supports pointerup as well as click',()=
  assert.match(source,/__shMpPointerActionAt/);
 });
 
+// Regression coverage for remote human authority and one-shot decode handoff.
+test('human-controlled survivor slots never fall through to AI and decode handoff is one-shot',()=>{
+  assert.match(source,/humanSurvivorSlots=new Set/);
+  assert.match(source,/humanSurvivorSlots\.has\(id\)&&!remote/);
+  assert.match(source,/if\(remote\.forceAI\)\{remote\.forceAI=false;return fn\.apply\(this,arguments\);\}/);
+  assert.match(source,/remote\.mode==='decode'&&l<\.04/);
+  assert.match(source,/a\.down\|\|a\.carried\|\|a\.bindTimer>0/);
+});
+
+test('pick cards immediately show the locally selected character',()=>{
+  assert.match(socialSource,/const selected=x\.user_id===me\?pendingPick\[room\]\?\.character:null/);
+  assert.match(socialSource,/await match\(root\);/);
+});
+
 test('remote actions use actor-aware skill, decode, soul and soul-return handlers',()=>{
  assert.match(source,/\['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'\]\.includes\(id\)/);
  assert.match(source,/rt\?\.invokeFor\('survivor',id,'newSkill',S\)/);
  assert.match(source,/actor\.ai\.mode='decode'/);
- assert.match(source,/remote\.mode='decode';remote\.forceAI=true/);
+ assert.match(source,/remote\.mode='decode';remote\.forceAI=false/);
  assert.match(source,/actor\.shSoulReturnCD=15/);
  assert.match(source,/const keys=new Set\(\[\.\.\.Object\.keys\(target\),\.\.\.Object\.keys\(source\)\]\)/);
  assert.doesNotMatch(source,/delete target\[k\]/);
