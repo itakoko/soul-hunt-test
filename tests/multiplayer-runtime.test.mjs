@@ -216,6 +216,7 @@ test('multiplayer mobile action capture supports pointerup as well as click',()=
  assert.match(source,/__shMpPointerActionAt/);
 });
 
+// Regression coverage for remote human authority and one-shot decode handoff.
 test('human-controlled survivor slots never fall through to AI and decode handoff is one-shot',()=>{
   assert.match(source,/humanSurvivorSlots=new Set/);
   assert.match(source,/humanSurvivorSlots\.has\(id\)&&!remote/);
