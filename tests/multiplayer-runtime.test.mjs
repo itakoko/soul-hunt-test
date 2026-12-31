@@ -207,6 +207,13 @@ test('authority reconnect fetches and applies the persisted snapshot before publ
 test('multiplayer snapshots are persisted at least twice per second',()=>{
  assert.match(source,/snap\.sequence%5===0/);
 });
+test('match start reloads final server-side character picks before assigning AI survivor roles',()=>{
+ assert.match(source,/const \[finalMembersQ,finalAiMembersQ\]=await Promise\.all\(/);
+ assert.match(source,/client\.from\('sh_match_ai_members'\)[\s\S]*?\.eq\('room_id',roomId\)/);
+ assert.match(source,/c\.members=finalMembers;c\.mine=finalMine;c\.hunter=finalMembers\.find/);
+ assert.match(source,/a\.role=m\.character_id/);
+});
+
 test('selected survivor character is set before startMatch activates character runtime scopes',()=>{
  assert.match(source,/survivorVisual=c\.team==='survivor'\?c\.mine\.character_id[\s\S]{0,220}startMatch\(hunterId\)/);
  assert.doesNotMatch(source,/startMatch\(hunterVisual\);\s*survivorVisual=/);
