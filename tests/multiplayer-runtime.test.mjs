@@ -218,8 +218,9 @@ test('multiplayer mobile action capture supports pointerup as well as click',()=
 
 test('human-controlled survivor slots never fall through to AI and decode handoff is one-shot',()=>{
   assert.match(source,/humanSurvivorSlots=new Set/);
-  assert.match(source,/humanSurvivorSlots\.has\\(id\\)&&!remote/);
+  assert.match(source,/humanSurvivorSlots\.has\(id\)&&!remote/);
   assert.match(source,/if\(remote\.forceAI\)\{remote\.forceAI=false;return fn\.apply\(this,arguments\);\}/);
+  assert.match(source,/remote\.mode==='decode'&&l<\.04/);
   assert.match(source,/a\.down\|\|a\.carried\|\|a\.bindTimer>0/);
 });
 
