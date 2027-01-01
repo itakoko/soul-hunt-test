@@ -273,3 +273,12 @@ test('players can set a searchable display name and send friend requests by name
  assert.match(js,/data-search-friend/);
  assert.match(js,/sh_send_friend_request/);
 });
+
+const preserveAiPickMigration=fs.readFileSync(new URL('../supabase/migrations/20270101000100_preserve_accepted_ai_survivor_character_picks.sql',import.meta.url),'utf8');
+
+test('accepted AI survivor character picks are not overwritten by later human pick changes',()=>{
+ assert.match(preserveAiPickMigration,/team='survivor' and ready=true/);
+ assert.match(preserveAiPickMigration,/team='survivor' and ready=false/);
+ assert.match(preserveAiPickMigration,/and ready=false/);
+ assert.match(preserveAiPickMigration,/sh_ai_choose_character/);
+});
