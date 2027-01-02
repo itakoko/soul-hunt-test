@@ -15,5 +15,9 @@ test('simulated multiplayer records separate AI-only practice for five accounts'
  const touched=accounts.filter(a=>a.behaviorMemory?.simulatedMultiplayer?.matches===1);
  assert.equal(touched.length,5);
  assert.ok(accounts.every(a=>a.stats===undefined));
- assert.equal(api.saved,true);\n assert.ok(window.SoulHuntAISimulatedMultiplayer.profiles.survivor.knight.skill > window.SoulHuntAISimulatedMultiplayer.profiles.survivor.dopagagi.skill);\n assert.ok(window.SoulHuntAISimulatedMultiplayer.profiles.hunter.nurse.mobility > window.SoulHuntAISimulatedMultiplayer.profiles.hunter.flab.mobility);\n assert.equal(window.SoulHuntAISimulatedMultiplayer.summary().matches,1);\n assert.equal(accounts.reduce((n,a)=>n+(a.stats?.matches||0),0),0);
+ assert.equal(api.saved,true);
+ assert.ok(window.SoulHuntAISimulatedMultiplayer.profiles.survivor.knight.skill > window.SoulHuntAISimulatedMultiplayer.profiles.survivor.dopagagi.skill);
+ assert.ok(window.SoulHuntAISimulatedMultiplayer.profiles.hunter.nurse.mobility > window.SoulHuntAISimulatedMultiplayer.profiles.hunter.flab.mobility);
+ assert.equal(window.SoulHuntAISimulatedMultiplayer.summary().matches,1);
+ assert.equal(accounts.reduce((n,a)=>n+(a.stats?.matches||0),0),0);
 });
