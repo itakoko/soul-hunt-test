@@ -155,3 +155,28 @@ test("Prisoner restores the original compact transmission panel and exposes a de
   assert.match(moduleSource,/S\.shPrisonerSoulTarget=target/);
   assert.match(moduleSource,/soulDecodeButton\.style\.display=S\.soul\?'block':'none'/);
 });
+
+
+test("Each Prisoner owns separate transmission links and AI Prisoners auto-link and soul-decode", () => {
+  assert.match(moduleSource, /__shPrisonerActorStates/);
+  assert.match(moduleSource, /const stateFor=v=>/);
+  assert.match(moduleSource, /const st=stateFor\(actor\);[\s\S]*?if\(!active\(st\)\)/);
+  assert.match(moduleSource, /updateSoulDecode\(dt,actor\)/);
+  const S={id:"s1",role:"prisoner",x:0,y:0,soul:false};
+  const HN={id:"hunter",x:900,y:900,soul:false};
+  const cps=[{x:0,y:0,p:0},{x:100,y:0,p:0},{x:0,y:100,p:0},{x:300,y:300,p:0},{x:400,y:300,p:0},{x:300,y:400,p:0}];
+  const window={SOUL_HUNT_BALANCE:{survivor:{decodeBaseSeconds:53}}};
+  const context={window,document:{readyState:"loading",addEventListener(){}},S,HN,cps,SURVIVORS:()=>[S],playerRole:"survivor",survivorVisual:"prisoner",state:"play",performance:{now:()=>0},W:800,H:600};
+  vm.runInNewContext(moduleSource,context,{filename:"prisoner-survivor.js"});
+  const api=window.__shPrisoner;
+  const ai={id:"s2",role:"prisoner",x:300,y:300,soul:true,sx:300,sy:300,shPrisonerTotalDecode:0};
+  api.state.redMachines=cps.slice(0,3);
+  api.aiPrepare(ai);
+  const own=api.stateFor(ai);
+  assert.notEqual(own,api.state);
+  assert.deepEqual(Array.from(own.redMachines),cps.slice(3,6));
+  assert.equal(api.state.redMachines[0],cps[0]);
+  api.updateSoulDecode(1,ai);
+  assert.equal(ai.shPrisonerSoulTarget,cps[3]);
+  assert.ok(cps[3].p>0);
+});
