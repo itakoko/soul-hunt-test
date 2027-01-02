@@ -258,7 +258,7 @@
    wrapped.__shPrisonerTrack=true;root.__shDecodeProgress=wrapped;
   }
   const oldStart=root.startMatch;
-  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
+  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();actorStates.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
   const oldRate=root.playerDecodeRateMultiplier;
   if(oldRate&&!oldRate.__shPrisonerYellow){
    const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID){if(yellow())return 1.10;return oldRate.apply(this,arguments)*(!S.soul?1:.90);}return oldRate.apply(this,arguments);};
@@ -304,7 +304,7 @@
    const soulDecodeButton=ensureSoulDecodeButton();soulDecodeButton.style.display=S.soul?'block':'none';
   },250);
  }
- root.__shPrisoner={state:fieldState,actorStates,stateFor,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
+ root.__shPrisoner={state:fieldState,actorStates,stateFor,aiPrepare,aiPost,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
  root.__shPrisonerMoveMultiplier=(actor,p)=>speedMultiplier(actor,p);
  root.__shPrisonerYellowActive=yellow;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
