@@ -25,9 +25,10 @@
   return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));
  };
  const dwellFor=(v,mode,st=stateFor(v))=>{const key=(v===HN?'hunter':String(v?.id??'actor'))+':'+mode,d=st.dwell.get(key);return d&&d.inside?d.seconds:0;};
- const speedMultiplier=(v,p=point(v))=>{const st=stateFor(v);if(yellow(st))return 1;let mult=1;if(v!==HN&&inField(p,'red',st)){const sec=dwellFor(v,'red',st);mult=Math.max(mult,sec>=12?1.13:sec>=7?1.08:1.04);}if(v===HN&&inField(p,'blue',st)){const sec=dwellFor(v,'blue',st);mult=Math.min(mult,sec>=12?.82:sec>=7?.88:.92);}return mult;};
+ const allStates=()=>[fieldState,...actorStates.values()];
+ const speedMultiplier=(v,p=point(v))=>{let mult=1;for(const st of allStates()){if(yellow(st))continue;if(v!==HN&&inField(p,'red',st)){const sec=dwellFor(v,'red',st);mult=Math.max(mult,sec>=12?1.13:sec>=7?1.08:1.04);}if(v===HN&&inField(p,'blue',st)){const sec=dwellFor(v,'blue',st);mult=Math.min(mult,sec>=12?.82:sec>=7?.88:.92);}}return mult;};
  const decodeMachine=(v)=>{const target=v&&(v.decodeTarget||v.ai?.decodeTarget);return target&&!target.done?target:null;};
- function updateDwell(dt,owner=S){const st=stateFor(owner);if(yellow(st)){st.dwell.clear();return;}for(const actor of [owner,HN])for(const mode of ['red','blue']){const key=(actor===HN?'hunter':String(actor.id??'actor'))+':'+mode,inside=inField(point(actor),mode,st);const prev=st.dwell.get(key)||{inside:false,seconds:0};st.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});}}
+ function updateDwell(dt,owner=S){const st=stateFor(owner);if(yellow(st)){st.dwell.clear();return;}for(const actor of [...SURVIVORS(),HN])for(const mode of ['red','blue']){const key=(actor===HN?'hunter':String(actor.id??'actor'))+':'+mode,inside=inField(point(actor),mode,st);const prev=st.dwell.get(key)||{inside:false,seconds:0};st.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});}}
  function addProgress(machine,amount,actor){
   if(!machine||machine.done||!(amount>0))return 0;
   const before=clamp(Number(machine.p)||0,0,100),next=Math.min(100,before+amount);
@@ -36,7 +37,7 @@
   return next-before;
  }
  function transfer(actor,machine,delta){
-  const st=stateFor(actor);if(!delta||yellow(st))return;const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);for(const mode of ['red','blue']){const linked=machinesFor(mode,st);if(!linked.includes(machine)||!inField(actorPoint,mode,st))continue;for(const target of linked){if(target!==machine&&!target.done)addProgress(target,delta*.15,actor);}}
+  if(!delta)return;const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);for(const st of allStates()){if(yellow(st))continue;for(const mode of ['red','blue']){const linked=machinesFor(mode,st);if(!linked.includes(machine)||!inField(actorPoint,mode,st))continue;for(const target of linked){if(target!==machine&&!target.done)addProgress(target,delta*.15,actor);}}}
  }
  function trackProgress(actor,machine,delta){
   if(!actor||!machine||!(delta>0))return;
