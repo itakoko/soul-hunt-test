@@ -64,6 +64,8 @@
  function start(){if(running)return;running=true;tick();timer=setInterval(tick,25000);render();}
  function tick(){if(!running)return;try{playOne();render();}catch(e){console.error('[SH AI simulated multiplayer]',e);}}
  function stop(){running=false;if(timer)clearInterval(timer);timer=null;render();}
- function render(){}\n function install(){if(!root.document)return;root.addEventListener('beforeunload',stop);}\n root.SoulHuntAISimulatedMultiplayer={version:2,start,stop,playOne,summary,isRunning:()=>running,profiles:{survivor:survivorProfiles,hunter:hunterProfiles},traitLabels};
+ function render(){}
+ function install(){if(!root.document)return;root.addEventListener('beforeunload',stop);}
+ root.SoulHuntAISimulatedMultiplayer={version:2,start,stop,playOne,summary,isRunning:()=>running,profiles:{survivor:survivorProfiles,hunter:hunterProfiles},traitLabels};
  if(root.document){if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',()=>{install();setTimeout(start,1800);},{once:true});else{install();setTimeout(start,1800);}root.addEventListener('soulhunt:ai-cloud-synced',render);}
 })(window);
