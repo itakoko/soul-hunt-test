@@ -209,6 +209,62 @@
       } catch (_) {}
 
       const mapped = rows.map(mapAccount);
+      // Preserve browser-local simulated multiplayer learning when cloud account
+      // hydration replaces the in-memory AI roster. This data is deliberately
+      // isolated from real match stats and merged by maximum counters to avoid
+      // counting the same locally cached practice twice.
+      const localById = new Map(api.accounts.map(account => [account.id, account]));
+      function mergeSimulatedLearning(localValue, cloudValue) {
+        if (!localValue) return cloudValue;
+        if (!cloudValue) return localValue;
+        const merged = Object.assign({}, cloudValue, localValue);
+        for (const key of ['matches','wins','losses','draws','lastPlayedAt']) {
+          merged[key] = Math.max(Number(localValue[key]) || 0, Number(cloudValue[key]) || 0);
+        }
+        merged.characters = { survivor: {}, hunter: {} };
+        for (const role of ['survivor','hunter']) {
+          const ids = new Set([
+            ...Object.keys(localValue.characters?.[role] || {}),
+            ...Object.keys(cloudValue.characters?.[role] || {})
+          ]);
+          for (const id of ids) {
+            const left = localValue.characters?.[role]?.[id] || {};
+            const right = cloudValue.characters?.[role]?.[id] || {};
+            const item = Object.assign({}, right, left);
+            for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
+              if (typeof left[key] === 'number' || typeof right[key] === 'number') {
+                item[key] = Math.max(Number(left[key]) || 0, Number(right[key]) || 0);
+              }
+            }
+            merged.characters[role][id] = item;
+          }
+        }
+        const eventMap = new Map();
+        for (const event of [...(cloudValue.events || []), ...(localValue.events || [])]) {
+          const key = [event.at,event.role,event.character,event.winner].join(':');
+          eventMap.set(key, event);
+        }
+        merged.events = [...eventMap.values()].sort((a,b)=>(a.at||0)-(b.at||0)).slice(-40);
+        const historyMap = new Map();
+        for (const record of [...(cloudValue.history || []), ...(localValue.history || [])]) {
+          if (record?.id) historyMap.set(record.id, record);
+        }
+        merged.history = [...historyMap.values()].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,12);
+        const localOpponent = localValue.lastOpponent;
+        const cloudOpponent = cloudValue.lastOpponent;
+        merged.lastOpponent = (Number(localOpponent?.at) || 0) >= (Number(cloudOpponent?.at) || 0)
+          ? localOpponent : cloudOpponent;
+        return merged;
+      }
+      mapped.forEach(account => {
+        const local = localById.get(account.id);
+        const localSim = local?.behaviorMemory?.simulatedMultiplayer;
+        const cloudSim = account.behaviorMemory?.simulatedMultiplayer;
+        if (localSim || cloudSim) {
+          account.behaviorMemory = account.behaviorMemory || {};
+          account.behaviorMemory.simulatedMultiplayer = mergeSimulatedLearning(localSim, cloudSim);
+        }
+      });
       // Keep the one-time local AI launch purchase when the cloud seed predates
       // the survivor-purchase migration. Cloud-owned purchases remain authoritative
       // and are unioned rather than overwritten.
