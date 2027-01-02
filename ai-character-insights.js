@@ -59,6 +59,31 @@ if(api()&&typeof oldRecord==='function'&&!oldRecord.__shInsightWrapped){
  };
  wrapped.__shInsightWrapped=true;api().recordMatch=wrapped;
 }
+let lastResultRef=null;
+const previousUpdate=typeof root.update==='function'?root.update:null;
+if(previousUpdate&&!previousUpdate.__shInsightsWrapped){
+ const wrappedUpdate=function(){
+  const out=previousUpdate.apply(this,arguments),result=root.__shMatchResult;
+  if(result&&result!==lastResultRef){
+   lastResultRef=result;
+   const roster=api()?.getActive?.()||[];
+   for(const e of roster){
+    const role=e.role,id=role==='hunter'?(e.account?.equipped?.hunterCharacter||root.__shAIHunterCharacter||'ivy'):(e.entity?.role||e.account?.equipped?.survivorCharacter||'itako');
+    const m=charMem(e.account,role,id),winner=result.winner==='survivors'?'survivor':result.winner;
+    m.matches=stat(m,'matches')+1;
+    if(winner===role)m.wins=stat(m,'wins')+1;else if(winner!=='draw')m.losses=stat(m,'losses')+1;
+    m.lastResult=winner;m.lastPlayedAt=Date.now();
+    const tactical=root.SoulHuntAITacticalLearning?.reportFor?.(e.account,role)?.counters||{};
+    for(const k of ['rescueAttempts','rescueSuccesses','rescueAborts','chaseSeconds','chaseDowns','decodeSeconds','decodeInterruptions','decodeCompleted','healsStarted','healsCompleted','stuckEvents','skillUses'])m[k]=stat(m,k)+stat(tactical,k);
+    m.opponents=m.opponents||{};const opponent=role==='survivor'?(root.hunterVisual||'unknown'):'survivor_team';
+    const o=m.opponents[opponent]||(m.opponents[opponent]={matches:0,wins:0});o.matches++;if(winner===role)o.wins++;
+   }
+   api()?.save?.();
+  }
+  return out;
+ };
+ wrappedUpdate.__shInsightsWrapped=true;root.update=wrappedUpdate;
+}
 function render(){
  const panel=root.document.getElementById('sh-ai-insights-panel');if(!panel)return;
  const rows=allCharacterRows(),total=rows.reduce((n,x)=>n+x.matches,0);
