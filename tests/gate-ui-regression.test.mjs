@@ -33,7 +33,7 @@ test('survivor can open the gate and escape after all required ciphers are compl
     survivorGatePoint: () => ({ x: 10, y: 20 }),
     say: message => messages.push(message)
   };
-  vm.runInNewContext(match[0] + '\\nglobalThis.runGate = gate;', context);
+  vm.runInNewContext(match[0] + ';globalThis.runGate = gate;', context);
   for (let i = 0; i < 20; i++) context.runGate();
   assert.equal(S.gate, 100);
   assert.equal(S.gateOpened, true);
