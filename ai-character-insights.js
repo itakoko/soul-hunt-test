@@ -74,7 +74,7 @@ if(previousUpdate&&!previousUpdate.__shInsightsWrapped){
     if(winner===role)m.wins=stat(m,'wins')+1;else if(winner!=='draw')m.losses=stat(m,'losses')+1;
     m.lastResult=winner;m.lastPlayedAt=Date.now();
     const tactical=root.SoulHuntAITacticalLearning?.reportFor?.(e.account,role)?.counters||{};
-    for(const k of ['rescueAttempts','rescueSuccesses','rescueAborts','chaseSeconds','chaseDowns','decodeSeconds','decodeInterruptions','decodeCompleted','healsStarted','healsCompleted','stuckEvents','skillUses'])m[k]=stat(m,k)+stat(tactical,k);
+    for(const k of ['rescueAttempts','rescueSuccesses','rescueAborts','chaseSeconds','chaseDowns','decodeSeconds','decodeInterruptions','decodeCompleted','healsStarted','healsCompleted','stuckEvents','skillUses'])m[k]=Math.max(stat(m,k),stat(tactical,k));
     m.opponents=m.opponents||{};const opponent=role==='survivor'?(root.hunterVisual||'unknown'):'survivor_team';
     const o=m.opponents[opponent]||(m.opponents[opponent]={matches:0,wins:0});o.matches++;if(winner===role)o.wins++;
    }
