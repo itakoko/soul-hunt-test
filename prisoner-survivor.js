@@ -6,14 +6,17 @@
  const ID='prisoner', COLORS={red:'#d84b55',blue:'#4d91e5',yellow:'#e7bd42'};
  const KEY='__shPrisonerState';
  const fieldState=root[KEY]||(root[KEY]={mode:null,machines:[],redMachines:[],blueMachines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null});
+ const actorStates=root.__shPrisonerActorStates||(root.__shPrisonerActorStates=new Map());
+ const makeState=()=>({mode:null,machines:[],redMachines:[],blueMachines:[],owner:null,unlocked:false,total:0,dwell:new Map(),soulTarget:null,pendingMode:'red',pendingMachines:[]});
+ const stateFor=v=>{if(!v||v===S)return fieldState;const key=String(v.id??'actor');if(!actorStates.has(key))actorStates.set(key,makeState());return actorStates.get(key);};
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const isPrisoner=v=>!!v&&(v===S?((playerRole==='survivor'&&survivorVisual===ID)||v.role===ID):v.role===ID);
  const point=v=>v===HN&&HN.soul?{x:HN.sx,y:HN.sy}:v&&v.soul&&Number.isFinite(v.sx)?{x:v.sx,y:v.sy}:{x:v?.x||0,y:v?.y||0};
  const ciphers=()=>Array.isArray(cps)?cps:[];
- const active=()=>fieldState.mode==='yellow'||fieldState.redMachines.length===3||fieldState.blueMachines.length===3;
- const yellow=()=>fieldState.mode==='yellow';
- const machinesFor=mode=>mode==='red'?fieldState.redMachines:mode==='blue'?fieldState.blueMachines:[];
- const inField=(p,mode)=>!!p&&machinesFor(mode).length===3&&pointInTriangle(p,machinesFor(mode));
+ const active=(st=fieldState)=>st.mode==='yellow'||st.redMachines.length===3||st.blueMachines.length===3;
+ const yellow=(st=fieldState)=>st.mode==='yellow';
+ const machinesFor=(mode,st=fieldState)=>mode==='red'?st.redMachines:mode==='blue'?st.blueMachines:[];
+ const inField=(p,mode,st=fieldState)=>!!p&&machinesFor(mode,st).length===3&&pointInTriangle(p,machinesFor(mode,st));
  const pointInTriangle=(p,pts)=>{
   if(!p||!Array.isArray(pts)||pts.length!==3)return false;
   const [a,b,c]=pts;
@@ -21,10 +24,11 @@
   const d1=cross(p,a,b),d2=cross(p,b,c),d3=cross(p,c,a);
   return !((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0));
  };
- const dwellFor=(v,mode)=>{const key=(v===HN?'hunter':String(v?.id??'actor'))+':'+mode,d=fieldState.dwell.get(key);return d&&d.inside?d.seconds:0;};
- const speedMultiplier=(v,p=point(v))=>{if(yellow())return 1;let mult=1;if(v!==HN&&inField(p,'red')){const sec=dwellFor(v,'red');mult=Math.max(mult,sec>=12?1.13:sec>=7?1.08:1.04);}if(v===HN&&inField(p,'blue')){const sec=dwellFor(v,'blue');mult=Math.min(mult,sec>=12?.82:sec>=7?.88:.92);}return mult;};
+ const dwellFor=(v,mode,st=stateFor(v))=>{const key=(v===HN?'hunter':String(v?.id??'actor'))+':'+mode,d=st.dwell.get(key);return d&&d.inside?d.seconds:0;};
+ const allStates=()=>[fieldState,...actorStates.values()];
+ const speedMultiplier=(v,p=point(v))=>{let mult=1;for(const st of allStates()){if(yellow(st))continue;if(v!==HN&&inField(p,'red',st)){const sec=dwellFor(v,'red',st);mult=Math.max(mult,sec>=12?1.13:sec>=7?1.08:1.04);}if(v===HN&&inField(p,'blue',st)){const sec=dwellFor(v,'blue',st);mult=Math.min(mult,sec>=12?.82:sec>=7?.88:.92);}}return mult;};
  const decodeMachine=(v)=>{const target=v&&(v.decodeTarget||v.ai?.decodeTarget);return target&&!target.done?target:null;};
- function updateDwell(dt){if(yellow()){fieldState.dwell.clear();return;}const actors=[...SURVIVORS(),HN];for(const mode of ['red','blue'])for(const actor of actors){const key=(actor===HN?'hunter':String(actor.id??'actor'))+':'+mode,inside=inField(point(actor),mode);const prev=fieldState.dwell.get(key)||{inside:false,seconds:0};fieldState.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});}}
+ function updateDwell(dt,owner=S){const st=stateFor(owner);if(yellow(st)){st.dwell.clear();return;}for(const actor of [...SURVIVORS(),HN])for(const mode of ['red','blue']){const key=(actor===HN?'hunter':String(actor.id??'actor'))+':'+mode,inside=inField(point(actor),mode,st);const prev=st.dwell.get(key)||{inside:false,seconds:0};st.dwell.set(key,inside?{inside:true,seconds:prev.inside?prev.seconds+dt:0}:{inside:false,seconds:0});}}
  function addProgress(machine,amount,actor){
   if(!machine||machine.done||!(amount>0))return 0;
   const before=clamp(Number(machine.p)||0,0,100),next=Math.min(100,before+amount);
@@ -33,18 +37,19 @@
   return next-before;
  }
  function transfer(actor,machine,delta){
-  if(!delta||yellow())return;const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);for(const mode of ['red','blue']){const linked=machinesFor(mode);if(!linked.includes(machine)||!inField(actorPoint,mode))continue;for(const target of linked){if(target!==machine&&!target.done)addProgress(target,delta*.15,actor);}}
+  if(!delta)return;const actorPoint=actor?.soul&&decodeMachine(actor)===machine?{x:actor.x,y:actor.y}:point(actor);for(const st of allStates()){if(yellow(st))continue;for(const mode of ['red','blue']){const linked=machinesFor(mode,st);if(!linked.includes(machine)||!inField(actorPoint,mode,st))continue;for(const target of linked){if(target!==machine&&!target.done)addProgress(target,delta*.15,actor);}}}
  }
  function trackProgress(actor,machine,delta){
   if(!actor||!machine||!(delta>0))return;
   if(isPrisoner(actor)){
    actor.shPrisonerTotalDecode=Math.max(0,Number(actor.shPrisonerTotalDecode)||0)+delta;
    if(actor.shPrisonerTotalDecode>=150)actor.shPrisonerYellowUnlocked=true;
-   if(actor===S){fieldState.total=actor.shPrisonerTotalDecode;fieldState.unlocked=!!actor.shPrisonerYellowUnlocked;}
+   {const st=stateFor(actor);st.total=actor.shPrisonerTotalDecode;st.unlocked=!!actor.shPrisonerYellowUnlocked;}
   }
   transfer(actor,machine,delta);
  }
  function updateSoulDecode(dt,actor=S){
+  const st=stateFor(actor);
   if(!isPrisoner(actor)||!actor.soul||actor.down||actor.carried||actor.bindTimer>0)return;
   const p=point(actor),bodyTarget=decodeMachine(actor);
   let target=actor.shPrisonerSoulTarget;
@@ -55,7 +60,7 @@
    if(target)actor.shPrisonerSoulTarget=target;
   }else actor.shPrisonerSoulTarget=target;
   if(!target)return;
-  const rate=.85*(yellow()?1.10:1);
+  const rate=.85*(yellow(st)?1.10:1);
   const delta=(100/(window.SOUL_HUNT_BALANCE?.survivor?.decodeBaseSeconds||53))*rate*dt;
   const before=clamp(Number(target.p)||0,0,100);
   const progressFn=root.__shDecodeProgress;
@@ -210,19 +215,18 @@
  }
  function aiPrepare(actor){
   if(!actor||actor.role!==ID)return;
+  const st=stateFor(actor);
   actor.shPrisonerTotalDecode=Number(actor.shPrisonerTotalDecode)||0;
   actor.shPrisonerYellowUnlocked=actor.shPrisonerTotalDecode>=150;
-  if(fieldState.owner===String(actor.id)&&actor.shPrisonerYellowUnlocked&&fieldState.mode!=='yellow'&&fieldState.redMachines.length!==3&&fieldState.blueMachines.length!==3){fieldState.mode='yellow';fieldState.machines=ciphers().slice();fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.dwell.clear();}
-  if(!active()){
+  if(st.owner===String(actor.id)&&actor.shPrisonerYellowUnlocked&&st.mode!=='yellow'&&st.redMachines.length!==3&&st.blueMachines.length!==3){st.mode='yellow';st.machines=ciphers().slice();st.redMachines=[];st.blueMachines=[];st.dwell.clear();}
+  if(!active(st)){
    const available=ciphers().filter(q=>!q.done).sort((a,b)=>Math.hypot(actor.x-a.x,actor.y-a.y)-Math.hypot(actor.x-b.x,actor.y-b.y));
-   if(available.length>=3){if(actor.shPrisonerYellowUnlocked){fieldState.mode='yellow';fieldState.machines=ciphers().slice();}else{fieldState.mode=null;fieldState.redMachines=available.slice(0,3);}fieldState.owner=String(actor.id);fieldState.dwell.clear();}
+   if(available.length>=3){if(actor.shPrisonerYellowUnlocked){st.mode='yellow';st.machines=ciphers().slice();}else{st.mode=null;st.redMachines=available.slice(0,3);}st.owner=String(actor.id);st.dwell.clear();}
   }
+  updateDwell(.25,actor);
  }
- function aiPost(actor,dt){
-  if(!actor||actor.role!==ID)return;
-  // 本体側の解読はゲーム本体の共通AI解読処理に任せ、ここでは魂側だけを処理する。
-  updateSoulDecode(dt,actor);
- }
+ function aiPost(actor,dt){if(!actor||actor.role!==ID)return;updateSoulDecode(dt,actor);}
+
  function init(){
   const runtime=root.SoulHuntCharacterRuntime;
   if(runtime){
@@ -255,7 +259,7 @@
    wrapped.__shPrisonerTrack=true;root.__shDecodeProgress=wrapped;
   }
   const oldStart=root.startMatch;
-  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
+  if(oldStart&&!oldStart.__shPrisonerReset){const wrapped=function(){const result=oldStart.apply(this,arguments);if(state==='play'){fieldState.mode=null;fieldState.machines=[];fieldState.redMachines=[];fieldState.blueMachines=[];fieldState.owner=null;fieldState.total=0;fieldState.unlocked=false;fieldState.dwell.clear();actorStates.clear();fieldState.pendingMode='red';fieldState.pendingMachines=[];}return result;};wrapped.__shPrisonerReset=true;root.startMatch=wrapped;}
   const oldRate=root.playerDecodeRateMultiplier;
   if(oldRate&&!oldRate.__shPrisonerYellow){
    const wrapped=function(){if(playerRole==='survivor'&&survivorVisual===ID){if(yellow())return 1.10;return oldRate.apply(this,arguments)*(!S.soul?1:.90);}return oldRate.apply(this,arguments);};
@@ -295,13 +299,13 @@
   if(skill&&playerRole==='survivor'&&survivorVisual===ID)skill.textContent='伝送回路';
   const panel=ensurePanel();panel.style.display='none';ensureSoulDecodeButton();
   setInterval(()=>{
-   if(state==='play'&&(fieldState.redMachines.length===3||fieldState.blueMachines.length===3))updateDwell(.25);
+   if(state==='play'&&(fieldState.redMachines.length===3||fieldState.blueMachines.length===3))updateDwell(.25,S);
    if(state!=='play'||playerRole!=='survivor'||survivorVisual!==ID){const p=document.getElementById('sh-prisoner-panel');if(p)p.style.display='none';return;}
    const button=document.getElementById('skill');if(button){button.textContent='伝送回路';button.disabled=false;}
    const soulDecodeButton=ensureSoulDecodeButton();soulDecodeButton.style.display=S.soul?'block':'none';
   },250);
  }
- root.__shPrisoner={state:fieldState,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
+ root.__shPrisoner={state:fieldState,actorStates,stateFor,aiPrepare,aiPost,openPanel,pointInTriangle,inField,speedMultiplier,moveMultiplier:speedMultiplier,updateDwell,updateSoulDecode,trackProgress,addProgress};
  root.__shPrisonerMoveMultiplier=(actor,p)=>speedMultiplier(actor,p);
  root.__shPrisonerYellowActive=yellow;
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
