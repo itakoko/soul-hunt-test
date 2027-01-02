@@ -43,7 +43,7 @@
   add('キャラ選択','性格・所持キャラ・能力相性・習熟度・過去の模擬成績から選択。');
   const decode=clamp((team-hs+55)/110)*5+rand(-.5,.5);const chase=clamp((hs-team+60)/120)*4+rand(-.4,.4);
   const rescuer=sv.slice().sort((a,b)=>clamp(b.account.traits?.rescueSense)-clamp(a.account.traits?.rescueSense))[0];const rescueChance=clamp(.22+clamp(rescuer.account.traits?.rescueSense)*.38+clamp(rescuer.account.traits?.teamwork)*.18+(rescuer.character==='mercenary'||rescuer.character==='knight'?.12:0)-clamp(h.account.traits?.prediction)*.22-hp.control*.12);
-  const rescueSuccess=Math.random()<rescueChance;const rescueAttempts=Math.random()<.78?1:0;
+  const rescueAttempts=Math.random()<.78?1:0;const rescueSuccess=!!rescueAttempts&&Math.random()<rescueChance;
   const hunterSkill=Math.max(0,Math.round(hp.skill*clamp(h.account.traits?.skillUse)*rand(1,4)));
   const survivorSkill=sv.reduce((n,x)=>n+Math.max(0,Math.round(((survivorProfiles[x.character]||{}).skill||.4)*clamp(x.account.traits?.skillUse)*rand(1,3))),0);
   const errors=sv.reduce((n,x)=>n+(Math.random()<(.05+(1-clamp(x.account.traits?.patience))*.12)?1:0),0)+(Math.random()<(.05+(1-clamp(h.account.traits?.patience))*.1)?1:0);
